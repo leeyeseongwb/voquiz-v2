@@ -1,0 +1,27 @@
+// AI 튜터 채팅. v1 의 튜터(CHAT_SYSTEM + chatOnDevice)를 v2 엔진(runPrompt)에 옮긴 것.
+// runPrompt 가 완성되면 바로 돈다. 다듬기(규칙 뚫기 시험, 기록 길이, 말투)는 ★ 직접 할 일.
+// 부르는 곳: app.js 의 sendChat() → OnDevice.chat(최근 8개 대화)
+
+import { runPrompt } from './engine.js';
+
+// ---- v1(VoQuiz/static/app/ai_grade.js)에서 그대로 가져온 코드 ----
+export const CHAT_SYSTEM = `You are a friendly English vocabulary tutor for Korean students.
+ONLY help with English vocabulary and language learning: word meanings, usage, example sentences, synonyms/antonyms, nuance, collocations, pronunciation, and grammar related to words.
+If the question is NOT about English words or language learning (e.g., personal chat, math, coding, news, politics, other unrelated topics), do NOT answer it. Politely refuse in Korean and steer back, exactly like: "저는 영어 단어 학습만 도와드릴 수 있어요 🙂 궁금한 단어나 표현을 물어봐 주세요!"
+Reply in Korean unless the student writes in another language. Keep answers clear and concise, and add a short example sentence when helpful.`;
+// ---- v1 코드 끝 ----
+
+/**
+ * @param {{role:'user'|'assistant', content:string}[]} messages  최근 대화 (마지막이 학생 질문)
+ * @returns {Promise<string|null>} 답. 실패하면 null (화면이 "답변을 만들지 못했어요"를 띄움)
+ */
+export async function chatOnDevice(messages) {
+  try {
+    // v1 은 engine.chat.completions.create({ messages:[system, ...messages], temperature:0.4 }) 였다.
+    // v2 에서는 runPrompt 가 대화 배열을 받아서 같은 일을 한다.
+    return await runPrompt(CHAT_SYSTEM, messages, { temperature: 0.4 });
+  } catch (err) {
+    console.error('[온디바이스] 채팅 실패:', err);
+    return null;
+  }
+}

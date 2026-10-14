@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoQuiz 채점 실험</title>
+<link rel="icon" href="Favicon.png?v=4">
+<style>
+  /* 실험 측정 페이지. 화면 꾸밈보다 숫자가 잘 보이는 게 목적 */
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#141b24; --soft:#5b6573; --line:#d7dce3; --ok:#1f8a5b; --bad:#b8342d; --acc:#2a55e5; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0d1117; --card:#161b22; --ink:#e6edf3; --soft:#8b949e; --line:#30363d; --ok:#3fb950; --bad:#f85149; --acc:#79a1ff; } }
+  body { margin:0; padding:20px 16px 60px; background:var(--bg); color:var(--ink); font:14px/1.55 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  .wrap { max-width:1000px; margin:0 auto; display:grid; gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:16px; margin:0 0 8px; }
+  .muted { color:var(--soft); font-size:13px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  button { font:inherit; padding:7px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
+  button.primary { background:var(--acc); border-color:var(--acc); color:#fff; font-weight:700; }
+  button:disabled { opacity:.5; cursor:default; }
+  select, input { font:inherit; padding:5px 8px; border-radius:6px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
+  .bar { height:8px; background:var(--line); border-radius:99px; overflow:hidden; } .bar i { display:block; height:100%; width:0; background:var(--acc); }
+  pre.log { max-height:180px; overflow:auto; background:var(--bg); padding:8px; border-radius:6px; font-size:12px; margin:8px 0 0; white-space:pre-wrap; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th, td { border:1px solid var(--line); padding:4px 6px; text-align:left; vertical-align:top; }
+  th { background:var(--bg); }
+  td.n { text-align:right; font-variant-numeric:tabular-nums; }
+  .ok { color:var(--ok); font-weight:700; } .bad { color:var(--bad); font-weight:700; }
+  .tblwrap { overflow-x:auto; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; }
+  .stats div { border:1px solid var(--line); border-radius:8px; padding:8px 10px; } .stats b { display:block; font-size:20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>채점 실험 · Gemma 4 vs 사람</h1>
+    <p class="muted">v1 과 같은 40문항(eval/benchmark.json)을 <b>내가 만든 gradeExam</b> 으로 채점하고, 사람 정답(human)과 비교한다.
+      결과는 JSON 으로 내려받아 <code>eval/results_gemma4_run1.json</code> 처럼 저장해 둔다.</p>
+  </div>
+
+  <div class="card">
+    <h2>설정</h2>
+    <div class="row">
+      <label>한 번에 보낼 문항 수 <select id="batch"><option>1</option><option>3</option><option selected>5</option><option>10</option></select></label>
+      <label>반복 횟수 <input id="repeat" type="number" min="1" max="5" value="1" style="width:60px"></label>
+      <button class="primary" id="run">실험 시작</button>
+      <button id="download" disabled>결과 JSON 받기</button>
+    </div>
+    <p class="muted">v1 Gemma 2B 는 5개 묶음일 때 결과가 가장 나았다. 묶음 크기를 바꿔 가며 비교하면 그것도 실험 결과가 된다.
+      처음 실행하면 모델(약 3GB)을 받거나 캐시에서 올린다.</p>
+    <div class="bar"><i id="bar"></i></div>
+    <pre class="log" id="log"></pre>
+  </div>
+
+  <div class="card"><h2>요약</h2><div class="stats" id="stats"><div class="muted">아직 결과 없음</div></div></div>
+  <div class="card"><h2>문항별 결과</h2><div class="tblwrap" id="table"></div></div>
+</div>
+
+<script type="module" src="eval.js?v=1"></script>
+</body>
+</html>

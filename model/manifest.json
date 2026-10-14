@@ -1,0 +1,8 @@
+{
+  "file": "gemma-4-E4B-it-web.litertlm",
+  "version": "gemma-4-E4B-it-web-2026-10",
+  "size_bytes": 2969059328,
+  "sha256": "3904d826d5dddd25ea173e85204caec09e68ba038116e9b992b69cbdc94f57a0",
+  "quant": "official-web",
+  "base": "gemma-4-E4B-it"
+}

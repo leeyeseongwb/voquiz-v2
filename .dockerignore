@@ -1,0 +1,18 @@
+# 이미지에 안 넣을 것들 (용량 줄이기 · 내 컴퓨터 데이터 안 새게)
+venv/
+__pycache__/
+*.pyc
+.git/
+.DS_Store
+*.zip
+
+# 내 컴퓨터의 DB · 업로드 파일 (서버는 /data 볼륨을 쓴다)
+data/
+uploads/
+
+# 노드 관련 (서버엔 필요 없음)
+node_modules/
+
+# 모델 파일은 이미지에 안 넣는다. 서버의 /data/model 볼륨에 따로 올린다 (tools/model/upload_model.sh)
+model/
+*.litertlm

@@ -1,0 +1,27 @@
+# 환경변수 / 비밀키
+.env
+
+# 데이터베이스 & 업로드 파일
+data/*.db
+data/gemini_usage.json
+uploads/*
+!uploads/.gitkeep
+
+# 가상환경
+venv/
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
+
+# 모델 파일 (3GB, git 에 안 올림). manifest.json 은 올린다
+model/*.litertlm
+model/download.log
+*.litertlm
+*.tflite
+
+# 브라우저 라이브러리의 큰 WASM (tools/vendor/fetch_vendor.sh 로 다시 받으면 됨)
+static/vendor/litert-lm/wasm/
+# 테스트용 임시 페이지
+static/app/_t/

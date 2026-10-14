@@ -1,0 +1,9 @@
+{
+  "name": "voquiz-v2",
+  "private": true,
+  "type": "module",
+  "description": "VoQuiz v2 — 온디바이스 AI(Gemma 4) 단어 학습 앱. 브라우저 코드 테스트용 설정만 있다 (설치할 패키지 없음).",
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\""
+  }
+}
