@@ -7,7 +7,7 @@
 // ---- v1(VoQuiz/static/app/ai_grade.js)에서 그대로 가져온 코드 ----
 // 배열([ ])만 찾고, 결과를 "글자"로 돌려준다. parseModelJson 을 만들 때 출발점으로 쓴다.
 // 모델 응답에서 JSON 배열만 추출 (마크다운 코드펜스나 앞뒤 잡텍스트 제거)
-export function extractJson(text) {
+export function extractJson(text) { 
     let t = (text || "").replace(/```(?:json)?/gi, "").replace(/```/g, ""); // 코드펜스 제거
     const start = t.indexOf("[");
     if (start === -1) return t.trim();
@@ -36,9 +36,42 @@ export function extractJson(text) {
  * @returns {any|null}
  */
 export function parseModelJson(raw) {
-  // TODO(핵심): 구현
-  throw new Error('parseModelJson 이 아직 구현되지 않았습니다 (static/app/ondevice/jsonUtil.js)');
+  const text = (raw || "").replace(/```(?:json)?/gi, "");
+  const iCurly = text.indexOf("{");
+  const iSquare = text.indexOf("[");
+
+  // 둘 다 없으면 JSON 없음
+  if (iCurly === -1 && iSquare === -1) return null;
+
+  // 더 먼저 나오는 쪽이 시작점 (-1은 제외)
+  const useCurly = iSquare === -1 || (iCurly !== -1 && iCurly < iSquare);
+  const start = useCurly ? iCurly : iSquare;
+  const open = useCurly ? "{" : "[";
+  const close = useCurly ? "}" : "]";
+
+  // 짝 맞추기
+  let depth = 0, inStr = false, esc = false, end = -1;
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === "\\") esc = true;
+      else if (ch === '"') inStr = false;
+    } else if (ch === '"') inStr = true;
+    else if (ch === open) depth++;
+    else if (ch === close && --depth === 0) { end = i; break; }
+  }
+
+  let json = end === -1 ? text.slice(start) : text.slice(start, end + 1);
+  json = json.replace(/,\s*([\]}])/g, "$1");
+
+  try {
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
 }
+
 
 /**
  * ★ AI 에게 묻고 JSON 으로 받는다. 형식이 틀리면 retries 번까지 다시 묻는다. 끝내 실패하면 null.
