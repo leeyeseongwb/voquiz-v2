@@ -82,6 +82,24 @@ export function parseModelJson(raw) {
  * @returns {Promise<any|null>}
  */
 export async function runPromptExpectingJson(systemPrompt, userMessage, options = {}) {
-  // TODO(핵심): 구현 — ask 가 없으면 engine.js 의 runPrompt 를 쓴다 (import 는 함수 안에서 동적으로)
-  throw new Error('runPromptExpectingJson 이 아직 구현되지 않았습니다 (static/app/ondevice/jsonUtil.js)');
+  // temperature (창의도)는 낮게 두어 이상한 답을 주는 것을 방지
+  // retries (JSON이 아닌 형식이 들어왔을 때 다시 물어볼 횟수)는 2로 두어, 3번 시도 후에도 실패하면 null 반환 (온디바이스는 느리기에 많이 할 시 시간이 걸린다)
+  const { temperature = 0.2, retries = 2, ask } = options;
+
+  // ask가 없으면 engine.js 의 runPrompt 를 쓴다 (import 는 함수 안에서 동적으로)
+  let askFn = ask;
+  if (ask == null) {
+    const { runPrompt } = await import('./engine.js');
+    askFn = runPrompt;
+  }
+
+  // 재시도 반복문 — 첫 시도는 원래 질문, 재시도부터는 원래 질문 뒤에 안내 문장을 붙인다 (누적되지 않게 매번 새로 만든다)
+  const retryMessage = `${userMessage}\n\n방금 답은 JSON 이 아니었다. 설명 없이 JSON 만 다시 써라.`;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const raw = await askFn(systemPrompt, attempt === 0 ? userMessage : retryMessage, { temperature });
+    const parsed = parseModelJson(raw);
+    if (parsed !== null) return parsed;
+  }
+
+  return null; // 끝까지 실패
 }

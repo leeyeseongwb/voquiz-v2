@@ -41,5 +41,14 @@ test('runPromptExpectingJson: 한 번에 성공', async () => {
   assert.equal(ask.calls, 1);
 });
 
-// TODO: '다시 물어서 성공' (첫 답은 깨진 글, 둘째 답은 정상) — ask.calls 가 2 인지
-// TODO: '끝까지 실패' — 결과가 null 이고 ask.calls 가 retries+1 인지
+test('runPromptExpectingJson: 다시 물어서 성공', async () => {
+  const ask = fakeAsk(['[1,2', '[3,4]']);
+  assert.deepEqual(await runPromptExpectingJson('sys', 'q', { ask, retries: 2 }), [3, 4]);
+  assert.equal(ask.calls, 2);
+});
+
+test('runPromptExpectingJson: 끝까지 실패', async () => {
+  const ask = fakeAsk(['[1,2', '[3,4', 'not json']);
+  assert.deepEqual(await runPromptExpectingJson('sys', 'q', { ask, retries: 2 }), null);
+  assert.equal(ask.calls, 3);
+});
