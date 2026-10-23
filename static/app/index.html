@@ -4,8 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VoQuiz — AI 단어 학습</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Dodum&family=Nanum+Gothic:wght@400;700&family=Nanum+Myeongjo:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=51">
+    <link rel="stylesheet" href="style.css?v=53">
     <link rel="icon" href="Favicon.png?v=4">
 </head>
 <body>
@@ -122,26 +123,18 @@
                 <h1 id="dash-greeting" class="dash-greeting">안녕하세요 👋</h1>
 
 
-                <!-- 공유 (학부모 등에게 진도 리포트 공유) -->
-                <div class="card share-card">
-                    <div class="share-head">
-                        <div>
-                            <h2 style="display:inline">공유</h2>
-                            <span id="share-status" class="share-status off">공유 안 함</span>
-                            <p class="muted" style="margin:4px 0 0">읽기전용 진도 리포트 링크를 만들어 공유하세요.</p>
-                        </div>
-                        <div id="share-inactive">
-                            <button class="btn-accent" onclick="createShare()"><span class="ico" data-icon="link"></span> 공유 시작</button>
-                        </div>
-                    </div>
-                    <div id="share-active" class="hidden">
-                        <div class="share-box">
-                            <input type="text" id="share-url" readonly onclick="this.select()">
-                            <button class="btn-primary" style="width:auto" onclick="copyShare()">복사</button>
-                            <button class="btn-secondary" onclick="downloadShareReport()"><span class="ico" data-icon="file"></span> 리포트 다운로드</button>
-                            <button class="btn-ghost danger" onclick="revokeShare()">중단</button>
-                        </div>
-                    </div>
+                <!-- 빠른 시작 -->
+                <div class="quick-row">
+                    <button class="quick quick-wb" onclick="startUpload()" data-tip="PDF를 올리면 AI가 단어·뜻·예문을 정리해 단어장으로 만들어요">
+                        <span class="quick-ico"><span class="ico" data-icon="upload"></span></span>
+                        <span class="quick-txt"><b>단어장 만들기</b><small>PDF 올리고 두 번만 누르면 끝</small></span>
+                        <span class="quick-go">→</span>
+                    </button>
+                    <button class="quick quick-ex" onclick="startExamCreate()" data-tip="단어장·형식·문항 수만 고르면 AI가 시험지를 만들어요">
+                        <span class="quick-ico"><span class="ico" data-icon="doc"></span></span>
+                        <span class="quick-txt"><b>시험지 만들기</b><small>세 번 누르면 시험지 완성</small></span>
+                        <span class="quick-go">→</span>
+                    </button>
                 </div>
 
                 <!-- 개인 학습 통계 (학생/일반) -->
@@ -165,6 +158,28 @@
                     </div>
                 </div>
 
+
+                <!-- 공유 (학부모 등에게 진도 리포트 공유) -->
+                <div class="card share-card">
+                    <div class="share-head">
+                        <div>
+                            <h2 style="display:inline">공유</h2>
+                            <span id="share-status" class="share-status off">공유 안 함</span>
+                            <p class="muted" style="margin:4px 0 0">읽기전용 진도 리포트 링크를 만들어 공유하세요.</p>
+                        </div>
+                        <div id="share-inactive">
+                            <button class="btn-accent" onclick="createShare()"><span class="ico" data-icon="link"></span> 공유 시작</button>
+                        </div>
+                    </div>
+                    <div id="share-active" class="hidden">
+                        <div class="share-box">
+                            <input type="text" id="share-url" readonly onclick="this.select()">
+                            <button class="btn-primary" style="width:auto" onclick="copyShare()">복사</button>
+                            <button class="btn-secondary" onclick="downloadShareReport()"><span class="ico" data-icon="file"></span> 리포트 다운로드</button>
+                            <button class="btn-ghost danger" onclick="revokeShare()">중단</button>
+                        </div>
+                    </div>
+                </div>
                 </div><!-- /dash-personal -->
             </div>
 
@@ -187,54 +202,67 @@
 
         </section>
 
-        <!-- 업로드 & 추출 -->
+        <!-- 업로드 & 추출 (3단계 · 하나 누르면 다음으로) -->
         <section id="view-upload" class="hidden">
             <button class="back-btn" onclick="goDashboard()">← 대시보드</button>
-            <div class="card">
-                <h2><span class="ico" data-icon="folder"></span> 단어장 업로드</h2>
-                <p class="sub">단어장 PDF를 올리면 기기 안의 AI가 단어·뜻·예문을 정리합니다. 파일은 서버로 보내지 않아요.</p>
+            <div class="card wz-card">
+                <div class="wz-head">
+                    <h2><span class="ico" data-icon="folder"></span> 새 단어장 만들기</h2>
+                    <p class="sub">PDF를 올리면 기기 안의 AI가 단어·뜻·예문을 정리해요. 파일은 서버로 보내지 않아요.</p>
+                </div>
+                <ol class="wz-steps" id="up-steps">
+                    <li data-s="1" class="on" data-tip="PDF 파일을 고릅니다"><i>1</i>파일</li>
+                    <li data-s="2" data-tip="외울 단어의 언어를 고릅니다"><i>2</i>단어 언어</li>
+                    <li data-s="3" data-tip="뜻을 적을 언어를 고르면 바로 추출을 시작해요"><i>3</i>뜻 언어</li>
+                </ol>
 
-                <div id="upload-drop" class="upload-area">
+                <!-- 1단계: 파일 -->
+                <div id="upload-drop" class="upload-area" data-tip="PDF를 끌어다 놓거나 클릭해서 선택하세요">
                     <input type="file" id="file-input" accept=".pdf,application/pdf" hidden>
                     <div class="upload-icon"><span class="ico" data-icon="upload"></span></div>
-                    <p>클릭해서 PDF 선택</p>
+                    <p><b>PDF 선택하기</b></p>
+                    <small>클릭하거나 파일을 끌어다 놓으세요</small>
                 </div>
 
                 <div id="upload-info" class="hidden">
                     <div class="file-bar">
                         <span><span class="ico" data-icon="file"></span> <b id="up-filename"></b> <span id="up-pages" class="muted"></span></span>
-                        <button class="btn-close" onclick="resetUpload()">×</button>
+                        <button class="btn-close" onclick="resetUpload()" title="다른 파일 고르기">×</button>
                     </div>
-                    <div class="range-row">
-                        <label>단어장 언어 <span class="muted">(외울 단어)</span></label>
-                        <div class="lang-select">
-                            <label class="lang-opt"><input type="radio" name="wbLang" value="en" checked> 🇺🇸 영어</label>
-                            <label class="lang-opt"><input type="radio" name="wbLang" value="zh"> 🇨🇳 중국어</label>
-                            <label class="lang-opt"><input type="radio" name="wbLang" value="ja"> 🇯🇵 일본어</label>
-                            <label class="lang-opt"><input type="radio" name="wbLang" value="es"> 🇪🇸 스페인어</label>
-                            <label class="lang-opt"><input type="radio" name="wbLang" value="fr"> 🇫🇷 프랑스어</label>
-                            <label class="lang-opt"><input type="radio" name="wbLang" value="de"> 🇩🇪 독일어</label>
+
+                    <!-- 2단계: 단어 언어 (누르면 다음) -->
+                    <div id="up-s2" class="wz-pane">
+                        <h3 class="wz-q">어떤 언어의 단어장인가요?</h3>
+                        <div class="choice-grid">
+                            <label class="choice" data-tip="영어 단어장 — 뜻과 예문을 함께 정리해요"><input type="radio" name="wbLang" value="en" checked onchange="upPickLang()"><span class="flag">🇺🇸</span><b>영어</b></label>
+                            <label class="choice" data-tip="중국어 — 병음(읽는 법)도 같이 정리해요"><input type="radio" name="wbLang" value="zh" onchange="upPickLang()"><span class="flag">🇨🇳</span><b>중국어</b></label>
+                            <label class="choice" data-tip="일본어 — 후리가나(읽는 법)도 같이 정리해요"><input type="radio" name="wbLang" value="ja" onchange="upPickLang()"><span class="flag">🇯🇵</span><b>일본어</b></label>
+                            <label class="choice" data-tip="스페인어 단어장"><input type="radio" name="wbLang" value="es" onchange="upPickLang()"><span class="flag">🇪🇸</span><b>스페인어</b></label>
+                            <label class="choice" data-tip="프랑스어 단어장"><input type="radio" name="wbLang" value="fr" onchange="upPickLang()"><span class="flag">🇫🇷</span><b>프랑스어</b></label>
+                            <label class="choice" data-tip="독일어 단어장"><input type="radio" name="wbLang" value="de" onchange="upPickLang()"><span class="flag">🇩🇪</span><b>독일어</b></label>
                         </div>
+                        <details class="wz-more" id="page-range-row">
+                            <summary data-tip="기본값은 PDF 전체예요. 일부 쪽만 쓰려면 펼치세요">페이지 범위 바꾸기 <span class="muted">(기본: 전체)</span></summary>
+                            <div class="range-inputs">
+                                <input type="number" id="start-page" value="1" min="1">
+                                <span>~</span>
+                                <input type="number" id="end-page" value="1" min="1">
+                                <button class="btn-mini" onclick="selectAllPages()">전체</button>
+                            </div>
+                        </details>
                     </div>
-                    <div class="range-row">
-                        <label>뜻 언어 <span class="muted">(단어 뜻을 어떤 언어로)</span></label>
-                        <div class="lang-select">
-                            <label class="lang-opt"><input type="radio" name="wbMeaningLang" value="ko" checked> 🇰🇷 한국어</label>
-                            <label class="lang-opt"><input type="radio" name="wbMeaningLang" value="en"> 🇺🇸 영어</label>
-                            <label class="lang-opt"><input type="radio" name="wbMeaningLang" value="ja"> 🇯🇵 일본어</label>
-                            <label class="lang-opt"><input type="radio" name="wbMeaningLang" value="zh"> 🇨🇳 중국어</label>
+
+                    <!-- 3단계: 뜻 언어 (누르면 바로 추출 시작) -->
+                    <div id="up-s3" class="wz-pane hidden">
+                        <h3 class="wz-q">뜻은 어떤 언어로 적을까요? <span class="muted">누르면 바로 시작해요</span></h3>
+                        <div class="choice-grid">
+                            <label class="choice" data-tip="한국어 뜻으로 정리하고 추출을 시작합니다"><input type="radio" name="wbMeaningLang" value="ko" checked onchange="upPickMeaning()"><span class="flag">🇰🇷</span><b>한국어</b></label>
+                            <label class="choice" data-tip="영어 뜻(영영풀이)으로 정리합니다"><input type="radio" name="wbMeaningLang" value="en" onchange="upPickMeaning()"><span class="flag">🇺🇸</span><b>영어</b></label>
+                            <label class="choice" data-tip="일본어 뜻으로 정리합니다"><input type="radio" name="wbMeaningLang" value="ja" onchange="upPickMeaning()"><span class="flag">🇯🇵</span><b>일본어</b></label>
+                            <label class="choice" data-tip="중국어 뜻으로 정리합니다"><input type="radio" name="wbMeaningLang" value="zh" onchange="upPickMeaning()"><span class="flag">🇨🇳</span><b>중국어</b></label>
                         </div>
+                        <button class="btn-ghost" onclick="upStep(2)">← 이전</button>
                     </div>
-                    <div class="range-row" id="page-range-row">
-                        <label>추출할 페이지 범위</label>
-                        <div class="range-inputs">
-                            <input type="number" id="start-page" value="1" min="1">
-                            <span>~</span>
-                            <input type="number" id="end-page" value="1" min="1">
-                            <button class="btn-mini" onclick="selectAllPages()">전체</button>
-                        </div>
-                    </div>
-                    <button class="btn-primary" onclick="startExtract()"><span class="ico" data-icon="bolt"></span> 단어 추출 시작</button>
                 </div>
 
                 <!-- 진행바 -->
@@ -246,20 +274,19 @@
 
                 <!-- 추출 결과 & 저장 -->
                 <div id="extract-result" class="hidden">
-                    <h3><span class="ico" data-icon="check"></span> <span id="er-count">0</span>개 단어 추출 완료</h3>
-                    <p class="sub">저장할 단어만 체크로 남겨두세요. 체크 해제한 단어는 제외됩니다.</p>
+                    <h3 class="wz-q"><span class="ico" data-icon="check"></span> <span id="er-count">0</span>개 단어를 찾았어요</h3>
                     <div class="er-toolbar">
-                        <span>선택됨 <b id="er-selected">0</b> / <span id="er-total">0</span></span>
+                        <span>선택됨 <b id="er-selected">0</b> / <span id="er-total">0</span> <span class="muted" data-tip="체크를 끈 단어는 저장되지 않아요">· 빼고 싶은 단어는 체크 해제</span></span>
                         <div class="er-toolbar-btns">
                             <button class="btn-mini" onclick="erSelectAll(true)">전체 선택</button>
                             <button class="btn-mini" onclick="erSelectAll(false)">전체 해제</button>
                         </div>
                     </div>
                     <div id="er-preview" class="word-checklist"></div>
-                    <div class="save-form">
-                        <input type="text" id="wb-name" placeholder="단어장 이름 (예: 능률보카 Day 1~5)">
-                        <input type="text" id="wb-desc" placeholder="설명 (선택)">
-                        <button class="btn-accent" onclick="saveWordbook()"><span class="ico" data-icon="save"></span> 단어장 저장</button>
+                    <div class="save-bar">
+                        <input type="text" id="wb-name" placeholder="단어장 이름">
+                        <input type="text" id="wb-desc" placeholder="설명 (선택)" class="grow-sm">
+                        <button class="btn-primary" onclick="saveWordbook()"><span class="ico" data-icon="save"></span> 저장</button>
                     </div>
                 </div>
             </div>
@@ -285,55 +312,87 @@
             </div>
         </section>
 
-        <!-- 시험지 만들기 (단어장 여러 개 선택 가능) -->
+        <!-- 시험지 만들기 (3단계 · 하나 누르면 다음으로) -->
         <section id="view-exam-create" class="hidden">
             <button class="back-btn" onclick="navTo('exams')">← 내 시험지</button>
-            <div class="card">
-                <h2><span class="ico" data-icon="doc"></span> 시험지 만들기</h2>
-                <p class="sub">단어장을 하나 이상 골라 AI 시험지를 만들어보세요.</p>
+            <div class="card wz-card">
+                <div class="wz-head">
+                    <h2><span class="ico" data-icon="doc"></span> 새 시험지 만들기</h2>
+                    <p class="sub">고르기만 하면 AI가 시험지를 만들어요.</p>
+                </div>
 
-                <div class="config-block">
-                    <label class="block-label">1. 단어장 선택 <span class="hint-text">(여러 개 선택 가능)</span></label>
-                    <div id="ec-wordbooks" class="ec-wb-grid"></div>
-                    <div class="sel-count">선택된 단어: <b id="ec-word-count">0</b>개 <span id="ec-wb-note" class="muted"></span></div>
-                    <div class="ec-range-row">
-                        <button type="button" class="btn-mini" onclick="openRangeModal()"><span class="ico" data-icon="target"></span> 범위 설정하기</button>
-                        <span id="ec-range-note" class="muted">범위: 전체 단어</span>
+                <div id="ec-wizard">
+                    <ol class="wz-steps" id="ec-steps">
+                        <li data-s="1" class="on" data-tip="시험 볼 단어장을 고릅니다"><i>1</i>단어장</li>
+                        <li data-s="2" data-tip="문제 형식을 고릅니다"><i>2</i>형식</li>
+                        <li data-s="3" data-tip="문항 수를 고르고 만들기를 누르세요"><i>3</i>문항 수</li>
+                    </ol>
+
+                    <!-- 1단계: 단어장 -->
+                    <div id="ec-p1" class="wz-pane">
+                        <h3 class="wz-q">어떤 단어장으로 시험을 볼까요?</h3>
+                        <div id="ec-wordbooks" class="ec-wb-grid"></div>
+                        <div class="wz-foot">
+                            <button type="button" class="btn-mini" id="ec-multi-btn" onclick="ecToggleMulti()" data-tip="단어장을 여러 개 합쳐서 한 시험지로 만들 수 있어요">＋ 여러 개 합치기</button>
+                            <span class="sel-count hidden" id="ec-sel-info">선택된 단어 <b id="ec-word-count">0</b>개 <span id="ec-wb-note" class="muted"></span></span>
+                            <button type="button" class="btn-primary hidden" id="ec-next" onclick="ecStep(2)">다음 →</button>
+                        </div>
+                    </div>
+
+                    <!-- 2단계: 형식 -->
+                    <div id="ec-p2" class="wz-pane hidden">
+                        <h3 class="wz-q">어떤 형식으로 낼까요?</h3>
+                        <div class="format-grid" onmouseleave="ecShowFmt()">
+                            <div class="format-card selected" data-fmt="word_to_meaning" onclick="ecPickFormat(this)" onmouseenter="ecShowFmt(this)">
+                                <b>단어 → 뜻</b><span>단어 보고 뜻 고르기</span>
+                                <div class="fc-tip"><em>예시</em>abandon 의 뜻은?<br>① 버리다 ② 모으다 ③ 닦다 ④ 세우다<small>가장 기본적인 4지선다. 처음 외울 때 추천.</small></div></div>
+                            <div class="format-card" data-fmt="meaning_to_word" onclick="ecPickFormat(this)" onmouseenter="ecShowFmt(this)">
+                                <b>뜻 → 단어</b><span>뜻 보고 단어 고르기</span>
+                                <div class="fc-tip"><em>예시</em>‘버리다’에 맞는 단어는?<br>① abandon ② absorb …<small>단어를 떠올리는 연습. 쓰기 시험 대비.</small></div></div>
+                            <div class="format-card" data-fmt="fill_meaning" onclick="ecPickFormat(this)" onmouseenter="ecShowFmt(this)">
+                                <b>주관식</b><span>단어 보고 뜻 쓰기</span>
+                                <div class="fc-tip"><em>예시</em>abandon → (직접 입력)<small>보기 없이 직접 써요. AI가 뜻이 비슷하면 정답 처리해요.</small></div></div>
+                            <div class="format-card" data-fmt="toefl" onclick="ecPickFormat(this)" onmouseenter="ecShowFmt(this)">
+                                <b>TOEFL Style</b><span>문맥 속 어휘 추론 · AI</span>
+                                <div class="fc-tip"><em>예시</em>짧은 지문 속 밑줄 친 단어와 가장 가까운 뜻 고르기<small>AI가 지문을 새로 만들어요. 생성에 시간이 더 걸려요.</small></div></div>
+                            <div class="format-card" data-fmt="sat" onclick="ecPickFormat(this)" onmouseenter="ecShowFmt(this)">
+                                <b>SAT Style</b><span>고난도 유의어/정의 · AI</span>
+                                <div class="fc-tip"><em>예시</em>빈칸에 들어갈 가장 적절한 어휘 고르기<small>난이도 높음. 실력 확인용.</small></div></div>
+                        </div>
+                        <div id="fmt-detail" class="fmt-detail"></div>
+                        <div class="wz-foot">
+                            <button class="btn-ghost" onclick="ecStep(1)">← 이전</button>
+                            <span class="wz-seg" data-tip="‘단어→뜻’, ‘뜻→단어’, ‘주관식’에서 뜻을 어떤 언어로 낼지 정해요">
+                                <span class="muted">뜻 표기</span>
+                                <label><input type="radio" name="meaningLang" value="ko" checked><span>한국어</span></label>
+                                <label><input type="radio" name="meaningLang" value="en"><span>영어(영영풀이)</span></label>
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- 3단계: 문항 수 (누르면 바로 생성) -->
+                    <div id="ec-p3" class="wz-pane hidden">
+                        <h3 class="wz-q">몇 문제를 낼까요?</h3>
+                        <div class="count-grid">
+                            <button class="count-chip" onclick="ecPickCount(this, 10)" data-tip="가볍게 10문제">10<small>문제</small></button>
+                            <button class="count-chip" onclick="ecPickCount(this, 20)" data-tip="20문제 · 약 5분">20<small>문제</small></button>
+                            <button class="count-chip" onclick="ecPickCount(this, 30)" data-tip="30문제 · 약 10분">30<small>문제</small></button>
+                            <button class="count-chip" onclick="ecPickCount(this, 50)" data-tip="50문제 · 실전 모의고사">50<small>문제</small></button>
+                        </div>
+                        <div class="wz-foot">
+                            <button class="btn-ghost" onclick="ecStep(2)">← 이전</button>
+                            <span class="wz-seg" data-tip="원하는 문항 수를 직접 적고 엔터를 누르세요">
+                                <span class="muted">직접 입력</span>
+                                <input type="number" id="q-count" value="10" min="1" max="100" oninput="ecPickCount(null)" onkeydown="if(event.key==='Enter')ecGo()">
+                            </span>
+                            <button type="button" class="btn-mini" onclick="openRangeModal()" data-tip="시험에 넣을 단어를 직접 고르거나 뺄 수 있어요"><span class="ico" data-icon="target"></span> 단어 범위 설정</button>
+                            <span id="ec-range-note" class="muted">범위: 전체 단어</span>
+                        </div>
+                        <div class="wz-go">
+                            <button class="btn-primary" onclick="ecGo()"><span class="ico" data-icon="sparkle"></span> <span id="ec-go-label">10문제로 시험지 만들기</span> →</button>
+                        </div>
                     </div>
                 </div>
-
-                <div class="config-block">
-                    <label class="block-label">2. 뜻 표기 언어</label>
-                    <div class="range-mode">
-                        <label><input type="radio" name="meaningLang" value="ko" checked> 🇰🇷 한국어 뜻</label>
-                        <label><input type="radio" name="meaningLang" value="en"> <span class="ico" data-icon="type"></span> 영어 (영영풀이)</label>
-                    </div>
-                    <p class="muted" style="margin:6px 0 0">‘단어→뜻’, ‘뜻→단어’, ‘주관식’ 형식에서 뜻을 영어로 출제합니다.</p>
-                </div>
-
-                <div class="config-block">
-                    <label class="block-label">3. 시험지 형식</label>
-                    <div class="format-grid">
-                        <div class="format-card selected" data-fmt="word_to_meaning" onclick="selectFormat(this)">
-                            <b>단어 → 뜻</b><span>단어 보고 뜻 선택</span></div>
-                        <div class="format-card" data-fmt="toefl" onclick="selectFormat(this)">
-                            <b>TOEFL Style</b><span>문맥 속 어휘 추론 (AI)</span></div>
-                        <div class="format-card" data-fmt="sat" onclick="selectFormat(this)">
-                            <b>SAT Style</b><span>고난도 유의어/정의 (AI)</span></div>
-                        <div class="format-card" data-fmt="meaning_to_word" onclick="selectFormat(this)">
-                            <b>뜻 → 단어</b><span>뜻 보고 단어 선택</span></div>
-                        <div class="format-card" data-fmt="fill_meaning" onclick="selectFormat(this)">
-                            <b>주관식</b><span>단어 보고 뜻 쓰기</span></div>
-                    </div>
-                </div>
-
-                <div class="config-block inline">
-                    <label class="block-label">4. 문항 수</label>
-                    <input type="number" id="q-count" value="10" min="1" max="100" style="width:80px">
-                </div>
-
-
-                <button class="btn-accent" onclick="startGenerate()"><span class="ico" data-icon="sparkle"></span> AI로 시험지 생성</button>
 
                 <!-- 진행바 -->
                 <div id="gen-progress" class="progress-wrap hidden">
@@ -344,10 +403,10 @@
 
                 <!-- 생성 결과 저장 -->
                 <div id="gen-result" class="hidden">
-                    <h3><span class="ico" data-icon="check"></span> <span id="gr-count">0</span>문항 생성 완료</h3>
-                    <div class="save-form">
-                        <input type="text" id="exam-name" placeholder="시험지 이름 (예: Day1~5 TOEFL 모의고사)">
-                        <button class="btn-accent" onclick="saveExam()"><span class="ico" data-icon="save"></span> 시험지 저장</button>
+                    <h3 class="wz-q"><span class="ico" data-icon="check"></span> <span id="gr-count">0</span>문항을 만들었어요</h3>
+                    <div class="save-bar">
+                        <input type="text" id="exam-name" placeholder="시험지 이름">
+                        <button class="btn-primary" onclick="saveExam()"><span class="ico" data-icon="save"></span> 저장</button>
                     </div>
                 </div>
             </div>
@@ -885,6 +944,6 @@
 <!-- 온디바이스 AI 진입점(ES 모듈). 핵심 로직은 ondevice/ 폴더의 각 파일에 있고, 이 파일이 window.OnDevice 로 묶어 app.js 에 넘긴다. -->
 <!-- OCR 라이브러리(PDF.js / Tesseract.js)는 ocr.js 를 구현하면서 여기에 <script> 로 추가할 것. 중국 접속을 고려해 자체 서버에서 서빙 권장. -->
 <script type="module" src="ondevice/index.js?v=3"></script>
-<script src="app.js?v=62"></script>
+<script src="app.js?v=64"></script>
 </body>
 </html>

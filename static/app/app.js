@@ -1120,8 +1120,23 @@ function startUpload() {
     resetUpload();
     const en = document.querySelector('input[name="wbLang"][value="en"]');
     if (en) en.checked = true;
+    const ko = document.querySelector('input[name="wbMeaningLang"][value="ko"]');
+    if (ko) ko.checked = true;
     showView("view-upload");
 }
+
+// ---- 단어장 만들기 위저드: 1 파일 → 2 단어 언어 → 3 뜻 언어(누르면 추출 시작) ----
+function upStep(n) {
+    document.querySelectorAll("#up-steps li").forEach(li => {
+        const s = +li.dataset.s;
+        li.classList.toggle("on", s === n);
+        li.classList.toggle("done", s < n);
+    });
+    document.getElementById("up-s2")?.classList.toggle("hidden", n !== 2);
+    document.getElementById("up-s3")?.classList.toggle("hidden", n !== 3);
+}
+function upPickLang() { upStep(3); }
+function upPickMeaning() { startExtract(); }
 
 function resetUpload() {
     document.getElementById("file-input").value = "";
@@ -1129,6 +1144,7 @@ function resetUpload() {
     document.getElementById("upload-info").classList.add("hidden");
     document.getElementById("extract-progress").classList.add("hidden");
     document.getElementById("extract-result").classList.add("hidden");
+    upStep(1);
     uploadState.filename = "";
     uploadState.file = null;
 }
@@ -1160,6 +1176,7 @@ async function handleFile(file) {
         document.getElementById("end-page").max = pages || 1;
         document.getElementById("upload-drop").classList.add("hidden");
         document.getElementById("upload-info").classList.remove("hidden");
+        upStep(2);
     } catch (e) { toastErr("파일을 읽지 못했어요: " + e.message); }
 }
 
@@ -1187,7 +1204,9 @@ async function startExtract() {
     } catch (e) {
         prog.log("🚨 " + e.message);
         toastErr("추출 실패: " + e.message);
+        document.getElementById("extract-progress").classList.add("hidden");
         document.getElementById("upload-info").classList.remove("hidden");
+        upStep(3);
     }
 }
 
@@ -1195,6 +1214,8 @@ function renderExtractResult(words) {
     document.getElementById("extract-progress").classList.add("hidden");
     document.getElementById("extract-result").classList.remove("hidden");
     document.getElementById("er-count").textContent = words.length;
+    const nameEl = document.getElementById("wb-name");
+    if (nameEl && !nameEl.value.trim()) nameEl.value = (uploadState.filename || "").replace(/\.pdf$/i, "");
     document.getElementById("er-total").textContent = words.length;
     // 각 단어를 체크박스 카드로 표시 (기본 전체 선택). 체크 해제 시 저장에서 제외.
     document.getElementById("er-preview").innerHTML = words.map((w, i) => {
@@ -1328,8 +1349,12 @@ async function startExamCreate() {
     try {
         const { wordbooks } = await api("/api/wordbooks");
         if (!wordbooks.length) return toastErr("먼저 단어장을 만들어주세요.");
-        ecState = { wordbooks, selected: new Set() };
+        ecState = { wordbooks, selected: new Set(), multi: false };
         genState = { questions: [], format: "word_to_meaning" };
+        ecSyncMulti();
+        document.getElementById("ec-wizard").classList.remove("hidden");
+        document.getElementById("ec-range-note").textContent = "범위: 전체 단어";
+        ecStep(1);
         renderEcWordbooks();
         // 형식/문항수/뜻언어 초기화
         document.querySelectorAll("#view-exam-create .format-card").forEach((c, i) => c.classList.toggle("selected", i === 0));
@@ -1345,13 +1370,89 @@ async function startExamCreate() {
 
 function renderEcWordbooks() {
     document.getElementById("ec-wordbooks").innerHTML = ecState.wordbooks.map(wb => `
-        <label class="ec-wb ${ecState.selected.has(wb.id) ? "sel" : ""}" data-id="${wb.id}">
-            <input type="checkbox" ${ecState.selected.has(wb.id) ? "checked" : ""} onchange="toggleEcWb(${wb.id}, this.checked)">
+        <div class="ec-wb ${ecState.selected.has(wb.id) ? "sel" : ""}" data-id="${wb.id}" onclick="ecPickWb(${wb.id})"
+             data-tip="${esc(wb.description || "설명 없음")} · 시험지 ${wb.exam_count || 0}개">
+            <span class="ec-wb-check"></span>
             <span class="ec-wb-body">
                 <b>${esc(wb.name)}</b>
                 <span class="ec-wb-meta">${langLabel(wb.language)} · ${wb.word_count}단어</span>
             </span>
-        </label>`).join("");
+        </div>`).join("");
+}
+
+// 한 개 누르면 바로 다음 단계, '여러 개 합치기'를 켰을 때만 체크 방식
+function ecPickWb(id) {
+    if (ecState.multi) {
+        toggleEcWb(id, !ecState.selected.has(id));
+        return;
+    }
+    ecState.selected = new Set([id]);
+    ecState.selectedWords = null;
+    document.getElementById("ec-range-note").textContent = "범위: 전체 단어";
+    updateEcCount();
+    ecStep(2);
+}
+function ecToggleMulti() {
+    ecState.multi = !ecState.multi;
+    if (!ecState.multi) { ecState.selected = new Set(); ecState.selectedWords = null; }
+    renderEcWordbooks();
+    ecSyncMulti();
+    updateEcCount();
+}
+function ecSyncMulti() {
+    const m = !!ecState.multi;
+    document.getElementById("ec-wordbooks").classList.toggle("multi", m);
+    document.getElementById("ec-multi-btn").textContent = m ? "× 한 개만 고르기" : "＋ 여러 개 합치기";
+    document.getElementById("ec-sel-info").classList.toggle("hidden", !m);
+    document.getElementById("ec-next").classList.toggle("hidden", !m);
+}
+function ecStep(n) {
+    if (n > 1 && !ecState.selected.size) return toastErr("단어장을 먼저 골라주세요.");
+    document.querySelectorAll("#ec-steps li").forEach(li => {
+        const s = +li.dataset.s;
+        li.classList.toggle("on", s === n);
+        li.classList.toggle("done", s < n);
+    });
+    [1, 2, 3].forEach(i => document.getElementById("ec-p" + i).classList.toggle("hidden", i !== n));
+    if (n === 2) ecShowFmt();
+    if (n === 3) ecPickCount(document.querySelector(`#ec-p3 .count-chip[onclick*="${document.getElementById("q-count").value})"]`));
+}
+function ecPickFormat(el) {
+    selectFormat(el);
+    ecStep(3);
+}
+// 형식 카드에 마우스를 올리면 아래 설명칸에 예시를 보여준다 (겹치지 않게 카드 밖에 표시)
+function ecShowFmt(el) {
+    el = el || document.querySelector("#view-exam-create .format-card.selected");
+    const box = document.getElementById("fmt-detail");
+    if (!el || !box) return;
+    box.innerHTML = `<b>${el.querySelector("b").textContent}</b>` + (el.querySelector(".fc-tip")?.innerHTML || "");
+}
+// 문항 수: 고르면 표시만 하고, '만들기' 버튼을 눌러야 생성 시작
+function ecPickCount(btn, n) {
+    document.querySelectorAll("#ec-p3 .count-chip").forEach(c => c.classList.toggle("selected", c === btn));
+    if (n) document.getElementById("q-count").value = n;
+    const v = parseInt(document.getElementById("q-count").value) || 0;
+    document.getElementById("ec-go-label").textContent = v > 0 ? `${v}문제로 시험지 만들기` : "시험지 만들기";
+}
+// 문항 수를 누르면 곧바로 생성 시작. 실패/취소되면 마법사로 되돌아온다.
+async function ecGo() {
+    if (!(parseInt(document.getElementById("q-count").value) > 0)) return toastErr("문항 수를 입력하세요.");
+    const wizard = document.getElementById("ec-wizard");
+    wizard.classList.add("hidden");
+    await startGenerate();
+    const ok = !document.getElementById("gen-result").classList.contains("hidden");
+    const busy = !document.getElementById("gen-progress").classList.contains("hidden");
+    if (ok) {
+        const nameEl = document.getElementById("exam-name");
+        if (!nameEl.value.trim()) {
+            const wbNames = ecState.wordbooks.filter(w => ecState.selected.has(w.id)).map(w => w.name);
+            const fmt = document.querySelector("#view-exam-create .format-card.selected b")?.textContent || "";
+            nameEl.value = `${wbNames[0] || "시험지"}${wbNames.length > 1 ? ` 외 ${wbNames.length - 1}` : ""} · ${fmt}`;
+        }
+    } else if (!busy) {
+        wizard.classList.remove("hidden");
+    }
 }
 
 function toggleEcWb(id, checked) {

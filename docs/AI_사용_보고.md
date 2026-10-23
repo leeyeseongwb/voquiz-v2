@@ -64,6 +64,7 @@ VoQuiz v2 is a vocabulary-learning web app that runs Google's Gemma 4 E4B model 
 | `notes/json_cases.md` (AI 가 JSON 을 망가뜨리는 예시 12개) | Claude (2026-10-15, Claude 가 예시를 상상해서 채움. 내가 만든 것이 아님) |
 | `notes/` 나머지 | ★ 직접 |
 | 21일 완성표 (계획 + 읽기 자료) | Claude (내 요청에 맞춰 작성) |
+| `docs/면접_준비_D1-D4.html` (면접 대비 정리) | Claude (2026-10-23, 내가 읽고 설명할 수 있어야 함) |
 
 ### 3-3. 외부 라이브러리 (남이 만든 오픈소스)
 
@@ -126,5 +127,8 @@ Claude Code 세션 기록(.jsonl 10개)과 git 기록을 대조해 만들었다.
 | 10-22 (Day 3) | runPromptExpectingJson 설명 · 오류 수정 · 재시도 방식 개선 | 커밋 `05fd869` |
 | 10-22 | 깨진 모델 파일 삭제 후 재다운로드 | 운영 작업 |
 | 10-23 (Day 4) | downloadModel 검토 · 줄별 주석 | 코드는 내가 작성 |
+| 10-23 | 다운로드 화면 수정: 완료 안내 표시, "1.4GB" 문구를 config 값으로 (index.js · index.html) | **Claude 가 작성** |
+| 10-23 | timing.md 기록 방법 안내와 표 입력, 삭제·콘솔 확인 방법 안내 | 측정은 내가 직접. 표 입력은 Claude |
+| 10-23 | 면접 대비 HTML 정리 (docs/면접_준비_D1-D4.html) | Claude 가 작성 |
 
 > 확인할 것: Day 1~4 에서 "내가 쓴 코드" 중 Claude 가 설명하거나 고친 부분은 직접 다시 설명해 본 뒤 4번 체크리스트에 ☑ 한다.

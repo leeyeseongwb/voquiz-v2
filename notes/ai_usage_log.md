@@ -13,3 +13,9 @@
 | 2026-10-22 | Claude (Claude Code) | 학교 네트워크 관리자가 접속·API 호출을 볼 수 있는지 질문 (프로젝트와 무관한 일반 질문) | 참고만 함 | — |
 | 2026-10-23 | Claude (Claude Code) | Day 4: downloadModel 단계 설명 요청 → 내가 쓴 downloadModel 이 표의 흐름과 맞는지 검토 요청 → 줄마다 주석 작성 요청 | 코드는 내가 작성 (Claude 는 검토만). 줄마다 달린 한국어 주석은 Claude 가 추가 | static/app/ondevice/modelLoader.js |
 | 2026-10-23 | Claude (Claude Code) | 위 기록들을 AI 사용 보고서에 정리해 달라고 요청 (세션 기록 + git 기록에서 복원) | 복원한 내용을 notes/ai_usage_log.md 와 docs/AI_사용_보고.md 에 반영 | notes/ai_usage_log.md, docs/AI_사용_보고.md |
+| 2026-10-15 | Claude (Claude Code) | 워크북 D1 의 표(모델 로그 확인, JSON 케이스 표)가 무슨 뜻인지 설명 요청 | 설명만 받음 (코드 없음). 이후 케이스 표는 Claude 가 채움(위 Day 1 행 참고) | notes/json_cases.md |
+| 2026-10-23 | Claude (Claude Code) | 다운로드 화면 문제 2개를 알려 주고 수정 요청: (1) 다운로드 완료 후 "완료" 안내 표시 (2) 안내 문구의 "1.4GB" 를 실제 크기로 | 그대로 사용 — **Claude 가 작성**. index.js 진행률 처리에서 다 받으면 오버레이 문구 변경 + 토스트, index.html 의 "약 1.4GB" 를 config.js 의 MODEL_SIZE_LABEL 로 채우도록 변경, 캐시 방지용 버전 번호 올림 | static/app/ondevice/index.js, static/app/index.html |
+| 2026-10-23 | Claude (Claude Code) | 브라우저에 저장된 모델 삭제 방법과 삭제 확인용 콘솔 명령 질문 (Chrome, Firefox) | 설명만 받음. 내가 직접 실행 | — |
+| 2026-10-23 | Claude (Claude Code) | 워크북 D4 의 성공 기준 확인용 콘솔 명령과 timing.md 에 시간·메모리를 기록하는 방법 질문. 내가 측정한 값(12.9초/8.4초, 메모리 스크린샷)을 알려 주고 표 입력 요청 | 측정은 내가 직접 함. 표 입력과 D4 메모 문장은 Claude 가 정리해서 입력 | notes/timing.md |
+| 2026-10-23 | Claude (Claude Code) | D1~D4 에서 내가 쓴 것들을 면접에서 설명할 수 있게 한 파일(HTML)로 정리 요청 (왜 있는지, 줄별 설명, 문법, 예상 질문) | 그대로 사용 — **Claude 가 작성**. 내가 읽고 직접 설명할 수 있어야 함 | docs/면접_준비_D1-D4.html |
+| 2026-10-23 | Claude (Claude Code) | 지금까지의 사용 기록을 모두 AI 로그에 넣어 달라고 요청 | 위 행들과 이 행을 Claude 가 정리해서 입력 | notes/ai_usage_log.md, docs/AI_사용_보고.md |
