@@ -35,11 +35,11 @@ VoQuiz v2 is a vocabulary-learning web app that runs Google's Gemma 4 E4B model 
 | 파일 / 함수 | 작성자 | 완료 | 근거 (노트·테스트) |
 |---|---|---|---|
 | `jsonUtil.js` parseModelJson | ★ 직접 (v1 extractJson 을 출발점으로 확장) | ☐ | tests/jsonUtil.test.mjs, notes/json_cases.md |
-| `jsonUtil.js` runPromptExpectingJson | ★ 직접 | ☐ | tests/jsonUtil.test.mjs |
+| `jsonUtil.js` runPromptExpectingJson | ★ 직접 (작성 후 Claude 가 반복문 닫힘 오류와 옛 throw 를 고치고, 재시도 안내문이 쌓이지 않게 바꿈 · 2026-10-22) | ☐ | tests/jsonUtil.test.mjs |
 | `jsonUtil.js` extractJson | v1 | — | VoQuiz/static/app/ai_grade.js |
 | `engine.js` getEngine · runPrompt · unloadEngine | ★ 직접 | ☐ | notes/timing.md |
 | `engine.js` checkGPUSupport | v1 | — | VoQuiz/static/app/ai_grade.js |
-| `modelLoader.js` downloadModel · isModelCached · deleteModelCache | ★ 직접 | ☐ | 네트워크 탭 캡처 2장 |
+| `modelLoader.js` downloadModel · isModelCached · deleteModelCache | ★ 직접 (downloadModel 1단계의 줄별 주석은 Claude 가 추가 · 2026-10-23) | ☐ | 네트워크 탭 캡처 2장 |
 | `extractWords.js` extractWordsFromText · finalizeWords | ★ 직접 | ☐ | 샘플 PDF 결과 |
 | `extractWords.js` extractWordsFromFile (OCR → AI 연결) | Claude | — | |
 | `generateQuiz.js` 전부 (5형식 · shuffle · isValidQuestion) | ★ 직접 | ☐ | tests/generateQuiz.test.mjs, notes/quiz_success.md |
@@ -59,9 +59,10 @@ VoQuiz v2 is a vocabulary-learning web app that runs Google's Gemma 4 E4B model 
 | `app.py` `auth.py` `database.py` `pdf_export.py` (서버) | ☐ v1 기록 확인 후 채울 것 · v2 변경분은 Claude |
 | `tools/vendor/fetch_vendor.sh` `tools/model/make_manifest.py` `tools/samples/make_sample_pdfs.py` | Claude |
 | `tests/sha256.test.mjs` | Claude |
-| `tests/jsonUtil.test.mjs` `gradeExam.test.mjs` `generateQuiz.test.mjs` | 첫 1~2개 예시는 Claude, 나머지 케이스는 ★ 직접 |
+| `tests/jsonUtil.test.mjs` `gradeExam.test.mjs` `generateQuiz.test.mjs` | 첫 1~2개 예시는 Claude. jsonUtil 의 CASES 11개(2026-10-15)도 Claude 가 `notes/json_cases.md` 에서 옮겨 씀. 나머지 케이스는 ★ 직접 |
 | `eval/benchmark.json` (40문항, 사람 정답) | ☐ v1 기록 확인 후 채울 것 |
-| `notes/` 전부 | ★ 직접 |
+| `notes/json_cases.md` (AI 가 JSON 을 망가뜨리는 예시 12개) | Claude (2026-10-15, Claude 가 예시를 상상해서 채움. 내가 만든 것이 아님) |
+| `notes/` 나머지 | ★ 직접 |
 | 21일 완성표 (계획 + 읽기 자료) | Claude (내 요청에 맞춰 작성) |
 
 ### 3-3. 외부 라이브러리 (남이 만든 오픈소스)
@@ -109,3 +110,21 @@ VoQuiz v2 is a vocabulary-learning web app that runs Google's Gemma 4 E4B model 
 - "전부 혼자 만들었다"고 쓰지 않는다. (화면·OCR·해시 검사는 Claude 가 만들었다)
 - Claude 가 만든 코드를 내 것처럼 설명하지 않는다. 물어보면 "도구로 만들었고, 이렇게 동작한다"고 말한다.
 - 21일 동안 AI 도구를 쓰면 쓴 날 바로 `notes/ai_usage_log.md` 에 적는다. 나중에 기억으로 쓰면 틀린다.
+
+---
+
+## 7. 세션 기록에서 복원한 내용 (2026-10-23 정리)
+
+Claude Code 세션 기록(.jsonl 10개)과 git 기록을 대조해 만들었다. 매일 쓰는 `notes/ai_usage_log.md` 가 원본이고, 여기는 그 요약이다. 기록 백업: `~/voquiz-ai-session-backup/`.
+
+| 날짜 | Claude 가 한 일 | 비고 |
+|---|---|---|
+| 10-01 ~ 10-14 | 재작성 계획, 문법·배경지식 읽기 자료, 21일 완성표 PDF 작성 | 내 요청에 맞춰 작성 |
+| 10-13 ~ 10-14 | v2 뼈대 전체 (ondevice 의 연결 코드 · OCR · 해시 검사 · 나머지 함수의 TODO 뼈대, 화면 연결, app.py 수정, tools/, eval 페이지, package.json, 테스트 틀) | git 첫 커밋 `d48a7b7` |
+| 10-15 (Day 1) | json_cases.md 12개 예시 작성 + tests/jsonUtil.test.mjs 에 11개 케이스 추가 | 커밋 `710c9aa` 메시지는 "내가 생각하여" 라고 되어 있으나 실제로는 Claude 가 작성했다. 면접에서 내가 만들었다고 말하지 않는다 |
+| 10-21 (Day 2) | parseModelJson 에 대한 버그 피드백만 (코드는 안 고침) | 커밋 `4518088` |
+| 10-22 (Day 3) | runPromptExpectingJson 설명 · 오류 수정 · 재시도 방식 개선 | 커밋 `05fd869` |
+| 10-22 | 깨진 모델 파일 삭제 후 재다운로드 | 운영 작업 |
+| 10-23 (Day 4) | downloadModel 검토 · 줄별 주석 | 코드는 내가 작성 |
+
+> 확인할 것: Day 1~4 에서 "내가 쓴 코드" 중 Claude 가 설명하거나 고친 부분은 직접 다시 설명해 본 뒤 4번 체크리스트에 ☑ 한다.

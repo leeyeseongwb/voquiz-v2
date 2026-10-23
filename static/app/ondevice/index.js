@@ -65,6 +65,9 @@ function reportDevice(data) {
 
 const mb = (n) => (n / 1024 / 1024).toFixed(0);
 
+// 화면에 적힌 모델 크기 문구를 config.js 의 값(MODEL_SIZE_LABEL)으로 맞춘다 (HTML 에 숫자를 따로 적지 않기 위해)
+document.querySelectorAll('[data-model-size]').forEach((el) => { el.textContent = MODEL_SIZE_LABEL; });
+
 // ===== 모델 준비 상태 =====
 let cancelCtl = null;
 
@@ -81,8 +84,15 @@ async function prepare() {
   cancelCtl = new AbortController();
   const t0 = performance.now();
   try {
+    let downloadDone = false;
     await getEngine((loaded, total) => {
       const ratio = total ? loaded / total : 0;
+      if (total && loaded >= total) {
+        // 다 받았다. 이 뒤로는 지문 검사와 엔진 준비가 이어지므로 한 번만 안내한다.
+        if (!downloadDone) { downloadDone = true; window.toast?.('모델 다운로드가 완료되었습니다.', 'success'); }
+        overlayUpdate('다운로드가 완료되었습니다. AI를 준비하는 중…', 1);
+        return;
+      }
       overlayUpdate(total ? `${mb(loaded)}MB / ${mb(total)}MB` : `${mb(loaded)}MB 받는 중…`, ratio);
     }, cancelCtl.signal);
     overlayHide();

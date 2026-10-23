@@ -32,7 +32,23 @@ export async function checkGPUSupport() { // async는 코드 안에 await를 해
  */
 export async function getEngine(onProgress, signal) {
   // TODO(핵심): 구현 — checkGPUSupport → downloadModel(onProgress, signal) → loadLiteRt → Engine.create
-  throw new Error('getEngine 이 아직 구현되지 않았습니다 (static/app/ondevice/engine.js)');
+  let engineInstance = null; // 싱글톤 엔진 인스턴스 저장
+  if (engineInstance) {
+    return engineInstance; // 이미 만들어진 엔진이 있으면 반환
+  }
+  try { // 엔진을 만들기 전에 GPU 지원 여부를 확인
+    const gpuSupported = await checkGPUSupport();
+    if (!gpuSupported) { // GPU 지원이 없으면 에러를 던진다
+      throw new Error('WebGPU를 지원하지 않는 환경입니다. 최신 브라우저를 사용하여주세요. 원활한 실행을 위해 Chrome 사용을 권장합니다.');
+    }
+    const modelBlob = await downloadModel(onProgress, signal); // 모델을 다운로드하고 Blob으로 받는다. (Blob: 대용량 파일을 다루기 위한 객체)
+    const { Engine } = await loadLiteRt(); // LiteRT-LM 라이브러리를 불러온다
+    engineInstance = await Engine.create({ model: modelBlob }); // 엔진을 생성하고 싱글톤 인스턴스로 저장
+    return engineInstance; // 생성된 엔진을 반환
+  } catch (error) { // 에러가 발생하면 싱글톤 상태를 초기화하고 에러를 던진다
+    engineInstance = null; // 실패하면 싱글톤 상태 초기화
+    throw error;
+  }
 }
 
 /**
