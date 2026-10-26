@@ -49,6 +49,5 @@ correct_ans "현실주의자", user_ans "" -> correct=false
  * @returns {Promise<{score:number, correct:number, total:number, graded_by:string, results:object[]}>}
  */
 export async function gradeExam(quiz, answers, report = () => {}, opts = { useModel: true }) {
-  // TODO(핵심): 구현
-  throw new Error('gradeExam 이 아직 구현되지 않았습니다 (static/app/ondevice/gradeExam.js)');
+
 }
