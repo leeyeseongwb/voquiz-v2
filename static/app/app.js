@@ -35,9 +35,10 @@ async function api(path, { method = "GET", body = null, isForm = false } = {}) {
 // ============================================================
 function showView(id) {
     ["view-dashboard", "view-upload", "view-wordbook", "view-exam-create", "view-take", "view-report",
-     "view-flashcards", "view-game", "view-cover", "view-dictation", "view-speed", "view-admin"]
+     "view-flashcards", "view-game", "view-cover", "view-dictation", "view-speed", "view-admin", "view-tutor"]
         .forEach(v => document.getElementById(v).classList.add("hidden"));
     document.getElementById(id).classList.remove("hidden");
+    document.body.classList.toggle("tutor-full", id === "view-tutor"); // 튜터는 화면 전체를 쓴다 (chat.js)
     // 게임 화면을 벗어나면 타이머 정지
     if (id !== "view-game" && typeof gameState !== "undefined" && gameState.timer) {
         clearInterval(gameState.timer);
@@ -59,12 +60,13 @@ async function _confirmLeaveExam() {
     return appConfirm("지금까지 입력한 답은 저장되지 않습니다.", { title: "시험을 중단하고 나갈까요?", okText: "나가기" });
 }
 
-// 사이드바 내비게이션: dashboard(개요) | wordbooks | exams
+// 사이드바 내비게이션: dashboard(개요) | wordbooks | exams | tutor
 async function navTo(section) {
     if (!(await _confirmLeaveExam())) return;   // 시험 중 이탈 확인
     stopTimer();
     document.querySelectorAll(".side-link").forEach(l => l.classList.remove("active"));
     document.querySelector(`.side-link[data-nav="${section}"]`)?.classList.add("active");
+    if (section === "tutor") { openTutorView(); return; }   // AI 튜터 전체 화면 (chat.js)
     showView("view-dashboard");
     const isDash = section === "dashboard";
     document.querySelector(".dash-stats").classList.toggle("hidden", !isDash);
@@ -2126,6 +2128,14 @@ const ICONS = {
     clock: _svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
     cloud: _svg('<path d="M6 18a4 4 0 0 1 0-8 5.5 5.5 0 0 1 10.6-1.3A4.2 4.2 0 0 1 18 18z"/>'),
     download: _svg('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>'),
+    chat: _svg('<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.1A8 8 0 1 1 20 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/>'),
+    plus: _svg('<path d="M12 5v14M5 12h14"/>'),
+    menu: _svg('<path d="M4 6h16M4 12h16M4 18h16"/>'),
+    expand: _svg('<path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/>'),
+    lock: _svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+    copy: _svg('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>'),
+    arrowUp: _svg('<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>'),
+    stop: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>',
     bulb: _svg('<path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.2 1 2.5h6c0-1.3.3-1.8 1-2.5A6 6 0 0 0 12 3z"/>'),
 };
 function applyIcons(root = document) {
@@ -2197,6 +2207,7 @@ function closeEditProfile(e) {
 
 function openProfile() {
     renderOnDeviceSettings(); // 온디바이스 AI 섹션: 상태에 따라 다운로드/삭제 버튼
+    renderTutorSettings();    // AI 튜터 대화 기록 삭제 (chat.js)
     document.getElementById("profile-modal").classList.remove("hidden");
 }
 
@@ -2274,43 +2285,7 @@ async function loadAdminPanel() {
     }
 }
 
-// ===== AI 튜터 (온디바이스 채팅) =====
-let chatHistory = [];  // [{role:'user'|'assistant', content}]
-function toggleChat() {
-    const pop = document.getElementById("chat-pop");
-    const fab = document.getElementById("chat-fab");
-    if (!pop) return;
-    const opening = pop.classList.contains("hidden");
-    pop.classList.toggle("hidden");
-    if (fab) fab.style.display = opening ? "none" : "";   // 열려 있으면 탭 숨김
-    if (opening) {
-        if (!isOnDeviceReady()) {   // 온디바이스 미준비면 팝업으로 안내
-            appAlert("AI 튜터는 기기 안의 온디바이스 AI로 작동합니다.\n상단 배너나 설정에서 온디바이스 AI를 먼저 내려받으면 튜터가 답변할 수 있습니다.",
-                { title: "온디바이스 AI가 필요해요" });
-        }
-        if (!chatHistory.length) {
-            chatHistory = [];
-            renderChat();
-            addChatBubble("assistant", "안녕하세요! 영어 단어 학습을 도와드릴게요 🤖\n궁금한 단어의 뜻·용법·예문을 물어보세요. (답변은 이 기기 안에서 만들어져요)");
-        }
-        setTimeout(() => document.getElementById("chat-input")?.focus(), 100);
-    }
-}
-function openChat() { toggleChat(); }   // 하위 호환
-function toggleChatBig() { document.getElementById("chat-pop")?.classList.toggle("big"); }
-function renderChat() {
-    document.getElementById("chat-messages").innerHTML = "";
-}
-function addChatBubble(role, text) {
-    const box = document.getElementById("chat-messages");
-    const d = document.createElement("div");
-    d.className = "chat-bubble " + role;
-    if (role === "assistant") d.innerHTML = mdToHtml(text);  // AI 답변은 마크다운 렌더
-    else d.textContent = text;                                // 사용자 입력은 그대로(안전)
-    box.appendChild(d);
-    box.scrollTop = box.scrollHeight;
-    return d;
-}
+// ===== AI 튜터 (온디바이스 채팅) ===== → chat.js
 
 // 아주 가벼운 마크다운 → HTML (먼저 HTML 이스케이프 후 적용, XSS 방지)
 function mdToHtml(md) {
@@ -2331,38 +2306,6 @@ function mdToHtml(md) {
     closeLists();
     return out;
 }
-async function sendChat() {
-    const input = document.getElementById("chat-input");
-    const text = input.value.trim();
-    if (!text) return;
-    if (!isOnDeviceReady()) {
-        return toastErr("AI 튜터는 온디바이스 AI가 필요해요. 대시보드에서 먼저 다운로드해주세요.");
-    }
-    input.value = "";
-    document.getElementById("chat-send").disabled = true;
-    addChatBubble("user", text);
-    chatHistory.push({ role: "user", content: text });
-    const thinking = addChatBubble("assistant", "생각 중…");
-    try {
-        const reply = await window.OnDevice.chat(chatHistory.slice(-8)); // 최근 맥락만
-        thinking.innerHTML = mdToHtml(reply || "죄송해요, 답변을 만들지 못했어요. 다시 물어봐 주세요.");
-        if (reply) chatHistory.push({ role: "assistant", content: reply });
-    } catch (e) {
-        thinking.innerHTML = mdToHtml("오류가 났어요. 다시 시도해주세요.");
-    } finally {
-        document.getElementById("chat-send").disabled = false;
-        document.getElementById("chat-messages").scrollTop = 1e9;
-    }
-}
-async function clearChat() {
-    if (chatHistory.length &&
-        !await showConfirm("대화 지우기", "지금까지의 대화를 모두 지울까요?", { okText: "지우기", danger: true })) return;
-    chatHistory = [];
-    renderChat();
-    addChatBubble("assistant", "새 대화를 시작해요! 궁금한 단어를 물어보세요 🤖");
-    toast("대화를 지웠어요.", "success");
-}
-
 // 문제·해설 언어: 플래그 칩 선택 UI
 const EXPLAIN_LANGS = [
     { v: "ko", flag: "🇰🇷", name: "한국어" }, { v: "en", flag: "🇺🇸", name: "English" },

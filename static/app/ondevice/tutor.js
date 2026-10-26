@@ -2,7 +2,7 @@
 // runPrompt 가 완성되면 바로 돈다. 다듬기(규칙 뚫기 시험, 기록 길이, 말투)는 ★ 직접 할 일.
 // 부르는 곳: app.js 의 sendChat() → OnDevice.chat(최근 8개 대화)
 
-import { runPrompt } from './engine.js';
+import { runPrompt, streamPrompt } from './engine.js';
 
 // ---- v1(VoQuiz/static/app/ai_grade.js)에서 그대로 가져온 코드 ----
 export const CHAT_SYSTEM = `You are a friendly English vocabulary tutor for Korean students.
@@ -24,4 +24,14 @@ export async function chatOnDevice(messages) {
     console.error('[온디바이스] 채팅 실패:', err);
     return null;
   }
+}
+
+/**
+ * 튜터 화면용: 생각과 답을 한 글자씩 받는다. 실패하면 에러를 그대로 던진다 (화면이 안내).
+ * @param {{role:'user'|'assistant', content:string}[]} messages  최근 대화 (마지막이 학생 질문)
+ * @param {{thinking?:boolean, signal?:AbortSignal, onUpdate?:(p:{thought:string,text:string})=>void}} [options]
+ * @returns {Promise<{thought:string, text:string}>}
+ */
+export function chatStreamOnDevice(messages, { thinking, signal, onUpdate } = {}) {
+  return streamPrompt(CHAT_SYSTEM, messages, { temperature: 0.4, thinking, signal, onUpdate });
 }

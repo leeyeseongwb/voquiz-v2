@@ -30,25 +30,42 @@ export async function checkGPUSupport() { // async는 코드 안에 await를 해
  * @param {AbortSignal} [signal]
  * @returns {Promise<object>} 엔진
  */
-export async function getEngine(onProgress, signal) {
-  // TODO(핵심): 구현 — checkGPUSupport → downloadModel(onProgress, signal) → loadLiteRt → Engine.create
-  let engineInstance = null; // 싱글톤 엔진 인스턴스 저장
-  if (engineInstance) {
-    return engineInstance; // 이미 만들어진 엔진이 있으면 반환
+// 싱글톤 상태는 함수 밖(모듈)에 둬야 호출이 끝나도 사라지지 않는다.
+// 엔진 자체가 아니라 "만드는 중인 Promise"를 저장해야 동시에 두 번 불러도 하나만 만들어진다.
+let enginePromise = null;
+
+export function getEngine(onProgress, signal) {
+  if (!enginePromise) {
+    enginePromise = (async () => {
+      const gpuSupported = await checkGPUSupport(); // 엔진을 만들기 전에 GPU 지원 여부를 확인
+      if (!gpuSupported) { // GPU 지원이 없으면 에러를 던진다
+        throw new Error('WebGPU를 지원하지 않는 환경입니다. 최신 브라우저를 사용하여주세요. 원활한 실행을 위해 Chrome 사용을 권장합니다.');
+      }
+      const modelBlob = await downloadModel(onProgress, signal); // 모델을 다운로드하고 Blob으로 받는다. (Blob: 대용량 파일을 다루기 위한 객체)
+      const { Engine } = await loadLiteRt(); // LiteRT-LM 라이브러리를 불러온다
+      return Engine.create({ model: modelBlob }); // 엔진을 생성한다
+    })().catch((error) => { // 실패하면 싱글톤 상태를 초기화해서 다음 호출 때 다시 시도할 수 있게 한다
+      enginePromise = null;
+      throw error;
+    });
   }
-  try { // 엔진을 만들기 전에 GPU 지원 여부를 확인
-    const gpuSupported = await checkGPUSupport();
-    if (!gpuSupported) { // GPU 지원이 없으면 에러를 던진다
-      throw new Error('WebGPU를 지원하지 않는 환경입니다. 최신 브라우저를 사용하여주세요. 원활한 실행을 위해 Chrome 사용을 권장합니다.');
-    }
-    const modelBlob = await downloadModel(onProgress, signal); // 모델을 다운로드하고 Blob으로 받는다. (Blob: 대용량 파일을 다루기 위한 객체)
-    const { Engine } = await loadLiteRt(); // LiteRT-LM 라이브러리를 불러온다
-    engineInstance = await Engine.create({ model: modelBlob }); // 엔진을 생성하고 싱글톤 인스턴스로 저장
-    return engineInstance; // 생성된 엔진을 반환
-  } catch (error) { // 에러가 발생하면 싱글톤 상태를 초기화하고 에러를 던진다
-    engineInstance = null; // 실패하면 싱글톤 상태 초기화
-    throw error;
+  return enginePromise;
+}
+
+/**
+ * Gemma 대화 틀은 user → assistant → user … 순서가 번갈아야 하고 user 로 시작해야 한다 (어기면 에러).
+ * 튜터 기록은 slice(-8) 때문에 assistant 로 시작하거나, 답 실패로 user 가 두 번 연속일 수 있어서 정리한다.
+ * @param {{role:string,content:string}[]} messages
+ */
+function toAlternatingTurns(messages) {
+  const turns = [];
+  for (const msg of messages) {
+    if (!turns.length && msg.role !== 'user') continue; // 맨 앞의 assistant 는 버린다
+    const last = turns[turns.length - 1];
+    if (last && last.role === msg.role) last.content += '\n' + msg.content; // 같은 역할이 연속이면 하나로 합친다
+    else turns.push({ role: msg.role, content: msg.content });
   }
+  return turns;
 }
 
 /**
@@ -59,14 +76,94 @@ export async function getEngine(onProgress, signal) {
  * @returns {Promise<string>}
  */
 export async function runPrompt(systemPrompt, userMessage, options = {}) {
-  // TODO(핵심): 구현 — 질문마다 새 대화를 만들고, 끝나면 delete
-  throw new Error('runPrompt 가 아직 구현되지 않았습니다 (static/app/ondevice/engine.js)');
+  const engine = await getEngine(); // 싱글톤 엔진을 가져온다
+  // 글 하나면 그게 질문. 대화 기록 배열(튜터)이면 마지막이 이번 질문이고, 그 앞은 이미 오간 대화다.
+  const messages = Array.isArray(userMessage) ? toAlternatingTurns(userMessage) : [{ role: 'user', content: userMessage }];
+  const history = messages.slice(0, -1); // 지난 대화 (학생 질문 + AI 답)
+  const question = messages[messages.length - 1]; // 이번에 답할 질문
+  //createConversation은 대화를 생성하는 메서드로, preface와 sessionConfig를 설정할 수 있다. preface에는 시스템 메시지와 지난 대화를 넣고(답을 새로 만들지 않고 그대로 기억만 시킨다), sessionConfig에는 샘플링 옵션을 설정한다.
+  const conversation = await engine.createConversation({
+    preface: { messages: [{ role: 'system', content: systemPrompt }, ...history] },
+    sessionConfig: { samplerParams: options },
+  }); // 대화 생성
+  try {
+    const response = await conversation.sendMessage(question.content); // 이번 질문만 보내고 답을 받는다
+    return (response?.content ?? []).map(c => c.text ?? '').join(''); // 답 글을 반환한다
+  } finally {
+    await conversation.delete(); // 성공 여부와 관계없이 대화 정리 (delete 도 async)
+  }
+}
+
+// Gemma 4 생각 모드: 답 앞에 <|channel>thought …생각… <channel|> 이 붙어 나온다.
+// 라이브러리가 channels.thought 로 따로 나눠 주면 그걸 쓰고, 글 안에 섞여 오면 여기서 떼어 낸다.
+const THOUGHT_OPEN = '<|channel>';
+const THOUGHT_CLOSE = '<channel|>';
+function partText(content) {
+  if (typeof content === 'string') return content;
+  return (content ?? []).map(c => c.text ?? '').join('');
+}
+function splitThought(raw, channelThought) {
+  const i = raw.indexOf(THOUGHT_OPEN);
+  if (i < 0) return { thought: channelThought, text: raw };
+  const j = raw.indexOf(THOUGHT_CLOSE, i);
+  const inner = raw.slice(i + THOUGHT_OPEN.length, j < 0 ? undefined : j).replace(/^thought\s*/, '');
+  const text = raw.slice(0, i) + (j < 0 ? '' : raw.slice(j + THOUGHT_CLOSE.length));
+  return { thought: channelThought + inner, text: text.trimStart() };
+}
+
+/**
+ * runPrompt 의 스트리밍판 (튜터 화면용). 생각과 답이 한 조각씩 올 때마다 onUpdate 로 지금까지 모인 글을 알린다.
+ * signal 이 abort 되면 그 자리에서 멈추고 거기까지의 글을 돌려준다.
+ * @param {string} systemPrompt
+ * @param {string|{role:string,content:string}[]} userMessage
+ * @param {{temperature?:number, thinking?:boolean, signal?:AbortSignal,
+ *          onUpdate?:(p:{thought:string, text:string}) => void}} [options]
+ * @returns {Promise<{thought:string, text:string}>}
+ */
+export async function streamPrompt(systemPrompt, userMessage, { temperature, thinking = false, signal, onUpdate } = {}) {
+  const engine = await getEngine();
+  const messages = Array.isArray(userMessage) ? toAlternatingTurns(userMessage) : [{ role: 'user', content: userMessage }];
+  const history = messages.slice(0, -1);
+  const question = messages[messages.length - 1];
+  const preface = { messages: [{ role: 'system', content: systemPrompt }, ...history] };
+  if (thinking) preface.extra_context = { enable_thinking: true }; // 대화 틀(chat template)의 enable_thinking 을 켠다
+  const conversation = await engine.createConversation({
+    preface,
+    sessionConfig: temperature === undefined ? {} : { samplerParams: { temperature } },
+  });
+  const reader = conversation.sendMessageStreaming(question.content).getReader();
+  const stop = () => { reader.cancel().catch(() => {}); };
+  signal?.addEventListener('abort', stop, { once: true });
+  let raw = '';
+  let channelThought = '';
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      raw += partText(value?.content); // 조각마다 새로 생긴 글만 온다
+      channelThought += value?.channels?.thought ?? '';
+      onUpdate?.(splitThought(raw, channelThought));
+    }
+  } catch (err) {
+    if (!signal?.aborted) throw err; // 사용자가 멈춘 거면 에러가 아니다
+  } finally {
+    signal?.removeEventListener('abort', stop);
+    await conversation.delete();
+  }
+  return splitThought(raw, channelThought);
 }
 
 /** ★ 엔진을 메모리에서 내린다 (설정의 "캐시 삭제"가 부름). */
-export function unloadEngine() {
-  // TODO(핵심): 구현
-  throw new Error('unloadEngine 이 아직 구현되지 않았습니다 (static/app/ondevice/engine.js)');
+export async function unloadEngine() {
+  if (!enginePromise) return;
+  const pending = enginePromise;
+  enginePromise = null; // 싱글톤 상태 초기화
+  try {
+    const engine = await pending;
+    await engine.delete(); // 엔진 삭제
+  } catch {
+    // 만들다 실패한 엔진은 지울 것도 없다
+  }
 }
 
 // 개발용: 콘솔에서 바로 시험해 볼 수 있게 꺼내 둔다 (예: await VoDev.runPrompt('너는 선생님', '안녕'))

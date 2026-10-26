@@ -6,7 +6,7 @@
     <title>VoQuiz — AI 단어 학습</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Dodum&family=Nanum+Gothic:wght@400;700&family=Nanum+Myeongjo:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=53">
+    <link rel="stylesheet" href="style.css?v=54">
     <link rel="icon" href="Favicon.png?v=4">
 </head>
 <body>
@@ -88,6 +88,7 @@
             <button class="side-link active" data-nav="dashboard" onclick="navTo('dashboard')"><span class="side-ico" data-icon="home"></span> <span data-i18n="nav.dashboard">대시보드</span></button>
             <button class="side-link" data-nav="wordbooks" onclick="navTo('wordbooks')"><span class="side-ico" data-icon="book"></span> <span data-i18n="nav.wordbooks">내 단어장</span></button>
             <button class="side-link" data-nav="exams" onclick="navTo('exams')"><span class="side-ico" data-icon="doc"></span> <span data-i18n="nav.exams">내 시험지</span></button>
+            <button class="side-link" data-nav="tutor" onclick="navTo('tutor')"><span class="side-ico" data-icon="chat"></span> <span>AI 튜터</span></button>
             <button class="side-link hidden" id="nav-admin" onclick="openAdminView()"><span class="side-ico"><span class="ico" data-icon="tools"></span></span> <span>파일럿 데이터</span></button>
         </nav>
 
@@ -604,24 +605,60 @@
             </div>
         </section>
 
-        <!-- AI 튜터 · 우측 플로팅 팝업 채팅 (온디바이스) -->
-        <button id="chat-fab" onclick="toggleChat()" aria-label="AI 튜터 열기">
-            <span class="cf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span><span class="cf-label">AI 튜터</span>
+        <!-- AI 튜터 · 전체 화면 (왼쪽 메뉴 'AI 튜터') — 그리는 일은 chat.js -->
+        <section id="view-tutor" class="hidden">
+            <div class="tutor-shell">
+                <aside class="tutor-side" id="tutor-side">
+                    <button class="tutor-new" onclick="tutorNewChat()"><span class="ico" data-icon="plus"></span> 새 대화</button>
+                    <div id="tutor-list" class="tutor-list"></div>
+                    <p class="tutor-side-foot"><span class="ico" data-icon="lock"></span> 대화는 이 브라우저에만 저장돼요</p>
+                </aside>
+                <div class="tutor-main">
+                    <div class="tutor-head">
+                        <button class="tutor-icon-btn tutor-list-toggle" onclick="tutorToggleList()" title="대화 목록"><span class="ico" data-icon="menu"></span></button>
+                        <span id="tutor-title" class="tutor-title">새 대화</span>
+                        <button class="tutor-icon-btn" onclick="tutorNewChat()" title="새 대화"><span class="ico" data-icon="plus"></span></button>
+                    </div>
+                    <div id="tutor-msgs" class="tutor-msgs"></div>
+                    <div class="tutor-composer-wrap">
+                        <div class="tutor-composer">
+                            <textarea id="tutor-input" rows="1" placeholder="영어 단어나 표현을 물어보세요"
+                                      onkeydown="tutorKeydown(event, 'tutor-input')" oninput="tutorAutoGrow(this)"></textarea>
+                            <div class="tutor-composer-bar">
+                                <button class="tutor-think-btn" data-tutor-think onclick="tutorToggleThinking()" title="답하기 전에 생각하는 과정을 보여줘요 (답이 느려질 수 있어요)"><span class="ico" data-icon="bulb"></span> 생각 모드</button>
+                                <button class="tutor-send" data-tutor-send="tutor-input" onclick="tutorSendOrStop('tutor-input')" title="보내기"></button>
+                            </div>
+                        </div>
+                        <p class="tutor-hint">답변은 이 기기 안에서 만들어져요 · AI 답은 틀릴 수 있어요</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- AI 튜터 · 오른쪽 아래 동그란 버튼 + 작은 팝업 (전체 화면과 같은 대화를 쓴다) -->
+        <button id="chat-fab" onclick="toggleChat()" aria-label="AI 튜터 열기" title="AI 튜터">
+            <span class="cf-ico" data-icon="chat"></span>
+            <span class="cf-dot"></span>
         </button>
         <div id="chat-pop" class="chat-pop hidden">
             <div class="chat-pop-head">
                 <div class="cph-title"><b>AI 튜터</b><span>이 기기 안에서 답해요</span></div>
                 <div class="chat-pop-btns">
-                    <button class="cph-btn" onclick="toggleChatBig()" title="크게 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
-                    <button class="cph-btn" onclick="clearChat()" title="대화 지우기"><span class="ico" data-icon="trash"></span></button>
+                    <button class="cph-btn" onclick="tutorNewChat()" title="새 대화"><span class="ico" data-icon="plus"></span></button>
+                    <button class="cph-btn" onclick="openTutorFull()" title="전체 화면으로"><span class="ico" data-icon="expand"></span></button>
                     <button class="cph-btn" onclick="toggleChat()" title="닫기">✕</button>
                 </div>
             </div>
-            <div id="chat-messages" class="chat-messages"></div>
-            <div class="chat-input-row">
-                <input type="text" id="chat-input" placeholder="예: 'ephemeral' 예문과 함께 설명해줘"
-                       onkeydown="if(event.key==='Enter')sendChat()">
-                <button class="btn-primary" id="chat-send" onclick="sendChat()">↑</button>
+            <div id="chat-messages" class="tutor-msgs compact"></div>
+            <div class="tutor-composer-wrap compact">
+                <div class="tutor-composer">
+                    <textarea id="chat-input" rows="1" placeholder="예: 'ephemeral' 예문과 함께 설명해줘"
+                              onkeydown="tutorKeydown(event, 'chat-input')" oninput="tutorAutoGrow(this)"></textarea>
+                    <div class="tutor-composer-bar">
+                        <button class="tutor-think-btn" data-tutor-think onclick="tutorToggleThinking()" title="답하기 전에 생각하는 과정을 보여줘요"><span class="ico" data-icon="bulb"></span> 생각 모드</button>
+                        <button class="tutor-send" data-tutor-send="chat-input" onclick="tutorSendOrStop('chat-input')" title="보내기"></button>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -717,6 +754,10 @@
                         <h3><span class="ico" data-icon="folder"></span> 데이터 관리</h3>
                         <button class="btn-ghost danger" style="width:100%" onclick="resetStats()"><span class="ico" data-icon="chart"></span> 통계 초기화 (응시 기록·숙련도 삭제)</button>
                         <p class="muted" style="margin-top:8px">단어장·시험지는 유지되고 점수·응시 기록만 초기화돼요.</p>
+                    </section>
+                    <section class="settings-block compact">
+                        <h3><span class="ico" data-icon="chat"></span> AI 튜터 대화 기록</h3>
+                        <div id="tutor-settings-body"></div>
                     </section>
                     <section class="settings-block" id="ondevice-settings">
                         <h3><span class="ico" data-icon="chip"></span> 온디바이스 AI</h3>
@@ -943,7 +984,8 @@
 
 <!-- 온디바이스 AI 진입점(ES 모듈). 핵심 로직은 ondevice/ 폴더의 각 파일에 있고, 이 파일이 window.OnDevice 로 묶어 app.js 에 넘긴다. -->
 <!-- OCR 라이브러리(PDF.js / Tesseract.js)는 ocr.js 를 구현하면서 여기에 <script> 로 추가할 것. 중국 접속을 고려해 자체 서버에서 서빙 권장. -->
-<script type="module" src="ondevice/index.js?v=3"></script>
-<script src="app.js?v=64"></script>
+<script type="module" src="ondevice/index.js?v=4"></script>
+<script src="app.js?v=65"></script>
+<script src="chat.js?v=1"></script>
 </body>
 </html>

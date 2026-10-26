@@ -12,6 +12,30 @@
 import { MANIFEST_URL, MODEL_SOURCES, MODEL_CACHE_NAME } from './config.js';
 import { verifyModelBlob } from './hashCheck.js';
 
+// 서버에서 "이름표"(manifest: file · version · size_bytes · sha256)를 받는다.
+async function fetchManifest(signal) {
+  const r = await fetch(MANIFEST_URL, { signal });
+  // fetch 는 404 같은 에러도 "성공"으로 친다. 직접 확인한다.
+  if (!r.ok) throw new Error(`모델 이름표를 받지 못했습니다: ${r.status} ${r.statusText}`);
+  return r.json();
+}
+
+// 캐시 키 = 주소 + 버전. 모델이 새 버전으로 바뀌면 키가 달라져서 자동으로 새로 받는다.
+// 실제로 받는 주소일 필요는 없다. 저장할 때와 찾을 때 같은 글자면 된다.
+function cacheKey(manifest) {
+  return `/model/${manifest.file}?v=${encodeURIComponent(manifest.version || manifest.sha256 || '')}`;
+}
+
+// 캐시를 연다. 브라우저가 Cache Storage 를 막아 두었으면(시크릿 창 등) null — 그때는 받기만 하고 저장은 못 한다.
+async function openModelCache() {
+  try {
+    return await caches.open(MODEL_CACHE_NAME);
+  } catch (err) {
+    console.warn('[모델] 캐시를 열 수 없어요. 이번에는 받기만 합니다.', err);
+    return null;
+  }
+}
+
 /**
  * ★ 모델을 (필요하면 받아서) Blob 으로 돌려준다.
  * @param {(loadedBytes:number, totalBytes:number) => void} onProgress
@@ -19,53 +43,100 @@ import { verifyModelBlob } from './hashCheck.js';
  * @returns {Promise<Blob>}
  */
 export async function downloadModel(onProgress = () => {}, signal) {
-  // 1. 서버에서 "이름표"(manifest)를 받는다. fetch 는 Promise 를 주므로 await 로 기다린다.
-  //    r.json() 은 응답 글자를 JS 객체로 바꿔 준다. signal 은 취소 신호(D9 에서 사용).
-  const manifest = await fetch(MANIFEST_URL, { signal }).then(r => r.json());
-  // 2. 주소 후보 중 첫 번째('/model/{file}')의 {file} 자리에 실제 파일 이름을 끼워 넣는다.
-  const address = MODEL_SOURCES[0].replace('{file}', manifest.file);
-  // 3. 모델 파일을 요청한다. 이 시점엔 "헤더"만 도착했고, 3GB 본문은 아직 오는 중이다.
-  const response = await fetch(address, { signal });
-  // 4. fetch 는 404 같은 에러도 "성공"으로 친다. response.ok 가 false 면 직접 에러를 던진다.
-  if (!response.ok) throw new Error(`모델 파일을 받는 데 실패했습니다: ${response.status} ${response.statusText}`);
-  // 5. 서버가 알려 준 전체 크기. 헤더 값은 글자이거나 null 이다.
+  // 1. 이름표를 받는다. 캐시 키도 여기서 정해진다.
+  const manifest = await fetchManifest(signal);
+  const key = cacheKey(manifest);
+  const cache = await openModelCache();
+
+  // 2. 캐시에 같은 버전이 있으면 그걸 꺼내 쓴다.
+  //    지문은 캐시에 넣기 전에 이미 검사했으니 여기서는 크기만 본다 (sha256 은 20~40초 걸려서 매번 하지 않는다).
+  const cached = cache && await cache.match(key);
+  if (cached) {
+    const blob = await cached.blob(); // cache.match 는 Response 를 준다. .blob() 으로 꺼낸다.
+    if (!manifest.size_bytes || blob.size === manifest.size_bytes) {
+      onProgress(blob.size, blob.size); // 진행바를 한 번에 100% 로
+      return blob;
+    }
+    console.warn(`[모델] 캐시 파일 크기가 달라요 (${blob.size} / ${manifest.size_bytes}). 지우고 다시 받습니다.`);
+    await cache.delete(key);
+  }
+
+  // 3. 없으면 주소 후보를 차례로 시도한다. {file} 자리에 실제 파일 이름을 끼워 넣는다.
+  let response = null;
+  let lastError = null;
+  for (const source of MODEL_SOURCES) {
+    const address = source.replace('{file}', manifest.file);
+    try {
+      // 이 시점엔 "헤더"만 도착했고, 3GB 본문은 아직 오는 중이다.
+      const r = await fetch(address, { signal });
+      if (r.ok) { response = r; break; }
+      lastError = new Error(`${address} → ${r.status} ${r.statusText}`);
+    } catch (err) {
+      if (signal?.aborted) throw err; // 사용자가 취소했으면 다음 후보로 가지 않는다
+      lastError = err;
+    }
+  }
+  if (!response) throw new Error(`모델 파일을 받는 데 실패했습니다 (fetch): ${lastError?.message}`);
+
+  // 4. 조각(청크)으로 읽으며 진행률을 알린다.
+  //    서버가 알려 준 전체 크기. 헤더 값은 글자이거나 null 이라 숫자로 바꾸고, 없으면 이름표의 size_bytes 로 대신한다.
   const contentLength = response.headers.get('Content-Length');
-  // 6. 있으면 숫자로 바꾸고(parseInt, 10진수), 없으면 manifest 의 size_bytes 로 대신한다.
-  //    (0 으로 나누거나 NaN 이 되는 걸 막는다)
   const totalBytes = contentLength ? parseInt(contentLength, 10) : manifest.size_bytes;
-  // 7. 지금까지 받은 바이트 수. 조각이 올 때마다 늘어난다. 값이 바뀌므로 let.
   let loadedBytes = 0;
-  // 8. 본문 스트림에서 조각을 하나씩 꺼낼 "읽기 도구"를 만든다.
   const reader = response.body.getReader();
-  // 9. 받은 조각들을 모아 둘 빈 배열.
-  const chunks = [];
-  // 10. 끝날 때까지 계속 반복한다. 끝나면 아래 break 로 빠져나간다.
+  const chunks = []; // 조각을 배열에 모았다가 Blob 으로 합친다 (decisions.md D9-1)
   while (true) {
-    // 11. 다음 조각을 기다린다. done 은 "다 읽었나", value 는 바이트 조각(Uint8Array).
+    // 취소되면 fetch 에 넘긴 signal 때문에 여기서 AbortError 가 난다. 받은 조각은 그냥 버려진다.
     const { done, value } = await reader.read();
-    // 12. 다 읽었으면 반복을 끝낸다. (이때 value 는 없다)
     if (done) break;
-    // 13. 받은 조각을 배열에 보관한다.
     chunks.push(value);
-    // 14. 조각의 바이트 수만큼 "받은 양"을 더한다.
     loadedBytes += value.length;
-    // 15. 호출한 쪽에 진행 상황을 알린다. 콘솔에서는 (받은 양 / 전체 * 100)% 로 찍힌다.
     onProgress(loadedBytes, totalBytes);
   }
-  // 16. 모은 조각들을 하나의 Blob(큰 파일 덩어리)으로 합쳐 돌려준다.
-  return new Blob(chunks);
+  const blob = new Blob(chunks);
+  chunks.length = 0; // 조각 배열은 이제 필요 없다 (Blob 만 남긴다)
+
+  // 5. 지문 검사: 다 받은 직후, 캐시에 넣기 전. 크기가 다르면 바로 실패, 같으면 sha256 을 worker 에서 계산한다.
+  //    같은 signal 을 넘겨서 검사 중에도 취소할 수 있다.
+  const check = await verifyModelBlob(blob, manifest, undefined, signal);
+  // '손상' 이라는 단어가 있어야 index.js 의 friendlyError 가 알맞은 안내를 고른다.
+  if (!check.ok) throw new Error(`모델 파일이 손상됐어요 (${check.reason})`);
+
+  // 6. 캐시에 넣는다. 저장이 실패해도(공간 부족 등) 받은 Blob 은 손에 있으니 이번엔 그대로 쓴다 (decisions.md D9-2).
+  if (cache) {
+    try {
+      await cache.put(key, new Response(blob, { headers: { 'Content-Type': 'application/octet-stream' } }));
+      // 옛 버전 모델은 지운다 (안 지우면 버전이 바뀔 때마다 3GB 씩 쌓인다)
+      const keep = new URL(key, location.href).href;
+      for (const req of await cache.keys()) {
+        if (req.url !== keep) await cache.delete(req);
+      }
+    } catch (err) {
+      console.warn('[모델] 캐시에 저장하지 못했어요. 이번엔 그대로 쓰고, 다음 방문 때 다시 받습니다.', err);
+    }
+  }
+
+  // 7. Blob 을 돌려준다.
+  return blob;
 }
 
 /** ★ 최신 버전 모델이 캐시에 있는지 (받지 않고 확인만). @returns {Promise<boolean>} */
 export async function isModelCached() {
-  // TODO(핵심): 구현
-  throw new Error('isModelCached 가 아직 구현되지 않았습니다 (static/app/ondevice/modelLoader.js)');
+  try {
+    // caches.open 은 없으면 새로 만들어 버리니, 확인만 할 때는 has 로 먼저 본다.
+    if (!(await caches.has(MODEL_CACHE_NAME))) return false;
+    const manifest = await fetchManifest();
+    const cache = await caches.open(MODEL_CACHE_NAME);
+    return !!(await cache.match(cacheKey(manifest))); // 이름표 → 캐시 키 → match. 3GB 를 꺼내지 않는다.
+  } catch (error) {
+    console.warn('[모델] 캐시 확인 중 오류', error);
+    return false;
+  }
 }
 
 /** ★ 우리 모델 캐시만 지운다 (caches.keys() 전부 지우면 다른 캐시까지 날아감). @returns {Promise<void>} */
 export async function deleteModelCache() {
-  // TODO(핵심): 구현
-  throw new Error('deleteModelCache 가 아직 구현되지 않았습니다 (static/app/ondevice/modelLoader.js)');
+  await caches.delete(MODEL_CACHE_NAME); // 없으면 false 를 줄 뿐 에러는 아니다
 }
 
 // 개발용 콘솔 접근

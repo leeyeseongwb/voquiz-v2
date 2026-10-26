@@ -13,7 +13,7 @@ import { extractWordsFromFile } from './extractWords.js';
 import { generateQuiz } from './generateQuiz.js';
 import { gradeExam } from './gradeExam.js';
 import { checkSentence } from './checkSentence.js';
-import { chatOnDevice } from './tutor.js';
+import { chatOnDevice, chatStreamOnDevice } from './tutor.js';
 import { sha256OfBlob, verifyModelBlob } from './hashCheck.js';
 
 // ===== 로딩 오버레이 (index.html 의 #llm-loading) =====
@@ -132,6 +132,7 @@ window.OnDevice = {
   gradeExam,
   checkSentence,
   chat: chatOnDevice,
+  chatStream: chatStreamOnDevice,
 };
 
 // 개발용: 콘솔에서 부품을 바로 불러 보기 (예: await VoDev.ocr(파일))

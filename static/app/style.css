@@ -1699,19 +1699,7 @@ input[type="radio"]:focus-visible { box-shadow: 0 0 0 3px rgba(41,121,255,.2); }
 .chat-bubble div { margin: 3px 0; }
 .chat-bubble div:first-child { margin-top: 0; }
 
-/* ===== AI 튜터 · 우측 사다리꼴 탭 + 팝업 채팅 ===== */
-#chat-fab {
-    position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 1200;
-    background: linear-gradient(135deg, #4f7cff, var(--primary)); color: #fff; border: none; cursor: pointer;
-    padding: 16px 12px; display: flex; flex-direction: column; align-items: center; gap: 7px;
-    clip-path: polygon(0 14%, 100% 0, 100% 100%, 0 86%);   /* 사다리꼴 */
-    box-shadow: -4px 4px 18px rgba(20, 50, 130, .3); transition: padding .18s ease;
-}
-#chat-fab:hover { padding-left: 18px; }
-#chat-fab .cf-ico { line-height: 1; }
-#chat-fab .cf-ico svg { width: 24px; height: 24px; display: block; }
-#chat-fab .cf-label { writing-mode: vertical-rl; font-size: .72rem; font-weight: 800; letter-spacing: .06em; }
-
+/* ===== AI 튜터 팝업 (chat.js) ===== */
 .chat-pop {
     position: fixed; right: 20px; bottom: 20px; z-index: 1210;
     width: min(370px, calc(100vw - 32px)); height: min(540px, 74vh);
@@ -1729,9 +1717,6 @@ input[type="radio"]:focus-visible { box-shadow: 0 0 0 3px rgba(41,121,255,.2); }
 .cph-btn { border: none; background: transparent; cursor: pointer; font-size: .95rem; padding: 6px 8px; border-radius: 8px; color: var(--text); display: flex; align-items: center; }
 .cph-btn svg { width: 16px; height: 16px; display: block; }
 .cph-btn:hover { background: rgba(127, 127, 127, .15); }
-/* 크게 보기 */
-.chat-pop.big { width: min(760px, calc(100vw - 40px)); height: min(84vh, 860px); }
-
 /* 인증 화면: 메인(랜딩)으로 돌아가기 */
 .auth-home { position: absolute; top: 18px; left: 20px; z-index: 5; color: var(--muted); font-size: .9rem; font-weight: 600; text-decoration: none; }
 .auth-home:hover { color: var(--text); }
@@ -1810,14 +1795,6 @@ body.admin-only #chat-fab, body.admin-only #chat-pop { display: none !important;
 .app-modal-input { width: 100%; padding: 11px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--card-2); color: var(--text); font-size: .95rem; margin: -6px 0 20px; }
 .app-modal-btns { display: flex; gap: 10px; }
 .app-modal-btns button { flex: 1; width: auto; }
-.chat-pop .chat-messages { flex: 1; min-height: 0; max-height: none; padding: 14px; }
-.chat-pop .chat-input-row { margin: 0; padding: 12px 14px; border-top: 1px solid var(--border); }
-.chat-pop .chat-input-row .btn-primary { width: auto; padding: 0 16px; font-size: 1.1rem; }
-@media (max-width: 600px) {
-    .chat-pop { right: 12px; left: 12px; bottom: 12px; width: auto; height: min(70vh, 520px); }
-    #chat-fab .cf-label { display: none; }
-    #chat-fab { padding: 14px 11px; }
-}
 
 
 /* ============================================================
@@ -2055,4 +2032,199 @@ input:focus, textarea:focus { outline: none; border-color: var(--primary) !impor
     .wz-card { padding: 20px; }
     .wz-steps li { padding: 8px 10px; font-size: .8rem; }
     .wz-seg { margin-left: 0; }
+}
+
+/* ============================================================
+   AI 튜터 (chat.js) — 전체 화면 · 오른쪽 아래 동그란 버튼 · 팝업
+   ============================================================ */
+/* 전체 화면: 메인 영역을 화면 높이에 맞추고 튜터가 남은 공간을 다 쓴다 */
+body.tutor-full .app-shell { height: 100vh; height: 100dvh; min-height: 0; }
+body.tutor-full .main-area { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding-bottom: 20px; }
+body.tutor-full .main-area > #view-tutor { flex: 1; min-height: 0; max-width: none; width: 100%; margin: 0; }
+body.tutor-full #chat-fab, body.tutor-full #chat-pop { display: none !important; }
+body.chat-pop-open #chat-fab { display: none; }
+
+.tutor-shell {
+    height: 100%; display: grid; grid-template-columns: 252px minmax(0, 1fr);
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden;
+}
+
+/* 대화 목록 */
+.tutor-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 14px 10px; background: var(--card-2); border-right: 1px solid var(--border); }
+.tutor-new {
+    display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 12px; border-radius: 12px;
+    background: var(--card); border: 1px solid var(--border); color: var(--text); font-size: .9rem; font-weight: 700; cursor: pointer;
+    transition: border-color .15s, color .15s;
+}
+.tutor-new:hover { border-color: var(--primary); color: var(--primary); }
+.tutor-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; }
+.tutor-group { font-size: .72rem; font-weight: 700; color: var(--muted); padding: 12px 10px 4px; }
+.tutor-item { display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 10px; border-radius: 10px; cursor: pointer; color: var(--text); font-size: .87rem; }
+.tutor-item:hover { background: var(--card); }
+.tutor-item.active { background: var(--card); box-shadow: inset 0 0 0 1px var(--border); font-weight: 700; }
+.ti-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ti-busy { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; background: var(--primary); animation: tutorPulse 1.2s ease-in-out infinite; }
+.ti-del { display: none; padding: 4px; border: none; background: transparent; color: var(--muted); border-radius: 7px; cursor: pointer; }
+.ti-del svg { width: 15px; height: 15px; display: block; }
+.ti-del:hover { color: var(--red); background: rgba(229, 72, 77, .1); }
+.tutor-item:hover .ti-del { display: flex; }
+.tutor-list-empty { color: var(--muted); font-size: .84rem; padding: 14px 10px; margin: 0; }
+.tutor-side-foot { display: flex; align-items: center; gap: 6px; margin: 0; padding: 10px 8px 0; border-top: 1px solid var(--border); font-size: .72rem; color: var(--muted); }
+
+/* 채팅 영역 */
+.tutor-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.tutor-head { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.tutor-title { flex: 1; min-width: 0; font-weight: 700; font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tutor-icon-btn { display: flex; padding: 7px; border: none; background: transparent; color: var(--muted); border-radius: 9px; cursor: pointer; }
+.tutor-icon-btn:hover { background: var(--card-2); color: var(--text); }
+.tutor-icon-btn .ico { width: 18px; height: 18px; }
+.tutor-list-toggle { display: none; }
+
+.tutor-msgs { flex: 1; min-height: 0; overflow-y: auto; padding: 26px 20px 8px; }
+.tutor-thread { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+.tmsg.user { display: flex; justify-content: flex-end; }
+.tmsg-bubble {
+    max-width: 78%; padding: 10px 16px; border-radius: 20px 20px 6px 20px; background: var(--card-2); border: 1px solid var(--border);
+    color: var(--text); white-space: pre-wrap; word-break: break-word; line-height: 1.55; font-size: .95rem;
+}
+.tmsg.assistant { display: flex; gap: 12px; align-items: flex-start; }
+.tmsg-avatar { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--brand-soft); color: var(--primary); }
+.tmsg-avatar svg { width: 17px; height: 17px; }
+.tmsg-body { flex: 1; min-width: 0; }
+.tmsg-name { font-size: .8rem; font-weight: 700; color: var(--muted); margin: 5px 0 6px; }
+.tmsg-answer { font-size: .95rem; line-height: 1.7; color: var(--text); word-break: break-word; }
+.tmsg-answer div { margin: 4px 0; }
+.tmsg-answer ul, .tmsg-answer ol { margin: 6px 0; padding-left: 22px; }
+.tmsg-answer li { margin: 3px 0; }
+.tmsg-answer code { background: var(--card-2); border: 1px solid var(--border); padding: 1px 6px; border-radius: 6px; font-size: .88em; }
+.tmsg-answer strong { font-weight: 800; }
+.tmsg-error { color: var(--red); font-size: .9rem; }
+.tmsg-note { color: var(--muted); font-size: .85rem; font-style: italic; }
+.tmsg-actions { display: flex; gap: 2px; margin-top: 6px; opacity: 0; transition: opacity .15s; }
+.tmsg.assistant:hover .tmsg-actions, .tmsg.assistant:last-child .tmsg-actions { opacity: 1; }
+.tmsg-act { display: flex; padding: 5px; border: none; background: transparent; color: var(--muted); border-radius: 7px; cursor: pointer; }
+.tmsg-act svg { width: 15px; height: 15px; }
+.tmsg-act:hover { background: var(--card-2); color: var(--text); }
+
+/* 생각 상자 (접힘 · "N초 동안 생각함") */
+.tmsg-thought { margin: 0 0 10px; }
+.tmsg-thought summary {
+    list-style: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none;
+    color: var(--muted); font-size: .85rem; font-weight: 600; padding: 4px 8px 4px 6px; margin-left: -6px; border-radius: 8px;
+}
+.tmsg-thought summary::-webkit-details-marker { display: none; }
+.tmsg-thought summary:hover { background: var(--card-2); color: var(--text); }
+.tt-ico svg, .tt-caret svg { width: 14px; height: 14px; display: block; }
+.tt-caret { transition: transform .2s var(--ease); }
+.tmsg-thought[open] .tt-caret { transform: rotate(90deg); }
+.tt-body {
+    margin: 6px 0 2px; padding: 4px 0 4px 14px; border-left: 2px solid var(--border);
+    color: var(--muted); font-size: .86rem; line-height: 1.6; white-space: pre-wrap; max-height: 280px; overflow-y: auto;
+}
+.tt-shimmer {
+    background: linear-gradient(90deg, var(--muted) 0%, var(--text) 50%, var(--muted) 100%); background-size: 200% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent; animation: tutorShimmer 1.6s linear infinite;
+}
+
+/* 답 기다리는 점 세 개 */
+.tmsg-typing { display: inline-flex; gap: 5px; padding: 8px 0; }
+.tmsg-typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: tutorBounce 1.2s ease-in-out infinite; }
+.tmsg-typing span:nth-child(2) { animation-delay: .15s; }
+.tmsg-typing span:nth-child(3) { animation-delay: .3s; }
+@keyframes tutorBounce { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-5px); opacity: 1; } }
+@keyframes tutorShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes tutorPulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+
+/* 빈 대화: 인사 + 예시 질문 */
+.tutor-empty { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px 10px 40px; }
+.tutor-empty h2 { margin: 14px 0 6px; }
+.tutor-empty .muted { margin: 0; font-size: .92rem; }
+.tutor-empty-logo { width: 56px; height: 56px; border-radius: 18px; display: flex; align-items: center; justify-content: center; background: var(--brand-soft); color: var(--primary); }
+.tutor-empty-logo svg { width: 28px; height: 28px; }
+.tutor-empty-note { margin: 12px 0 0; font-size: .82rem; color: var(--muted); background: var(--card-2); border: 1px dashed var(--border); padding: 8px 12px; border-radius: 10px; }
+.tutor-suggest { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 24px; width: min(560px, 100%); }
+.tutor-chip {
+    text-align: left; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--card);
+    color: var(--text); font-size: .87rem; font-weight: 600; cursor: pointer; transition: border-color .15s, transform .15s var(--ease);
+}
+.tutor-chip:hover { border-color: var(--primary); transform: translateY(-1px); }
+.tutor-empty.compact h2 { font-size: 1.15rem; }
+.tutor-empty.compact .tutor-empty-logo { width: 44px; height: 44px; border-radius: 14px; }
+.tutor-empty.compact .tutor-suggest { grid-template-columns: 1fr; margin-top: 16px; }
+.tutor-empty.compact .tutor-chip { padding: 9px 12px; font-size: .82rem; }
+
+/* 입력창 */
+.tutor-composer-wrap { padding: 8px 20px 14px; }
+.tutor-composer {
+    max-width: 760px; margin: 0 auto; background: var(--card); border: 1px solid var(--border); border-radius: 22px;
+    padding: 10px 10px 8px 16px; box-shadow: 0 6px 24px -14px rgba(14, 16, 22, .25); transition: border-color .15s, box-shadow .15s;
+}
+.tutor-composer:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px var(--brand-soft); }
+.tutor-composer textarea {
+    display: block; width: 100%; border: none !important; outline: none; box-shadow: none !important; resize: none; background: transparent;
+    color: var(--text); font: inherit; font-size: .95rem; line-height: 1.5; padding: 4px 0; max-height: 200px;
+}
+.tutor-composer-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.tutor-think-btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); font-size: .8rem; font-weight: 700; cursor: pointer; transition: .15s;
+}
+.tutor-think-btn:hover { color: var(--text); }
+.tutor-think-btn.on { background: var(--brand-soft); border-color: transparent; color: var(--primary); }
+.tutor-send {
+    width: 36px; height: 36px; flex: 0 0 auto; border-radius: 50%; border: none; padding: 0; cursor: pointer;
+    background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center;
+    transition: transform .15s var(--ease), background .15s;
+}
+.tutor-send svg { width: 18px; height: 18px; }
+.tutor-send:hover { transform: scale(1.06); }
+.tutor-send.stop { background: var(--text); color: var(--card); }
+.tutor-send.stop svg { width: 14px; height: 14px; }
+:root[data-theme="dark"] .tutor-send:not(.stop) { color: #0b0d13; }
+.tutor-hint { text-align: center; font-size: .72rem; color: var(--muted); margin: 8px 0 0; }
+
+/* 오른쪽 아래 동그란 버튼 */
+#chat-fab {
+    position: fixed; right: 22px; bottom: 22px; z-index: 1200;
+    width: 54px; height: 54px; border-radius: 50%; padding: 0; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; color: #fff;
+    background: linear-gradient(140deg, #8a9cff 0%, var(--primary) 55%, #2f49d9 100%);
+    box-shadow: 0 10px 26px -8px rgba(47, 73, 217, .6), 0 2px 6px rgba(14, 16, 22, .12);
+    transition: transform .2s var(--ease), box-shadow .2s;
+}
+#chat-fab:hover { transform: translateY(-2px) scale(1.05); box-shadow: 0 14px 30px -8px rgba(47, 73, 217, .7), 0 2px 6px rgba(14, 16, 22, .12); }
+#chat-fab .cf-ico { display: flex; }
+#chat-fab .cf-ico svg { width: 25px; height: 25px; }
+#chat-fab .cf-dot { position: absolute; top: 2px; right: 2px; width: 12px; height: 12px; border-radius: 50%; background: #34d399; border: 2px solid var(--bg); }
+
+/* 팝업 */
+.chat-pop { width: min(390px, calc(100vw - 32px)); height: min(580px, 76vh); right: 22px; bottom: 22px; border-radius: 20px; }
+.chat-pop .tutor-msgs { padding: 16px 14px 6px; }
+.chat-pop .tutor-thread { gap: 16px; }
+.chat-pop .tmsg-avatar { width: 26px; height: 26px; }
+.chat-pop .tmsg-answer, .chat-pop .tmsg-bubble { font-size: .9rem; }
+.chat-pop .tutor-composer-wrap { padding: 6px 12px 12px; }
+.chat-pop .tutor-composer { border-radius: 18px; padding: 8px 8px 6px 14px; }
+
+@media (max-width: 760px) {
+    body.tutor-full .main-area { padding: 12px 10px 10px; }
+    .tutor-shell { grid-template-columns: minmax(0, 1fr); position: relative; }
+    .tutor-side {
+        position: absolute; top: 0; bottom: 0; left: 0; width: min(280px, 85%); z-index: 5;
+        transform: translateX(-102%); transition: transform .25s var(--ease); box-shadow: 10px 0 30px -12px rgba(0, 0, 0, .3);
+    }
+    .tutor-side.open { transform: none; }
+    .tutor-list-toggle { display: flex; }
+    .tutor-suggest { grid-template-columns: 1fr; }
+    .tutor-msgs { padding: 18px 12px 6px; }
+    .tutor-composer-wrap { padding: 6px 10px 10px; }
+    .ti-del { display: flex; }
+}
+@media (max-width: 600px) {
+    .chat-pop { right: 12px; left: 12px; bottom: 12px; width: auto; height: min(72vh, 560px); }
+    #chat-fab { right: 16px; bottom: 16px; width: 50px; height: 50px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tmsg-typing span, .tt-shimmer, .ti-busy { animation: none; }
+    .tt-shimmer { color: var(--muted); background: none; }
 }
