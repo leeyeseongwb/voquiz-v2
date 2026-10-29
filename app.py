@@ -720,43 +720,6 @@ def get_attempt(attempt_id: int, user=Depends(current_user)):
     return {"attempt": att}
 
 
-class GradeReportBody(BaseModel):
-    idx: int | None = None          # (구버전 호환) 단일 문항 번호
-    idxs: list[int] | None = None   # 신고할 문항 번호들 (results의 idx, 1-based)
-    comment: str = ""               # 학생이 남긴 설명(선택)
-
-
-@app.post("/api/attempts/{attempt_id}/report-grade")
-def report_grade_issue(attempt_id: int, body: GradeReportBody, user=Depends(current_user)):
-    """학생이 '이 채점 이상해요'로 신고한 문항 기록 (파일럿: AI 오채점 실사례 수집). 여러 문항 동시 신고 가능."""
-    att = db.query_one("SELECT * FROM attempts WHERE id=? AND user_id=?", (attempt_id, user["id"]))
-    if not att:
-        raise HTTPException(404, "응시 기록을 찾을 수 없습니다.")
-    results = json.loads(att["results"])
-    # idxs(다중) 우선, 없으면 idx(단일) — 중복 제거하고 순서 유지
-    raw = list(body.idxs) if body.idxs else ([body.idx] if body.idx is not None else [])
-    idxs = list(dict.fromkeys(raw))
-    if not idxs:
-        raise HTTPException(400, "신고할 문항을 선택해주세요.")
-    comment = (body.comment or "").strip()[:1000]
-    saved = 0
-    for i in idxs:
-        item = next((r for r in results if r.get("idx") == i), None)
-        if not item:
-            continue
-        db.execute(
-            "INSERT INTO grade_reports (attempt_id, user_id, idx, word, student_ans, correct_ans, "
-            "model_correct, graded_by, comment, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (attempt_id, user["id"], i, item.get("question", ""), item.get("user_ans", ""),
-             item.get("correct_ans", ""), 1 if item.get("correct") else 0, att["graded_by"],
-             comment, _now()),
-            commit=True)
-        saved += 1
-    if not saved:
-        raise HTTPException(400, "문항을 찾을 수 없습니다.")
-    return {"status": "success", "count": saved}
-
-
 class PilotDeviceBody(BaseModel):
     webgpu: bool | None = None
     model_loaded: bool | None = None
@@ -784,7 +747,7 @@ def pilot_device(body: PilotDeviceBody, request: Request, user=Depends(current_u
 
 @app.get("/api/admin/pilot")
 def admin_pilot(user=Depends(current_user)):
-    """관리자 콘솔: 파일럿 데이터(채점 모드 분포·온디바이스 성공률·오채점 신고)."""
+    """관리자 콘솔: 파일럿 데이터(채점 모드 분포·온디바이스 성공률·기기)."""
     full = auth.get_user_full(user["id"])
     if not _is_admin_email(full["email"]):
         raise HTTPException(403, "관리자만 접근할 수 있습니다.")
@@ -814,15 +777,6 @@ def admin_pilot(user=Depends(current_user)):
         "SUM(CASE WHEN a.graded_by='fallback' THEN 1 ELSE 0 END) fallback, "
         "ROUND(AVG(a.score)) avg_score "
         "FROM attempts a LEFT JOIN users u ON u.id=a.user_id GROUP BY a.user_id ORDER BY attempts DESC")
-    rep_by_user = {r["user_id"]: r["c"] for r in db.query_all(
-        "SELECT user_id, COUNT(*) c FROM grade_reports GROUP BY user_id")}
-    for p in per:
-        p["reports"] = rep_by_user.get(p["user_id"], 0)
-
-    reports = db.query_all(
-        "SELECT gr.idx, gr.word, gr.student_ans, gr.correct_ans, gr.model_correct, gr.graded_by, "
-        "gr.comment, gr.created_at, u.email FROM grade_reports gr LEFT JOIN users u ON u.id=gr.user_id "
-        "ORDER BY gr.created_at DESC LIMIT 300")
     return {
         "modes": mode_map,
         "ondevice_rate": round(on / written * 100) if written else None,
@@ -830,10 +784,8 @@ def admin_pilot(user=Depends(current_user)):
         "fallback": sv,
         "total_attempts": db.query_one("SELECT COUNT(*) c FROM attempts")["c"],
         "participants": db.query_one("SELECT COUNT(DISTINCT user_id) c FROM attempts")["c"],
-        "report_count": db.query_one("SELECT COUNT(*) c FROM grade_reports")["c"],
         "device": device,
         "per_participant": per,
-        "reports": reports,
     }
 
 

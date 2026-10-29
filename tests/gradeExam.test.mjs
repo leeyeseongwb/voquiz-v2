@@ -52,6 +52,42 @@ test('normalizeAnswer: NFC · 대소문자 · 공백만 맞추고 나머지는 �
   assert.notEqual(normalizeAnswer('현실'), normalizeAnswer('현실주의자'));
 });
 
-// TODO: 주관식 AI 채점 — ask 가 '[{"correct":true,"feedback":"좋아요"}]' 를 주면 graded_by 'ondevice'
-// TODO: AI 실패 — ask 가 '이상한 글' 만 주면 글자 비교로 채점되고 graded_by 'fallback'
-// TODO: 결과 개수가 문제 수와 다르면? (내가 정한 규칙대로)
+test('주관식 AI 채점 → AI 판정 · 한마디 반영, graded_by ondevice', async () => {
+  const ask = async () => '[{"correct":true,"feedback":"좋아요"}]';
+  const out = await gradeExam([WR], { 0: '현실적인 사람' }, () => {}, { useModel: true, ask });
+  assert.equal(out.results[0].correct, true);        // 글자는 달라도 AI 가 뜻이 같다고 판정
+  assert.equal(out.results[0].feedback, '좋아요');
+  assert.equal(out.results[0].fallback, undefined);
+  assert.equal(out.graded_by, 'ondevice');
+  assert.equal(out.score, 100);
+});
+
+test('AI 실패 (JSON 없는 글만) → 글자 비교, graded_by fallback', async (t) => {
+  t.mock.method(console, 'error', () => {});         // 일부러 낸 실패 로그는 숨김
+  const ask = async () => '이상한 글';
+  const out = await gradeExam([WR, WR], { 0: '현실주의자', 1: '현실적인 사람' }, () => {}, { useModel: true, ask });
+  assert.equal(out.results[0].correct, true);        // 글자가 같으면 정답
+  assert.equal(out.results[1].correct, false);       // 뜻이 같아도 글자가 다르면 오답 (엄격)
+  assert.equal(out.results[0].fallback, true);
+  assert.equal(out.graded_by, 'fallback');
+});
+
+test('AI 결과 개수가 보낸 수와 다르면 → 그 묶음 전체를 글자 비교', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const ask = async () => '[{"correct":true,"feedback":"좋아요"}]';   // 2개 보냈는데 1개만 옴
+  const out = await gradeExam([WR, WR], { 0: '현실적인 사람', 1: '현실주의자' }, () => {}, { useModel: true, ask });
+  assert.equal(out.results[0].correct, false);       // AI 의 true 를 0번에 붙이지 않음
+  assert.equal(out.results[1].correct, true);
+  assert.ok(out.results.every((r) => r.fallback === true));
+  assert.equal(out.graded_by, 'fallback');
+});
+
+test('결과는 문항 순서대로 · 빈 답은 AI 에게 안 보냄', async () => {
+  const sent = [];
+  const ask = async (system, user) => { sent.push(user); return '[{"correct":true,"feedback":"좋아요"}]'; };
+  const out = await gradeExam([WR, MC, WR], { 0: '현실적인 사람', 1: '사과' }, () => {}, { useModel: true, ask });
+  assert.deepEqual(out.results.map((r) => r.idx), [1, 2, 3]);
+  assert.equal(out.results[2].user_ans, '(미응답)');
+  assert.equal(sent.length, 1);
+  assert.ok(sent[0].includes('"correct_ans":"현실주의자"'));   // AI 가 비교할 정답을 받는다
+});

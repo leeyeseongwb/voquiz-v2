@@ -6,7 +6,7 @@
     <title>VoQuiz — AI 단어 학습</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Dodum&family=Nanum+Gothic:wght@400;700&family=Nanum+Myeongjo:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=54">
+    <link rel="stylesheet" href="style.css?v=55">
     <link rel="icon" href="Favicon.png?v=4">
 </head>
 <body>
@@ -68,19 +68,14 @@
             <img src="VoQuiz_Logo_Light.png?v=4" alt="VoQuiz" class="topbar-logo" onclick="navTo('dashboard')">
         </div>
 
-        <!-- 프로필 (클릭 → 로그아웃) -->
+        <!-- 프로필 (클릭 → 설정. 정보수정 · 로그아웃은 설정 안에) -->
         <div class="side-profile-wrap">
-            <button class="side-profile" onclick="toggleProfileMenu(event)">
+            <button class="side-profile" onclick="openProfile()" title="설정">
                 <span id="topbar-avatar" class="avatar-sm">🙂</span>
                 <span class="side-profile-info">
                     <span id="topbar-nick" class="nick"></span>
                 </span>
-                <span class="side-profile-caret">▾</span>
             </button>
-            <div id="profile-menu" class="profile-menu hidden">
-                <button class="pm-item" onclick="openEditProfile()"><span class="ico" data-icon="edit"></span> 정보수정</button>
-                <button class="pm-logout" onclick="doLogout()"><span class="ico" data-icon="logout"></span> 로그아웃</button>
-            </div>
         </div>
 
         <!-- 내비게이션 -->
@@ -134,6 +129,11 @@
                     <button class="quick quick-ex" onclick="startExamCreate()" data-tip="단어장·형식·문항 수만 고르면 AI가 시험지를 만들어요">
                         <span class="quick-ico"><span class="ico" data-icon="doc"></span></span>
                         <span class="quick-txt"><b>시험지 만들기</b><small>세 번 누르면 시험지 완성</small></span>
+                        <span class="quick-go">→</span>
+                    </button>
+                    <button class="quick quick-st" onclick="startStudyPick()" data-tip="단어장을 고르고 플래시카드·게임 등으로 학습해요">
+                        <span class="quick-ico"><span class="ico" data-icon="book"></span></span>
+                        <span class="quick-txt"><b>단어 학습하기</b><small>단어장 고르고 바로 학습</small></span>
                         <span class="quick-go">→</span>
                     </button>
                 </div>
@@ -295,7 +295,7 @@
 
         <!-- 단어장 상세 -->
         <section id="view-wordbook" class="hidden">
-            <button class="back-btn" onclick="goDashboard()">← 대시보드</button>
+            <button class="back-btn" onclick="navTo('wordbooks')">← 내 단어장</button>
             <div class="card">
                 <div class="panel-head">
                     <div>
@@ -415,7 +415,7 @@
 
         <!-- 시험 응시 -->
         <section id="view-take" class="hidden">
-            <button class="back-btn" onclick="goDashboard()">← 대시보드</button>
+            <button class="back-btn" onclick="navTo('exams')">← 내 시험지</button>
             <div class="card">
                 <div class="panel-head">
                     <div>
@@ -471,6 +471,15 @@
                                 <div class="ts-val"><span id="timer-val">--:--</span></div>
                             </div>
                             <div class="ts-card">
+                                <div class="ts-lbl">글자 크기</div>
+                                <div class="ts-zoom">
+                                    <button class="btn-mini" onclick="takeZoom(-1)" title="작게">A−</button>
+                                    <span id="take-zoom-val">100%</span>
+                                    <button class="btn-mini" onclick="takeZoom(1)" title="크게">A+</button>
+                                </div>
+                                <button class="btn-mini ts-full" id="take-full-btn" onclick="toggleTakeFullscreen()"><span class="ico" data-icon="expand"></span> 전체화면</button>
+                            </div>
+                            <div class="ts-card">
                                 <div class="ts-lbl">진행률</div>
                                 <div class="ts-num"><b id="take-answered">0</b> / <span id="take-qtotal">0</span></div>
                                 <div class="take-progress-track"><div id="take-progress-bar" class="take-progress-bar"></div></div>
@@ -490,7 +499,7 @@
 
         <!-- 결과 리포트 -->
         <section id="view-report" class="hidden">
-            <button class="back-btn" onclick="goDashboard()">← 대시보드</button>
+            <button class="back-btn" onclick="navTo('exams')">← 내 시험지</button>
             <div class="card center">
                 <div id="rep-history" class="rep-history"></div>
                 <p id="rep-date" class="rep-date"></p>
@@ -638,7 +647,6 @@
         <!-- AI 튜터 · 오른쪽 아래 동그란 버튼 + 작은 팝업 (전체 화면과 같은 대화를 쓴다) -->
         <button id="chat-fab" onclick="toggleChat()" aria-label="AI 튜터 열기" title="AI 튜터">
             <span class="cf-ico" data-icon="chat"></span>
-            <span class="cf-dot"></span>
         </button>
         <div id="chat-pop" class="chat-pop hidden">
             <div class="chat-pop-head">
@@ -666,7 +674,7 @@
         <section id="view-admin" class="hidden">
             <div class="card">
                 <div class="panel-head">
-                    <div><h2><span class="ico" data-icon="tools"></span> 파일럿 데이터</h2><p class="sub">채점 모드·온디바이스 성공률·오채점 신고</p></div>
+                    <div><h2><span class="ico" data-icon="tools"></span> 파일럿 데이터</h2><p class="sub">채점 모드·온디바이스 성공률·기기</p></div>
                     <button class="btn-mini" onclick="loadAdminPanel()">새로고침</button>
                 </div>
                 <div id="admin-body"><p class="muted">불러오는 중…</p></div>
@@ -735,6 +743,15 @@
             </div>
 
             <div class="settings-grid">
+                <section class="settings-block full">
+                    <h3><span class="ico" data-icon="users"></span> 계정</h3>
+                    <div class="acct-row">
+                        <span id="acct-avatar" class="avatar-sm">🙂</span>
+                        <div class="acct-info"><b id="acct-nick"></b><span id="acct-email" class="muted"></span></div>
+                        <button class="btn-secondary" onclick="openEditProfile()"><span class="ico" data-icon="edit"></span> 정보수정</button>
+                        <button class="btn-ghost danger" onclick="doLogout()"><span class="ico" data-icon="logout"></span> 로그아웃</button>
+                    </div>
+                </section>
                 <section class="settings-block">
                     <h3><span class="ico" data-icon="key"></span> 비밀번호 변경</h3>
                     <input type="password" class="settings-input" id="pw-current" placeholder="현재 비밀번호" autocomplete="current-password">
@@ -836,6 +853,14 @@
         </div>
 
         <button class="btn-accent" style="width:100%; margin-top:16px" onclick="startStudy()">▶ 학습 시작</button>
+    </div>
+</div>
+
+<!-- 학습할 단어장 고르기 (대시보드 '단어 학습하기') -->
+<div id="study-pick-modal" class="modal-overlay hidden" onclick="closeStudyPick(event)">
+    <div class="modal-card modal-sm" onclick="event.stopPropagation()">
+        <div class="modal-head"><h2>어떤 단어장을 학습할까요?</h2><button class="btn-close" onclick="closeStudyPick()">×</button></div>
+        <div id="study-pick-list" class="pick-list"></div>
     </div>
 </div>
 
@@ -967,25 +992,10 @@
     </div>
 </div>
 
-<!-- 채점 신고 플로팅 버튼 (리포트 화면에서만 표시) -->
-<button id="report-fab" class="report-fab hidden" onclick="openReportPicker()"><span class="ico" data-icon="flag"></span> 채점 신고</button>
-<div id="report-picker-modal" class="modal-overlay hidden" onclick="closeReportPicker(event)">
-    <div class="modal-card" onclick="event.stopPropagation()" style="max-width:520px">
-        <div class="modal-head"><h2><span class="ico" data-icon="flag"></span> 이 채점이 이상해요</h2><button class="btn-close" onclick="closeReportPicker()">×</button></div>
-        <div class="report-picker-top">
-            <p class="muted" style="margin:0">채점이 잘못됐다고 생각하는 문항을 <b>여러 개</b> 고르고, 이유를 적어주세요.</p>
-            <button id="report-all-btn" type="button" class="btn-ghost btn-sm" onclick="toggleReportAll()">전체 선택</button>
-        </div>
-        <div id="report-picker-list" class="report-picker-list"></div>
-        <textarea id="report-comment" class="settings-input" rows="3" placeholder="추가 설명 (선택) — 왜 이상한지 적어주세요" style="margin-top:12px; resize:vertical; width:100%"></textarea>
-        <button id="report-submit-btn" class="btn-accent" style="margin-top:10px" onclick="submitReport()" disabled>신고하기</button>
-    </div>
-</div>
-
 <!-- 온디바이스 AI 진입점(ES 모듈). 핵심 로직은 ondevice/ 폴더의 각 파일에 있고, 이 파일이 window.OnDevice 로 묶어 app.js 에 넘긴다. -->
 <!-- OCR 라이브러리(PDF.js / Tesseract.js)는 ocr.js 를 구현하면서 여기에 <script> 로 추가할 것. 중국 접속을 고려해 자체 서버에서 서빙 권장. -->
 <script type="module" src="ondevice/index.js?v=4"></script>
-<script src="app.js?v=65"></script>
+<script src="app.js?v=66"></script>
 <script src="chat.js?v=1"></script>
 </body>
 </html>

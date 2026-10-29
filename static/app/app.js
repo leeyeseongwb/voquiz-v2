@@ -43,7 +43,7 @@ function showView(id) {
     if (id !== "view-game" && typeof gameState !== "undefined" && gameState.timer) {
         clearInterval(gameState.timer);
     }
-    document.getElementById("report-fab")?.classList.toggle("hidden", id !== "view-report"); // 리포트에서만 신고 버튼
+    if (id !== "view-take") exitTakeFullscreen();   // 시험 화면을 벗어나면 전체화면 해제
     window.scrollTo(0, 0);
 }
 
@@ -179,12 +179,6 @@ async function clearOnDeviceAI() {
     } catch (e) { toastErr("삭제 실패: " + e.message); }
 }
 
-// 프로필 클릭 → 로그아웃 메뉴 토글
-function toggleProfileMenu(e) {
-    if (e) e.stopPropagation();
-    document.getElementById("profile-menu").classList.toggle("hidden");
-}
-
 // ============================================================
 // 인증
 // ============================================================
@@ -270,6 +264,7 @@ async function doLogin() {
 async function doLogout() {
     await api("/api/logout", { method: "POST" });
     CURRENT_USER = null;
+    document.getElementById("profile-modal").classList.add("hidden");   // 다시 로그인했을 때 설정 창이 열려 있지 않게
     document.getElementById("view-app").classList.add("hidden");
     document.getElementById("view-auth").classList.remove("hidden");
 }
@@ -411,6 +406,34 @@ function learnWords() {
     const s = parseInt(document.getElementById("study-start")?.value) || 1;
     const e = parseInt(document.getElementById("study-end")?.value) || all.length;
     return custom ? all.slice(s - 1, e) : all.filter(w => w.seq >= s && w.seq <= e);
+}
+
+// ---- 대시보드 '단어 학습하기': 단어장 고르기 → 학습 설정 모달 ----
+async function startStudyPick() {
+    try {
+        const { wordbooks } = await api("/api/wordbooks");
+        const usable = wordbooks.filter(wb => wb.word_count > 0);
+        if (!usable.length) return toast("학습할 단어장이 없어요. 먼저 단어장을 만들어 주세요.", "info");
+        if (usable.length === 1) return pickStudyWordbook(usable[0].id);   // 하나뿐이면 바로
+        document.getElementById("study-pick-list").innerHTML = usable.map(wb => `
+            <button class="pick-item" onclick="pickStudyWordbook(${wb.id})">
+                <span class="pick-name">${esc(wb.name)}</span>
+                <span class="pick-meta"><span class="lang-badge">${langLabel(wb.language)}</span> ${wb.word_count} 단어</span>
+            </button>`).join("");
+        document.getElementById("study-pick-modal").classList.remove("hidden");
+    } catch (e) { toastErr("불러오기 실패: " + e.message); }
+}
+function closeStudyPick(e) {
+    if (e && e.target !== e.currentTarget) return;
+    document.getElementById("study-pick-modal").classList.add("hidden");
+}
+async function pickStudyWordbook(id) {
+    closeStudyPick();
+    try {
+        const { wordbook, words } = await api(`/api/wordbooks/${id}`);
+        currentWordbook = { ...wordbook, words };   // 학습이 끝나면 '← 단어장' 으로 이 단어장에 돌아감
+        openStudySetup();
+    } catch (e) { toastErr("불러오기 실패: " + e.message); }
 }
 
 // ---- 학습 설정 모달 ----
@@ -1105,14 +1128,6 @@ async function openExamResults(id) {
 // ============================================================
 // 알림
 // ============================================================
-// 바깥 클릭 시 프로필 메뉴 닫기
-document.addEventListener("click", e => {
-    const pwrap = document.querySelector(".side-profile-wrap");
-    const pmenu = document.getElementById("profile-menu");
-    if (pmenu && !pmenu.classList.contains("hidden") && pwrap && !pwrap.contains(e.target)) {
-        pmenu.classList.add("hidden");
-    }
-});
 
 // ============================================================
 // 업로드 & 추출
@@ -1261,7 +1276,7 @@ async function saveWordbook() {
         document.getElementById("wb-name").value = "";
         document.getElementById("wb-desc").value = "";
         toast("단어장이 저장되었어요!", "success");
-        goDashboard();
+        navTo("wordbooks");
     } catch (e) { toastErr("저장 실패: " + e.message); }
 }
 
@@ -1320,7 +1335,7 @@ async function deleteWordbook() {
     try {
         const r = await api(`/api/wordbooks/${currentWordbook.id}`, { method: "DELETE" });
         toast(r.deleted_exams ? `단어장과 시험지 ${r.deleted_exams}개를 삭제했어요.` : "단어장을 삭제했어요.", "success");
-        goDashboard();
+        navTo("wordbooks");
     } catch (e) { toastErr("삭제 실패: " + e.message); }
 }
 
@@ -1649,8 +1664,7 @@ async function saveExam() {
             name, format: genState.format, questions: genState.questions, wordbook_id: ecState.primaryWb || null } });
         document.getElementById("exam-name").value = "";
         toast("시험지가 저장되었어요!", "success");
-        goDashboard();
-        switchTab("exams");
+        navTo("exams");
     } catch (e) { toastErr("저장 실패: " + e.message); }
 }
 
@@ -1708,6 +1722,7 @@ function beginExam() {
     document.getElementById("take-questions").classList.remove("hidden");
     document.getElementById("timer").classList.remove("hidden");
     document.getElementById("timer-lbl").textContent = takeState.limit ? "⏱ 남은 시간" : "⏱ 경과 시간";
+    applyTakeZoom();
     startTimer();
 }
 
@@ -1760,6 +1775,37 @@ function renderCurrent() {
     const qn = document.getElementById("take-qname");
     if (qn) qn.textContent = `문제 ${i + 1} / ${last + 1}`;
 }
+
+// 시험 글자 크기 (문제 · 보기 · 답 칸). 다음 시험에도 같은 크기로 (브라우저에만 저장)
+const TAKE_ZOOMS = [0.9, 1, 1.15, 1.3, 1.5, 1.75];
+let takeZoomIdx = 1;
+try { const z = TAKE_ZOOMS.indexOf(Number(localStorage.getItem("takeZoom"))); if (z >= 0) takeZoomIdx = z; } catch (_) {}
+function applyTakeZoom() {
+    const z = TAKE_ZOOMS[takeZoomIdx];
+    document.querySelector(".take-center")?.style.setProperty("--take-zoom", z);
+    const v = document.getElementById("take-zoom-val");
+    if (v) v.textContent = Math.round(z * 100) + "%";
+}
+function takeZoom(step) {
+    takeZoomIdx = Math.min(TAKE_ZOOMS.length - 1, Math.max(0, takeZoomIdx + step));
+    try { localStorage.setItem("takeZoom", TAKE_ZOOMS[takeZoomIdx]); } catch (_) {}
+    applyTakeZoom();
+}
+
+// 시험 전체화면: 페이지 전체를 전체화면으로 하고 사이드바 등을 숨김 (확인 팝업이 그대로 보이게)
+function toggleTakeFullscreen() {
+    if (document.fullscreenElement) exitTakeFullscreen();
+    else document.documentElement.requestFullscreen?.().catch(e => toastErr("전체화면을 열 수 없어요: " + e.message));
+}
+function exitTakeFullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+document.addEventListener("fullscreenchange", () => {
+    const on = !!document.fullscreenElement;
+    document.body.classList.toggle("exam-full", on);   // Esc 로 나가도 같이 풀림
+    const btn = document.getElementById("take-full-btn");
+    if (btn) btn.innerHTML = `<span class="ico">${ICONS.expand}</span> ${on ? "전체화면 끄기" : "전체화면"}`;
+});
 
 function gotoQuestion(i) { takeState.current = i; renderCurrent(); }
 function nextQuestion() { if (takeState.current < takeState.exam.questions.length - 1) { takeState.current++; renderCurrent(); } }
@@ -1818,6 +1864,7 @@ async function askSubmitExam() {   // 버튼 클릭 시 한 번 더 확인 (타�
 
 async function submitExam() { // 자동으로 전역이 됨.
     stopTimer();
+    exitTakeFullscreen();
     document.getElementById("take-questions").classList.add("hidden");
     document.getElementById("timer").classList.add("hidden");
     const prog = showProgress("grade");
@@ -1857,7 +1904,6 @@ async function renderReport(result, exam) {
     document.getElementById("rep-correct").textContent = result.correct;
     document.getElementById("rep-total").textContent = result.total;
 
-    reportState.results = result.results;  // 플로팅 신고 버튼 피커에서 사용
     reportState.result = result;           // 재채점에서 사용
     reportState.exam = exam;
     // 주관식을 AI 대신 글자 비교로 채점한 문항 → 위에 안내 + (WebGPU 되는 기기면) AI 재채점 버튼
@@ -1906,66 +1952,6 @@ async function regradeAttempt() {
         toastErr("재채점 실패: " + e.message);
         if (btn) { btn.disabled = false; btn.innerHTML = `<span class="ico">${ICONS.chip}</span> AI로 다시 채점`; }
     }
-}
-
-// 파일럿: 우측 하단 플로팅 신고 버튼 → 문항 선택(다중) → 신고
-let _reportSel = new Set();
-function openReportPicker() {
-    if (!reportState.attemptId) return toastErr("먼저 채점을 완료해주세요.");
-    _reportSel = new Set();
-    const rs = reportState.results || [];
-    document.getElementById("report-picker-list").innerHTML = rs.map(r => `
-        <button class="rp-item ${r.correct ? "" : "wrong"}" onclick="selectReportItem(${r.idx}, this)">
-            <span class="rp-check">☐</span>
-            <span class="rp-body">
-                <span class="rp-q">Q${r.idx}. ${esc(r.question)}</span>
-                <span class="rp-you">내 답: ${esc(r.user_ans)} ${r.correct ? "✅" : "❌"}</span>
-            </span>
-        </button>`).join("");
-    document.getElementById("report-comment").value = "";
-    _updateReportUI();
-    document.getElementById("report-picker-modal").classList.remove("hidden");
-}
-function selectReportItem(idx, el) {
-    if (_reportSel.has(idx)) _reportSel.delete(idx); else _reportSel.add(idx);
-    el.classList.toggle("sel", _reportSel.has(idx));
-    const chk = el.querySelector(".rp-check");
-    if (chk) chk.textContent = _reportSel.has(idx) ? "☑" : "☐";
-    _updateReportUI();
-}
-function toggleReportAll() {
-    const rs = reportState.results || [];
-    const all = _reportSel.size === rs.length && rs.length > 0;
-    _reportSel = all ? new Set() : new Set(rs.map(r => r.idx));  // 전체선택 ↔ 전체해제 토글
-    document.querySelectorAll("#report-picker-list .rp-item").forEach((b, i) => {
-        const on = !all && rs[i];
-        b.classList.toggle("sel", !!on);
-        const chk = b.querySelector(".rp-check");
-        if (chk) chk.textContent = on ? "☑" : "☐";
-    });
-    _updateReportUI();
-}
-function _updateReportUI() {
-    const rs = reportState.results || [];
-    const n = _reportSel.size;
-    const btn = document.getElementById("report-submit-btn");
-    if (btn) { btn.disabled = n === 0; btn.textContent = n > 0 ? `신고하기 (${n})` : "신고하기"; }
-    const allBtn = document.getElementById("report-all-btn");
-    if (allBtn) allBtn.textContent = (n === rs.length && rs.length > 0) ? "전체 해제" : "전체 선택";
-}
-function closeReportPicker(e) {
-    if (e && e.target !== e.currentTarget) return;
-    document.getElementById("report-picker-modal").classList.add("hidden");
-}
-async function submitReport() {
-    const idxs = [..._reportSel];
-    if (idxs.length === 0) return toastErr("먼저 문항을 선택해주세요.");
-    const comment = document.getElementById("report-comment").value.trim();
-    try {
-        await api(`/api/attempts/${reportState.attemptId}/report-grade`, { method: "POST", body: { idxs, comment } });
-        toast(`신고 접수 (${idxs.length}문항) — 감사합니다! 🙏`, "success");
-        closeReportPicker();
-    } catch (e) { toastErr(e.message); }
 }
 
 async function loadHistory(examId) {
@@ -2229,10 +2215,10 @@ function toggleTheme() {
 // ============================================================
 // 프로필 & 등급
 // ============================================================
-// 정보수정 (프로필 사진 · 닉네임) — 프로필 드롭다운에서 진입
+// 정보수정 (프로필 사진 · 닉네임) — 설정의 '계정' 칸에서 진입
 function openEditProfile() {
     const u = CURRENT_USER;
-    document.getElementById("profile-menu").classList.add("hidden");
+    document.getElementById("profile-modal").classList.add("hidden");   // 설정 창을 닫고 정보수정 창만
     document.getElementById("profile-nickname").value = u.nickname || "";
     const av = document.getElementById("profile-avatar");
     av.innerHTML = u.avatar ? `<img src="${u.avatar}" alt="">` : "🙂";
@@ -2244,9 +2230,18 @@ function closeEditProfile(e) {
 }
 
 function openProfile() {
+    renderAccountSettings();  // 계정: 프로필 · 정보수정 · 로그아웃
     renderOnDeviceSettings(); // 온디바이스 AI 섹션: 상태에 따라 다운로드/삭제 버튼
     renderTutorSettings();    // AI 튜터 대화 기록 삭제 (chat.js)
     document.getElementById("profile-modal").classList.remove("hidden");
+}
+
+function renderAccountSettings() {
+    const u = CURRENT_USER;
+    if (!u) return;
+    document.getElementById("acct-nick").textContent = u.nickname || u.email;
+    document.getElementById("acct-email").textContent = u.nickname ? u.email : "";
+    document.getElementById("acct-avatar").innerHTML = u.avatar ? `<img src="${u.avatar}" alt="">` : "🙂";
 }
 
 // 좌측 메뉴 '파일럿 데이터'(관리자) → 전용 뷰
@@ -2258,7 +2253,7 @@ function openAdminView() {
     window.scrollTo(0, 0);
 }
 
-// 관리자 콘솔: 파일럿 데이터(모드 분포·온디바이스 성공률·오채점 신고) — 관리자에게만
+// 관리자 콘솔: 파일럿 데이터(모드 분포·온디바이스 성공률·기기) — 관리자에게만
 async function loadAdminPanel() {
     const body = document.getElementById("admin-body");
     if (!body) return;
@@ -2278,12 +2273,7 @@ async function loadAdminPanel() {
         const perRows = (d.per_participant || []).map(p => `
             <tr><td>${esc((p.email || "").split("@")[0])}</td>
                 <td>${p.attempts}</td><td>${p.ondevice || 0}</td><td>${p.fallback || 0}</td>
-                <td>${p.avg_score == null ? "—" : p.avg_score + "%"}</td><td>${p.reports || 0}</td></tr>`).join("");
-        const repRows = (d.reports || []).map(r => `
-            <tr><td>${esc(r.word || "")}</td><td>${esc(r.student_ans || "")}</td>
-                <td>${r.model_correct ? "정답처리" : "오답처리"}</td><td>${esc(r.graded_by || "")}</td>
-                <td>${esc(r.comment || "")}</td><td class="muted">${esc((r.email || "").split("@")[0])}</td>
-                <td class="muted">${esc((r.created_at || "").slice(5, 16))}</td></tr>`).join("");
+                <td>${p.avg_score == null ? "—" : p.avg_score + "%"}</td></tr>`).join("");
 
         body.innerHTML = `
             <div class="admin-stats">
@@ -2292,7 +2282,6 @@ async function loadAdminPanel() {
                 ${stat(d.written_attempts, "주관식 응시")}
                 ${stat(d.ondevice_rate == null ? "—" : d.ondevice_rate + "%", "온디바이스 성공률")}
                 ${stat(d.fallback, "문자열 비교 폴백")}
-                ${stat(d.report_count, "오채점 신고")}
             </div>
 
             <h4 class="admin-h">📱 기기 · 접근성 <span class="muted" style="font-weight:400">— IRR '접근 격차' 실증</span></h4>
@@ -2307,16 +2296,10 @@ async function loadAdminPanel() {
                 <tbody>${devRows || `<tr><td colspan="5" class="muted">기기 기록 없음</td></tr>`}</tbody>
             </table></div>
 
-            <h4 class="admin-h">👥 참가자별</h4>
+            <h4 class="admin-h">👥 참가자별 <span class="muted" style="font-weight:400">· 모드 분포: ${esc(modeStr)}</span></h4>
             <div class="admin-table-wrap"><table class="admin-table">
-                <thead><tr><th>참가자</th><th>응시</th><th>온디바이스</th><th>폴백</th><th>평균</th><th>신고</th></tr></thead>
-                <tbody>${perRows || `<tr><td colspan="6" class="muted">응시 없음</td></tr>`}</tbody>
-            </table></div>
-
-            <h4 class="admin-h">🚩 오채점 신고 <span class="muted" style="font-weight:400">· 모드 분포: ${esc(modeStr)}</span></h4>
-            <div class="admin-table-wrap"><table class="admin-table">
-                <thead><tr><th>단어</th><th>학생 답</th><th>모델 판정</th><th>모드</th><th>설명</th><th>참가자</th><th>시각</th></tr></thead>
-                <tbody>${repRows || `<tr><td colspan="7" class="muted">아직 신고 없음</td></tr>`}</tbody>
+                <thead><tr><th>참가자</th><th>응시</th><th>온디바이스</th><th>폴백</th><th>평균</th></tr></thead>
+                <tbody>${perRows || `<tr><td colspan="5" class="muted">응시 없음</td></tr>`}</tbody>
             </table></div>`;
     } catch (e) {
         body.innerHTML = `<p class="muted">불러오기 실패: ${esc(e.message)}</p>`;

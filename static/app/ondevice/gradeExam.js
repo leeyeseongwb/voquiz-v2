@@ -12,6 +12,8 @@
 //     results: [{ idx(1부터), question, user_ans, correct_ans, correct, feedback, fallback? }] }
 //   fallback: true 는 AI 대신 글자 비교로 채점한 주관식 문항 → 결과 화면에 표시하고 AI 로 재채점할 수 있게 함
 
+import { runPromptExpectingJson } from './jsonUtil.js';
+
 // ---- v1(VoQuiz/static/app/ai_grade.js)에서 그대로 가져온 코드 ----
 // payload: [{ word, correct_ans, user_ans }, ...]  → 주관식 채점용 프롬프트
 export function buildPrompt(payload) {
@@ -44,6 +46,26 @@ export function normalizeAnswer(s) {
     return String(s ?? '').normalize('NFC').toLowerCase().trim().replace(/\s+/g, ' ');
 }
 
+// 주관식 AI 채점의 규칙글(system). 자세한 규칙 · 예시는 buildPrompt 글(user)에 있으니 짧게 (길면 작은 AI 가 JSON 대신 설명을 씀)
+const GRADE_SYSTEM = 'You grade vocabulary answers by meaning. Reply with only a JSON array, no explanation.';
+
+// 한 번에 AI 에게 보낼 주관식 수. 크면 빠르지만 JSON 이 깨지거나 순서가 섞이기 쉬움 (v1 에서 5개가 가장 나았음)
+const BATCH_SIZE = 5;
+
+// AI 대신 글자 비교로 채점한 주관식 문항 하나
+function gradeByText(item) {
+    const isCorrect = normalizeAnswer(item.user_ans) === normalizeAnswer(item.correct_ans);
+    return {
+        idx: item.idx,
+        question: item.question,
+        user_ans: item.user_ans,
+        correct_ans: item.correct_ans,
+        correct: isCorrect,
+        feedback: isCorrect ? "정확해요!" : "정답과 일치하지 않습니다.",
+        fallback: true
+    };
+}
+
 /**
  * ★ 채점
  * @param {object[]} quiz     문제 배열 (generateQuiz 결과)
@@ -56,7 +78,9 @@ export function normalizeAnswer(s) {
  */
 export async function gradeExam(quiz, answers, report = () => {}, opts = { useModel: true }) {
     let results = [];
-    let usedFallback = false;
+    let usedFallback = false; // 글자 비교로 대신 채점한 주관식이 있었나
+    let usedModel = false;    // AI 가 채점한 주관식이 있었나
+    let writtenQuestions = []; // 빈 답이 아닌 주관식들만 따로 모아두기
 
     for (let i = 0; i < quiz.length; i++) {
         const q = quiz[i];
@@ -85,38 +109,56 @@ export async function gradeExam(quiz, answers, report = () => {}, opts = { useMo
             });
         }
         else if (q.type === 'written') { // 주관식 채점
-            if (!opts.useModel) { // AI 없이 글자 비교로만 채점
-                const isCorrect = normalizeAnswer(userAns) === normalizeAnswer(q.answer);
-                usedFallback = true;
-                results.push({
-                    idx: i + 1,
-                    question : q.question,
-                    user_ans: userAns,
-                    correct_ans: q.answer,
-                    correct: isCorrect,
-                    feedback:  `정답은 ${q.answer}`,
-                    fallback: true
-                });
-            } else {
-                usedFallback = true;  // D12 에서 AI 채점을 붙이기 전까지는 여기서도 글자 비교
-                const isCorrect = normalizeAnswer(userAns) === normalizeAnswer(q.answer);
-                results.push({
-                    idx: i + 1,
-                    question: q.question,
-                    user_ans: userAns,
-                    correct_ans: q.answer,
-                    correct: isCorrect,
-                    feedback: q.explanation || (isCorrect ? "정답입니다!" : "틀렸습니다."),
-                    fallback: true
-                });
-            }
+            writtenQuestions.push({ idx: i + 1, question: q.question, user_ans: userAns, correct_ans: q.answer });
         }
     }
+
+    // 주관식 채점: 묶음(BATCH_SIZE)씩 차례로 AI 에게. 엔진이 하나뿐이라 동시에 보내지 않고 하나씩 await
+    for (let i = 0; i < writtenQuestions.length; i += BATCH_SIZE) {
+        const batch = writtenQuestions.slice(i, i + BATCH_SIZE);
+        report(Math.round((i / writtenQuestions.length) * 100), `주관식 채점 중 (${i}/${writtenQuestions.length})`, null);
+
+        let aiResults = null;
+        if (opts.useModel !== false) {
+            // AI 에게는 비교에 필요한 것만 (idx 는 결과를 제자리에 넣을 때 내가 씀)
+            const payload = batch.map(({ question, correct_ans, user_ans }) => ({ question, correct_ans, user_ans }));
+            try {
+                aiResults = await runPromptExpectingJson(GRADE_SYSTEM, buildPrompt(payload), { temperature: 0, ask: opts.ask });
+            } catch (error) { // 엔진 에러 (모델 못 올림 등) → 이 묶음은 글자 비교
+                console.error('[채점] AI 요청 중 에러, 글자 비교로 대신함', error);
+            }
+        }
+
+        // 보낸 개수와 같은 배열일 때만 AI 결과를 씀. 개수가 다르면 어느 문항 결과인지 알 수 없으니 묶음 전체를 버림
+        if (Array.isArray(aiResults) && aiResults.length === batch.length) {
+            usedModel = true;
+            batch.forEach((item, j) => {
+                results.push({
+                    idx: item.idx,
+                    question: item.question,
+                    user_ans: item.user_ans,
+                    correct_ans: item.correct_ans,
+                    correct: aiResults[j]?.correct === true, // "true" 같은 글자나 빈 값은 오답 (확실할 때만 정답)
+                    feedback: String(aiResults[j]?.feedback ?? '')
+                });
+            });
+        } else {
+            if (opts.useModel !== false) {
+                console.error('[채점] AI 결과가 배열이 아니거나 개수가 다름, 글자 비교로 대신함', aiResults);
+                report(null, 'AI 채점 실패, 글자 비교로 대신함', `보낸 ${batch.length}개 · 받은 결과 ${JSON.stringify(aiResults)}`);
+            }
+            usedFallback = true;
+            batch.forEach((item) => results.push(gradeByText(item)));
+        }
+    }
+
+    // 주관식은 맨 뒤에 붙었으니 문항 순서대로 (결과 화면 · eval.js 가 순서로 짝을 맞춤)
+    results.sort((a, b) => a.idx - b.idx);
 
     const correct = results.filter((result) => result.correct).length;
     const total = quiz.length;
     const score = total === 0 ? 0 : Math.round((correct / total) * 100);
-    const gradedBy = usedFallback ? 'fallback' : 'local';
+    const gradedBy = usedFallback ? 'fallback' : usedModel ? 'ondevice' : 'local';
 
     report(100, '채점 완료', null);
     return { score, correct, total, graded_by: gradedBy, results };
