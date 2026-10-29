@@ -9,7 +9,8 @@
 //
 // 돌려줄 모양 (결과 화면 renderReport 와 DB 가 이 이름 그대로 씀)
 //   { score(0~100 정수), correct, total, graded_by: 'local'|'ondevice'|'fallback',
-//     results: [{ idx(1부터), question, user_ans, correct_ans, correct, feedback }] }
+//     results: [{ idx(1부터), question, user_ans, correct_ans, correct, feedback, fallback? }] }
+//   fallback: true 는 AI 대신 글자 비교로 채점한 주관식 문항 → 결과 화면에 표시하고 AI 로 재채점할 수 있게 함
 
 // ---- v1(VoQuiz/static/app/ai_grade.js)에서 그대로 가져온 코드 ----
 // payload: [{ word, correct_ans, user_ans }, ...]  → 주관식 채점용 프롬프트
@@ -38,6 +39,11 @@ correct_ans "현실주의자", user_ans "" -> correct=false
 }
 // ---- v1 코드 끝 ----
 
+// 글자 비교용 정규화. 봐주는 건 한글 조합(NFC) · 대소문자 · 앞뒤 공백 · 여러 칸 공백까지만 (엄격하게)
+export function normalizeAnswer(s) {
+    return String(s ?? '').normalize('NFC').toLowerCase().trim().replace(/\s+/g, ' ');
+}
+
 /**
  * ★ 채점
  * @param {object[]} quiz     문제 배열 (generateQuiz 결과)
@@ -49,5 +55,69 @@ correct_ans "현실주의자", user_ans "" -> correct=false
  * @returns {Promise<{score:number, correct:number, total:number, graded_by:string, results:object[]}>}
  */
 export async function gradeExam(quiz, answers, report = () => {}, opts = { useModel: true }) {
+    let results = [];
+    let usedFallback = false;
 
+    for (let i = 0; i < quiz.length; i++) {
+        const q = quiz[i];
+        const userAns = String(answers[String(i)] ?? '');
+        
+        if (userAns.trim() === '') { // 유저의 입력이 비어있을 경우.
+            results.push({
+                idx: i + 1,
+                question : q.question,
+                user_ans: "(미응답)",
+                correct_ans: q.answer,
+                correct: false,
+                feedback: "답안을 작성하지 않았습니다."
+            });
+            continue;
+        }
+        else if (q.type === 'mc') { // 객관식 채점
+            const isCorrect = userAns.trim() === q.answer.trim();
+            results.push({
+                idx: i + 1,
+                question : q.question,
+                user_ans: userAns,
+                correct_ans: q.answer,
+                correct: isCorrect,
+                feedback:  q.explanation
+            });
+        }
+        else if (q.type === 'written') { // 주관식 채점
+            if (!opts.useModel) { // AI 없이 글자 비교로만 채점
+                const isCorrect = normalizeAnswer(userAns) === normalizeAnswer(q.answer);
+                usedFallback = true;
+                results.push({
+                    idx: i + 1,
+                    question : q.question,
+                    user_ans: userAns,
+                    correct_ans: q.answer,
+                    correct: isCorrect,
+                    feedback:  `정답은 ${q.answer}`,
+                    fallback: true
+                });
+            } else {
+                usedFallback = true;  // D12 에서 AI 채점을 붙이기 전까지는 여기서도 글자 비교
+                const isCorrect = normalizeAnswer(userAns) === normalizeAnswer(q.answer);
+                results.push({
+                    idx: i + 1,
+                    question: q.question,
+                    user_ans: userAns,
+                    correct_ans: q.answer,
+                    correct: isCorrect,
+                    feedback: q.explanation || (isCorrect ? "정답입니다!" : "틀렸습니다."),
+                    fallback: true
+                });
+            }
+        }
+    }
+
+    const correct = results.filter((result) => result.correct).length;
+    const total = quiz.length;
+    const score = total === 0 ? 0 : Math.round((correct / total) * 100);
+    const gradedBy = usedFallback ? 'fallback' : 'local';
+
+    report(100, '채점 완료', null);
+    return { score, correct, total, graded_by: gradedBy, results };
 }

@@ -82,7 +82,7 @@ HuggingFace · jsdelivr 는 중국에서 막힌다. 그래서 모델 파일과 �
 1. 모델 + `manifest.json` 을 `model/` 폴더(서버 도커에서는 `/data/model`)에 둔다 → `./tools/model/upload_model.sh user@서버`
 2. 브라우저는 `/api/model/manifest` 로 버전·크기·sha256 을 보고 `/model/<파일>` 을 받아 sha256 을 검사한 뒤 Cache Storage 에 저장
 3. 라이브러리는 `/vendor/...` (fetch_vendor.sh 로 받은 것)
-4. 파일 이름에 버전이 들어 있어서 서버는 `Cache-Control: immutable` 로 오래 캐시. 모델을 바꿀 땐 **새 파일 이름**으로.
+4. 서버는 `Cache-Control: no-store` 로 보낸다 (브라우저 HTTP 캐시에 3GB 가 한 벌 더 쌓이지 않게). 저장은 `modelLoader.js` 가 Cache Storage 에 한 벌만. 모델을 바꿀 땐 **새 파일 이름**으로.
 
 ## 폴더
 

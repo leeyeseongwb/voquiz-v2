@@ -1858,16 +1858,54 @@ async function renderReport(result, exam) {
     document.getElementById("rep-total").textContent = result.total;
 
     reportState.results = result.results;  // 플로팅 신고 버튼 피커에서 사용
-    document.getElementById("rep-detail").innerHTML = result.results.map(r => `
+    reportState.result = result;           // 재채점에서 사용
+    reportState.exam = exam;
+    // 주관식을 AI 대신 글자 비교로 채점한 문항 → 위에 안내 + (WebGPU 되는 기기면) AI 재채점 버튼
+    const fallbackCount = result.results.filter(r => r.fallback).length;
+    const fallbackNote = fallbackCount === 0 ? "" : `
+        <div class="rep-fallback">
+            <p>주관식 <b>${fallbackCount}문항</b>은 AI 없이 <b>글자 비교</b>로 채점했어요. 뜻이 맞아도 글자가 다르면 오답이 될 수 있어요.</p>
+            ${navigator.gpu ? `<button id="regrade-btn" class="btn-ghost" onclick="regradeAttempt()"><span class="ico">${ICONS.chip}</span> AI로 다시 채점</button>` : ""}
+        </div>`;
+    document.getElementById("rep-detail").innerHTML = fallbackNote + result.results.map(r => `
         <div class="rep-q ${r.correct ? "" : "wrong"}">
             <div class="rq-title">Q${r.idx}. ${esc(r.question)}</div>
             <div class="rq-you ${r.correct ? "ok" : "no"}">내 답: ${esc(r.user_ans)} ${r.correct ? "✅" : "❌"}</div>
             ${r.correct ? "" : `<div class="rq-ans">정답: ${esc(r.correct_ans)}</div>`}
             ${r.feedback ? `<div class="rq-fb"><span class="ico">${ICONS.bulb}</span> ${esc(r.feedback)}</div>` : ""}
+            ${r.fallback ? `<div class="rq-mark">글자 비교로 채점</div>` : ""}
         </div>`).join("");
 
     await loadHistory(exam.id);
     showView("view-report");
+}
+
+// 글자 비교로 채점된 응시를 온디바이스 AI 로 다시 채점 → 서버 기록을 덮어쓰고 결과 화면 다시 그리기
+async function regradeAttempt() {
+    const { result, exam, attemptId } = reportState;
+    if (!result || !attemptId) return;
+    if (!await ensureOnDeviceAI("주관식 재채점")) return;
+    const btn = document.getElementById("regrade-btn");
+    if (btn) btn.disabled = true;
+    try {
+        // 지난 응시를 열었을 땐 문제가 없을 수 있음 → 서버에서 시험지 받기
+        const questions = exam?.questions || (await api(`/api/exams/${exam.id}`)).exam.questions;
+        // 결과에 남은 내 답으로 answers 되살리기 ("(미응답)" 은 빈 답)
+        const answers = {};
+        result.results.forEach(r => { answers[String(r.idx - 1)] = r.user_ans === "(미응답)" ? "" : r.user_ans; });
+        const outcome = await window.OnDevice.gradeExam(questions, answers,
+            (pct) => { if (btn && pct != null) btn.textContent = `다시 채점 중… ${pct}%`; },
+            { useModel: true });
+        await api(`/api/attempts/${attemptId}/regrade`, { method: "POST", body: {
+            score: outcome.score, correct: outcome.correct, total: outcome.total,
+            results: outcome.results, graded_by: outcome.graded_by } });
+        const still = outcome.results.filter(r => r.fallback).length;
+        toast(still ? `다시 채점했지만 ${still}문항은 여전히 글자 비교로 채점됐어요.` : "AI로 다시 채점했어요.", still ? "info" : "success");
+        renderReport({ ...outcome, created_at: result.created_at }, exam);
+    } catch (e) {
+        toastErr("재채점 실패: " + e.message);
+        if (btn) { btn.disabled = false; btn.innerHTML = `<span class="ico">${ICONS.chip}</span> AI로 다시 채점`; }
+    }
 }
 
 // 파일럿: 우측 하단 플로팅 신고 버튼 → 문항 선택(다중) → 신고

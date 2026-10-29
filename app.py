@@ -589,6 +589,29 @@ def save_attempt(body: SaveAttemptBody, user=Depends(current_user)):
     return {"status": "success", "attempt_id": attempt_id, "created_at": now}
 
 
+class RegradeAttemptBody(BaseModel):
+    score: int
+    correct: int
+    total: int
+    results: list
+    graded_by: str
+
+
+@app.post("/api/attempts/{attempt_id}/regrade")
+def regrade_attempt(attempt_id: int, body: RegradeAttemptBody, user=Depends(current_user)):
+    """글자 비교로 채점된 응시를 브라우저 AI 로 다시 채점한 결과로 덮어쓴다. (응시 시간·날짜는 그대로)"""
+    att = db.query_one("SELECT id FROM attempts WHERE id=? AND user_id=?", (attempt_id, user["id"]))
+    if not att:
+        raise HTTPException(404, "응시 기록을 찾을 수 없습니다.")
+    db.execute(
+        "UPDATE attempts SET score=?, correct=?, total=?, results=?, graded_by=? WHERE id=?",
+        (body.score, body.correct, body.total,
+         json.dumps(body.results, ensure_ascii=False), body.graded_by, attempt_id),
+        commit=True,
+    )
+    return {"status": "success"}
+
+
 # ==================================================================
 # 학부모 리포트 (읽기전용 공유 링크)
 # ==================================================================
@@ -896,7 +919,8 @@ def download_model(filename: str):
     if not os.path.isfile(path):
         raise HTTPException(404, "모델 파일을 찾을 수 없습니다.")
     resp = FileResponse(path, media_type="application/octet-stream")
-    resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"  # 파일 이름에 버전이 들어 있으니 오래 캐시해도 됨
+    # 브라우저 HTTP 캐시에는 넣지 않는다. 저장은 modelLoader.js 가 Cache Storage 에 한 벌만 (이중 저장 방지)
+    resp.headers["Cache-Control"] = "no-store"
     return resp
 
 
