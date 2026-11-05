@@ -1691,6 +1691,18 @@ body.admin-only #chat-fab, body.admin-only #chat-pop { display: none !important;
 .take-center .q-text { font-size: calc(1.12rem * var(--take-zoom, 1)); line-height: 1.65; margin-bottom: 4px; }
 .take-center .q-opt { padding: 13px 16px; font-size: calc(1.02rem * var(--take-zoom, 1)); }
 .take-center .q-written input { font-size: calc(1rem * var(--take-zoom, 1)); padding: calc(12px * var(--take-zoom, 1)) 14px; }
+
+/* TOEFL Complete the Words: 문단 속 빈칸 = 글자 칸 (한 칸 = 한 글자). app.js renderPassage */
+.cw-passage { margin: 12px 0 0; line-height: 2.6; font-size: calc(1.05rem * var(--take-zoom, 1)); }
+.cw-word { white-space: nowrap; padding: 4px 4px 4px 2px; border-radius: 8px; transition: background .12s; }
+.cw-word.current { background: rgba(41,121,255,.1); box-shadow: inset 0 0 0 1px var(--primary); }
+.cw-num { font-size: .62em; font-weight: 700; color: var(--primary); vertical-align: super; margin-right: 2px; }
+.cw-box {
+    width: 1.2em; height: 1.55em; padding: 0; margin: 0 1px; vertical-align: baseline;
+    border: 1px solid var(--border); border-radius: 4px; background: var(--card, transparent);
+    color: inherit; font: inherit; text-align: center; caret-color: var(--primary);
+}
+.cw-box:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px rgba(41,121,255,.25); }
 .ts-zoom { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ts-full { width: 100%; margin-top: 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 /* 전체화면: 사이드바 · 상단 · 튜터 버튼을 숨기고 시험만 */
@@ -1990,6 +2002,21 @@ input:focus, textarea:focus { outline: none; border-color: var(--primary) !impor
 .wz-go .btn-primary { width: auto; padding: 14px 26px; font-size: 1rem; }
 .count-chip:not(.selected):hover { transform: translateY(-4px); border-color: var(--primary); background: var(--brand-soft); box-shadow: 0 18px 30px -20px rgba(63,91,241,.55); }
 
+/* TOEFL 난이도 카드 (3단계 위쪽, TOEFL 만) */
+#ec-difficulty { margin-bottom: 26px; }
+.diff-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.diff-card {
+    display: flex; flex-direction: column; gap: 6px; padding: 18px 16px; border-radius: 16px; cursor: pointer;
+    background: var(--card); border: 1.5px solid var(--border); transition: border-color .2s, background .2s, transform .3s var(--ease);
+}
+.diff-card input { display: none; }
+.diff-card b { font-size: 1.1rem; }
+.diff-card code { font-size: 1.15rem; letter-spacing: .08em; color: var(--primary); }
+#ec-sat-mode .diff-card code { font-size: 1rem; letter-spacing: 0; } /* SAT 예시는 글이 길어서 */
+.diff-card small { color: var(--muted); font-size: .82rem; line-height: 1.4; }
+.diff-card:hover { transform: translateY(-2px); border-color: var(--primary); }
+.diff-card:has(input:checked) { border-color: var(--primary); background: var(--brand-soft); box-shadow: inset 0 0 0 1px var(--primary); }
+
 /* 진행바 */
 .progress-bar { background: var(--primary); }
 .progress-track { height: 10px; }
@@ -1998,6 +2025,7 @@ input:focus, textarea:focus { outline: none; border-color: var(--primary) !impor
     .quick-row { grid-template-columns: 1fr; }
     .kpi-row { grid-template-columns: repeat(2, 1fr); }
     .count-grid { grid-template-columns: repeat(2, 1fr); }
+    .diff-grid { grid-template-columns: 1fr; }
     .wz-card { padding: 20px; }
     .wz-steps li { padding: 8px 10px; font-size: .8rem; }
     .wz-seg { margin-left: 0; }
@@ -2212,3 +2240,6 @@ body.chat-pop-open #chat-fab { display: none; }
 .pick-item:hover { border-color: var(--primary); }
 .pick-name { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pick-meta { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .85rem; flex-shrink: 0; }
+
+/* SAT: 문제 글이 "문단\n\n질문" 이라 줄바꿈을 살린다 (응시 · 미리보기 · 결과 · 인쇄) */
+.q-text, .qpv-q, .rep-q .rq-title, .pv-qtext { white-space: pre-line; }

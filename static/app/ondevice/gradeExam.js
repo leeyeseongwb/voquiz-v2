@@ -108,6 +108,17 @@ export async function gradeExam(quiz, answers, report = () => {}, opts = { useMo
                 feedback:  q.explanation
             });
         }
+        else if (q.type === 'written' && q.grading === 'exact') { // 철자 채점 (TOEFL 빈칸). 뜻이 아니라 글자라서 AI 안 씀
+            const isCorrect = normalizeAnswer(userAns) === normalizeAnswer(q.answer);
+            results.push({
+                idx: i + 1,
+                question : q.question,
+                user_ans: userAns,
+                correct_ans: q.answer,
+                correct: isCorrect,
+                feedback: isCorrect ? "정확해요!" : `정답은 ${q.answer} (${q.meaning})`
+            });
+        }
         else if (q.type === 'written') { // 주관식 채점
             writtenQuestions.push({ idx: i + 1, question: q.question, user_ans: userAns, correct_ans: q.answer });
         }

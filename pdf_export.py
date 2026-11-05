@@ -64,8 +64,10 @@ def _pick_fonts(style):
 
 
 def _wrap_w(c, text, font, size, maxw):
-    """폭(maxw) 기준 줄바꿈. 한글은 글자 단위, 영문은 되도록 단어 단위."""
+    """폭(maxw) 기준 줄바꿈. 한글은 글자 단위, 영문은 되도록 단어 단위. 글 안의 \n 은 그대로 줄바꿈 (SAT 문단 · 질문)."""
     text = str(text or "")
+    if "\n" in text:
+        return [ln for part in text.split("\n") for ln in (_wrap_w(c, part, font, size, maxw) if part.strip() else [""])]
     lines, cur, last_space = [], "", -1
     for ch in text:
         trial = cur + ch

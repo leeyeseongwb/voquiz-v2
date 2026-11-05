@@ -91,3 +91,15 @@ test('결과는 문항 순서대로 · 빈 답은 AI 에게 안 보냄', async (
   assert.equal(sent.length, 1);
   assert.ok(sent[0].includes('"correct_ans":"현실주의자"'));   // AI 가 비교할 정답을 받는다
 });
+
+test('철자 채점(grading exact): AI 안 부르고 대소문자 · 앞뒤 공백만 봐준다', async () => {
+  const quiz = [
+    { type: 'written', grading: 'exact', question: 'abu____ food', answer: 'abundant', word: 'abundant', meaning: '풍부한' },
+    { type: 'written', grading: 'exact', question: 'abu____ food', answer: 'abundant', word: 'abundant', meaning: '풍부한' },
+    { type: 'written', grading: 'exact', question: 'abu____ food', answer: 'abundant', word: 'abundant', meaning: '풍부한' },
+  ];
+  const ask = async () => { throw new Error('AI 를 부르면 안 됨'); };
+  const out = await gradeExam(quiz, { 0: 'Abundant ', 1: 'abundent', 2: 'abu nt' }, () => {}, { useModel: true, ask });
+  assert.deepEqual(out.results.map(r => r.correct), [true, false, false]);
+  assert.equal(out.graded_by, 'local');
+});

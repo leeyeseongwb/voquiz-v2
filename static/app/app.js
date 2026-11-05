@@ -1431,6 +1431,9 @@ function ecStep(n) {
         li.classList.toggle("done", s < n);
     });
     [1, 2, 3].forEach(i => document.getElementById("ec-p" + i).classList.toggle("hidden", i !== n));
+    // 난이도 카드 · '빈칸 1개 = 1문항' 안내는 TOEFL 만, 문제 형식(빈칸 · 밑줄) 카드는 SAT 만
+    ["ec-difficulty", "ec-count-note"].forEach(id => document.getElementById(id).classList.toggle("hidden", genState.format !== "toefl"));
+    document.getElementById("ec-sat-mode").classList.toggle("hidden", genState.format !== "sat");
     if (n === 2) ecShowFmt();
     if (n === 3) ecPickCount(document.querySelector(`#ec-p3 .count-chip[onclick*="${document.getElementById("q-count").value})"]`));
 }
@@ -1631,7 +1634,9 @@ async function startGenerate() {
 
     const meaningLang = document.querySelector('input[name="meaningLang"]:checked')?.value || "ko";
     const explainLang = document.getElementById("ec-explain-lang")?.value || null;
-    const count = Math.min(parseInt(document.getElementById("q-count").value) || 10, allWords.length);
+    const difficulty = document.querySelector('input[name="difficulty"]:checked')?.value || "normal";
+    const satMode = document.querySelector('input[name="satMode"]:checked')?.value || "mix";
+    const count =Math.min(parseInt(document.getElementById("q-count").value) || 10, allWords.length);
     const payloadWords = allWords.map(w => ({
         word: w.word, reading: w.reading, meaning: w.meaning, definition: w.definition, example: w.example, page: w.page }));
     // 저장 시 연결할 단어장(첫 번째 선택)
@@ -1641,7 +1646,7 @@ async function startGenerate() {
     const prog = showProgress("gen");
     try {
         const questions = await window.OnDevice.generateQuiz(payloadWords, genState.format, count,
-            { language, meaningLang, explainLang: explainLang || CURRENT_USER?.explain_lang || "ko" },
+            { language, meaningLang, explainLang: explainLang || CURRENT_USER?.explain_lang || "ko", difficulty, satMode },
             (pct, msg, line) => { if (pct != null) prog.set(pct, msg); if (line) prog.log(line); });
         if (!questions || !questions.length) throw new Error("문제 생성에 실패했습니다.");
         genState.questions = questions;
@@ -1741,7 +1746,12 @@ function renderCurrent() {
     const q = takeState.exam.questions[i];
     const saved = takeState.answers[i];
     const box = document.getElementById("questions-box");
-    if (q.type === "written") {
+    if (q.passage) {
+        box.innerHTML = renderPassage(i, q);
+        // 지금 문항의 빈칸에서 아직 안 채운 첫 칸으로 (다 채웠으면 첫 칸)
+        const boxes = [...box.querySelectorAll(".cw-word.current .cw-box")];
+        (boxes.find(b => !b.value) || boxes[0])?.focus({ preventScroll: true });
+    } else if (q.type === "written") {
         box.innerHTML = `<div class="q-item q-written">
             <div class="q-text"><span class="q-num">${i + 1}.</span> ${esc(q.question)}</div>
             <input type="text" placeholder="뜻을 입력하세요" value="${esc(saved || "")}" oninput="setAnswer(${i}, this.value)">
@@ -1760,7 +1770,12 @@ function renderCurrent() {
             <div class="q-options">${opts}</div>
         </div>`;
     }
-    // 그리드 하이라이트(답함/현재)
+    updateTakeNav();
+}
+
+// 답안지 그리드 하이라이트(답함/현재) · 이동 버튼 · 헤더
+function updateTakeNav() {
+    const i = takeState.current;
     takeState.exam.questions.forEach((_, k) => {
         const cell = document.getElementById("tg-" + k);
         if (!cell) return;
@@ -1775,6 +1790,67 @@ function renderCurrent() {
     const qn = document.getElementById("take-qname");
     if (qn) qn.textContent = `문제 ${i + 1} / ${last + 1}`;
 }
+
+// TOEFL Complete the Words: 문단을 통째로 그리고, 빈칸마다 글자 칸(한 칸 = 가린 글자 하나)을 넣는다.
+// 같은 문단의 빈칸들은 연속된 문항이라 k 번째 빈칸 = (지금 문항 - passage.blank + k) 번 문항
+function renderPassage(i, q) {
+    const first = i - q.passage.blank;
+    let k = 0;
+    const html = q.passage.text.split(/([A-Za-z]*_+)/).map(part => {
+        const m = part.match(/^([A-Za-z]*)(_+)$/);
+        if (!m) return esc(part);
+        const qi = first + k++;
+        const typed = String(takeState.answers[qi] || "").slice(m[1].length); // 저장된 답 = 보이는 앞글자 + 친 글자
+        const boxes = [...m[2]].map((_, j) => {
+            const ch = typed[j] && typed[j] !== " " ? typed[j] : "";
+            return `<input class="cw-box" value="${esc(ch)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${qi + 1}번 빈칸 ${j + 1}번째 글자">`;
+        }).join("");
+        return `<span class="cw-word${qi === i ? " current" : ""}" data-q="${qi}" data-shown="${esc(m[1])}"><span class="cw-num">${qi + 1}</span>${esc(m[1])}${boxes}</span>`;
+    }).join("");
+    return `<div class="q-item q-passage">
+        <div class="q-text">빈칸에 알맞은 글자를 채워 문단을 완성하세요.</div>
+        <p class="cw-passage">${html}</p>
+    </div>`;
+}
+
+// 빈칸 하나의 글자 칸들 → 답. 하나도 안 쳤으면 빈 답, 아니면 보이는 앞글자 + 친 글자 (빈 칸은 공백이라 오답)
+function cwSave(word) {
+    const letters = [...word.querySelectorAll(".cw-box")].map(b => b.value || " ").join("");
+    setAnswer(+word.dataset.q, letters.trim() ? word.dataset.shown + letters : "");
+}
+function cwBoxes() { return [...document.querySelectorAll("#questions-box .cw-box")]; }
+
+// 글자 칸: 치면 다음 칸으로 · 빈 칸에서 Backspace 면 앞 칸을 지우고 그리로 · ←/→ 로 이동
+document.addEventListener("input", e => {
+    const box = e.target.closest?.(".cw-box");
+    if (!box) return;
+    box.value = box.value.replace(/[^A-Za-z]/g, "").slice(-1); // 영어 한 글자만 (이미 있으면 새로 친 글자로)
+    cwSave(box.closest(".cw-word"));
+    if (box.value) { const all = cwBoxes(); all[all.indexOf(box) + 1]?.focus(); }
+});
+document.addEventListener("keydown", e => {
+    const box = e.target.closest?.(".cw-box");
+    if (!box) return;
+    const all = cwBoxes(), at = all.indexOf(box);
+    if (e.key === "Backspace" && !box.value && at > 0) {
+        e.preventDefault();
+        all[at - 1].value = "";
+        all[at - 1].focus();
+        cwSave(all[at - 1].closest(".cw-word"));
+    } else if (e.key === "ArrowLeft" && at > 0) { e.preventDefault(); all[at - 1].focus(); }
+    else if (e.key === "ArrowRight" && at < all.length - 1) { e.preventDefault(); all[at + 1].focus(); }
+});
+// 다른 빈칸의 칸을 누르면 그 빈칸이 지금 문항 (다시 그리지 않고 표시만 바꿔서 커서를 지킨다)
+document.addEventListener("focusin", e => {
+    const word = e.target.closest?.(".cw-word");
+    if (!word) return;
+    e.target.select?.();
+    const qi = +word.dataset.q;
+    if (qi === takeState.current) return;
+    takeState.current = qi;
+    document.querySelectorAll("#questions-box .cw-word").forEach(w => w.classList.toggle("current", w === word));
+    updateTakeNav();
+});
 
 // 시험 글자 크기 (문제 · 보기 · 답 칸). 다음 시험에도 같은 크기로 (브라우저에만 저장)
 const TAKE_ZOOMS = [0.9, 1, 1.15, 1.3, 1.5, 1.75];
@@ -1869,7 +1945,7 @@ async function submitExam() { // 자동으로 전역이 됨.
     document.getElementById("timer").classList.add("hidden");
     const prog = showProgress("grade");
     try {
-        const hasWritten = takeState.exam.questions.some(q => q.type === "written");
+        const hasWritten = takeState.exam.questions.some(q => q.type === "written" && q.grading !== "exact"); // 철자 채점(TOEFL)은 AI 안 씀
         // 주관식이 있는데 모델이 준비 안 됐으면: 받을지 묻고, 거절하면 문자열 비교로만 채점
         let useModel = true;
         if (hasWritten && !isOnDeviceReady()) useModel = await ensureOnDeviceAI("주관식 채점");

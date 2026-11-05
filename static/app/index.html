@@ -6,7 +6,7 @@
     <title>VoQuiz — AI 단어 학습</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Dodum&family=Nanum+Gothic:wght@400;700&family=Nanum+Myeongjo:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=55">
+    <link rel="stylesheet" href="style.css?v=59">
     <link rel="icon" href="Favicon.png?v=4">
 </head>
 <body>
@@ -231,16 +231,16 @@
                         <button class="btn-close" onclick="resetUpload()" title="다른 파일 고르기">×</button>
                     </div>
 
-                    <!-- 2단계: 단어 언어 (누르면 다음) -->
+                    <!-- 2단계: 단어 언어 (누르면 다음). onchange 가 아니라 onclick: 기본 선택(checked)을 다시 눌러도 넘어가게 -->
                     <div id="up-s2" class="wz-pane">
                         <h3 class="wz-q">어떤 언어의 단어장인가요?</h3>
                         <div class="choice-grid">
-                            <label class="choice" data-tip="영어 단어장 — 뜻과 예문을 함께 정리해요"><input type="radio" name="wbLang" value="en" checked onchange="upPickLang()"><span class="flag">🇺🇸</span><b>영어</b></label>
-                            <label class="choice" data-tip="중국어 — 병음(읽는 법)도 같이 정리해요"><input type="radio" name="wbLang" value="zh" onchange="upPickLang()"><span class="flag">🇨🇳</span><b>중국어</b></label>
-                            <label class="choice" data-tip="일본어 — 후리가나(읽는 법)도 같이 정리해요"><input type="radio" name="wbLang" value="ja" onchange="upPickLang()"><span class="flag">🇯🇵</span><b>일본어</b></label>
-                            <label class="choice" data-tip="스페인어 단어장"><input type="radio" name="wbLang" value="es" onchange="upPickLang()"><span class="flag">🇪🇸</span><b>스페인어</b></label>
-                            <label class="choice" data-tip="프랑스어 단어장"><input type="radio" name="wbLang" value="fr" onchange="upPickLang()"><span class="flag">🇫🇷</span><b>프랑스어</b></label>
-                            <label class="choice" data-tip="독일어 단어장"><input type="radio" name="wbLang" value="de" onchange="upPickLang()"><span class="flag">🇩🇪</span><b>독일어</b></label>
+                            <label class="choice" data-tip="영어 단어장 — 뜻과 예문을 함께 정리해요"><input type="radio" name="wbLang" value="en" checked onclick="upPickLang()"><span class="flag">🇺🇸</span><b>영어</b></label>
+                            <label class="choice" data-tip="중국어 — 병음(읽는 법)도 같이 정리해요"><input type="radio" name="wbLang" value="zh" onclick="upPickLang()"><span class="flag">🇨🇳</span><b>중국어</b></label>
+                            <label class="choice" data-tip="일본어 — 후리가나(읽는 법)도 같이 정리해요"><input type="radio" name="wbLang" value="ja" onclick="upPickLang()"><span class="flag">🇯🇵</span><b>일본어</b></label>
+                            <label class="choice" data-tip="스페인어 단어장"><input type="radio" name="wbLang" value="es" onclick="upPickLang()"><span class="flag">🇪🇸</span><b>스페인어</b></label>
+                            <label class="choice" data-tip="프랑스어 단어장"><input type="radio" name="wbLang" value="fr" onclick="upPickLang()"><span class="flag">🇫🇷</span><b>프랑스어</b></label>
+                            <label class="choice" data-tip="독일어 단어장"><input type="radio" name="wbLang" value="de" onclick="upPickLang()"><span class="flag">🇩🇪</span><b>독일어</b></label>
                         </div>
                         <details class="wz-more" id="page-range-row">
                             <summary data-tip="기본값은 PDF 전체예요. 일부 쪽만 쓰려면 펼치세요">페이지 범위 바꾸기 <span class="muted">(기본: 전체)</span></summary>
@@ -257,10 +257,10 @@
                     <div id="up-s3" class="wz-pane hidden">
                         <h3 class="wz-q">뜻은 어떤 언어로 적을까요? <span class="muted">누르면 바로 시작해요</span></h3>
                         <div class="choice-grid">
-                            <label class="choice" data-tip="한국어 뜻으로 정리하고 추출을 시작합니다"><input type="radio" name="wbMeaningLang" value="ko" checked onchange="upPickMeaning()"><span class="flag">🇰🇷</span><b>한국어</b></label>
-                            <label class="choice" data-tip="영어 뜻(영영풀이)으로 정리합니다"><input type="radio" name="wbMeaningLang" value="en" onchange="upPickMeaning()"><span class="flag">🇺🇸</span><b>영어</b></label>
-                            <label class="choice" data-tip="일본어 뜻으로 정리합니다"><input type="radio" name="wbMeaningLang" value="ja" onchange="upPickMeaning()"><span class="flag">🇯🇵</span><b>일본어</b></label>
-                            <label class="choice" data-tip="중국어 뜻으로 정리합니다"><input type="radio" name="wbMeaningLang" value="zh" onchange="upPickMeaning()"><span class="flag">🇨🇳</span><b>중국어</b></label>
+                            <label class="choice" data-tip="한국어 뜻으로 정리하고 추출을 시작합니다"><input type="radio" name="wbMeaningLang" value="ko" checked onclick="upPickMeaning()"><span class="flag">🇰🇷</span><b>한국어</b></label>
+                            <label class="choice" data-tip="영어 뜻(영영풀이)으로 정리합니다"><input type="radio" name="wbMeaningLang" value="en" onclick="upPickMeaning()"><span class="flag">🇺🇸</span><b>영어</b></label>
+                            <label class="choice" data-tip="일본어 뜻으로 정리합니다"><input type="radio" name="wbMeaningLang" value="ja" onclick="upPickMeaning()"><span class="flag">🇯🇵</span><b>일본어</b></label>
+                            <label class="choice" data-tip="중국어 뜻으로 정리합니다"><input type="radio" name="wbMeaningLang" value="zh" onclick="upPickMeaning()"><span class="flag">🇨🇳</span><b>중국어</b></label>
                         </div>
                         <button class="btn-ghost" onclick="upStep(2)">← 이전</button>
                     </div>
@@ -354,11 +354,11 @@
                                 <b>주관식</b><span>단어 보고 뜻 쓰기</span>
                                 <div class="fc-tip"><em>예시</em>abandon → (직접 입력)<small>보기 없이 직접 써요. AI가 뜻이 비슷하면 정답 처리해요.</small></div></div>
                             <div class="format-card" data-fmt="toefl" onclick="ecPickFormat(this)" onmouseenter="ecShowFmt(this)">
-                                <b>TOEFL Style</b><span>문맥 속 어휘 추론 · AI</span>
-                                <div class="fc-tip"><em>예시</em>짧은 지문 속 밑줄 친 단어와 가장 가까운 뜻 고르기<small>AI가 지문을 새로 만들어요. 생성에 시간이 더 걸려요.</small></div></div>
+                                <b>TOEFL Style</b><span>문단 속 빈칸 채우기 · AI</span>
+                                <div class="fc-tip"><em>예시</em>Tropical forests provide abu____ food for many animals.<small>2026 개정 TOEFL 'Complete the Words' 형식. AI가 단어 5~9개로 문단을 만들고, 가려진 글자를 직접 채워요. 빈칸 1개 = 1문항. 생성에 시간이 더 걸려요.</small></div></div>
                             <div class="format-card" data-fmt="sat" onclick="ecPickFormat(this)" onmouseenter="ecShowFmt(this)">
-                                <b>SAT Style</b><span>고난도 유의어/정의 · AI</span>
-                                <div class="fc-tip"><em>예시</em>빈칸에 들어갈 가장 적절한 어휘 고르기<small>난이도 높음. 실력 확인용.</small></div></div>
+                                <b>SAT Style</b><span>문맥 속 어휘 (빈칸 · 밑줄) · AI</span>
+                                <div class="fc-tip"><em>예시</em>…helped ______ the hypothesis. → corroborate / undermine / postpone / imitate<small>Digital SAT 'Words in Context' 형식. AI가 단어마다 짧은 학술 문단을 쓰고, 빈칸에 알맞은 단어나 밑줄 단어의 문맥상 뜻을 4지선다로 골라요. 생성에 시간이 더 걸려요.</small></div></div>
                         </div>
                         <div id="fmt-detail" class="fmt-detail"></div>
                         <div class="wz-foot">
@@ -373,7 +373,31 @@
 
                     <!-- 3단계: 문항 수 (누르면 바로 생성) -->
                     <div id="ec-p3" class="wz-pane hidden">
-                        <h3 class="wz-q">몇 문제를 낼까요?</h3>
+                        <!-- TOEFL 만: 난이도 (generateQuiz.js TOEFL_LEVELS 와 같은 값) -->
+                        <div id="ec-difficulty" class="hidden">
+                            <h3 class="wz-q">난이도를 골라 주세요 <span class="muted">빈칸에서 보이는 글자 수 · 문단 길이가 달라져요</span></h3>
+                            <div class="diff-grid">
+                                <label class="diff-card"><input type="radio" name="difficulty" value="easy">
+                                    <b>쉬움</b><code>abun____</code><small>앞 절반이 보여요 · 문단당 5단어 · 쉬운 문장</small></label>
+                                <label class="diff-card"><input type="radio" name="difficulty" value="normal" checked>
+                                    <b>보통</b><code>ab______</code><small>앞 1/3이 보여요 · 문단당 7단어 · 대학 교재 수준</small></label>
+                                <label class="diff-card"><input type="radio" name="difficulty" value="hard">
+                                    <b>어려움</b><code>a_______</code><small>첫 글자만 보여요 · 문단당 9단어 · 논문 수준</small></label>
+                            </div>
+                        </div>
+                        <!-- SAT 만: 문제 형식 (generateQuiz.js generateSat 의 satMode 와 같은 값) -->
+                        <div id="ec-sat-mode" class="hidden">
+                            <h3 class="wz-q">어떤 문제로 낼까요? <span class="muted">단어 1개 = 문단 1개 = 1문항</span></h3>
+                            <div class="diff-grid">
+                                <label class="diff-card"><input type="radio" name="satMode" value="mix" checked>
+                                    <b>섞기</b><code>빈칸 2 : 밑줄 1</code><small>실제 SAT 처럼 두 형식을 섞어요</small></label>
+                                <label class="diff-card"><input type="radio" name="satMode" value="blank">
+                                    <b>빈칸</b><code>…helped ______ it.</code><small>문맥에 가장 알맞은 단어 고르기 · 정답은 외운 단어</small></label>
+                                <label class="diff-card"><input type="radio" name="satMode" value="underline">
+                                    <b>밑줄</b><code>…a <u>novel</u> approach</code><small>문맥상 그 단어의 뜻과 가장 가까운 말 고르기</small></label>
+                            </div>
+                        </div>
+                        <h3 class="wz-q">몇 문제를 낼까요? <span class="muted hidden" id="ec-count-note">TOEFL 은 빈칸 1개 = 1문항</span></h3>
                         <div class="count-grid">
                             <button class="count-chip" onclick="ecPickCount(this, 10)" data-tip="가볍게 10문제">10<small>문제</small></button>
                             <button class="count-chip" onclick="ecPickCount(this, 20)" data-tip="20문제 · 약 5분">20<small>문제</small></button>
@@ -995,7 +1019,7 @@
 <!-- 온디바이스 AI 진입점(ES 모듈). 핵심 로직은 ondevice/ 폴더의 각 파일에 있고, 이 파일이 window.OnDevice 로 묶어 app.js 에 넘긴다. -->
 <!-- OCR 라이브러리(PDF.js / Tesseract.js)는 ocr.js 를 구현하면서 여기에 <script> 로 추가할 것. 중국 접속을 고려해 자체 서버에서 서빙 권장. -->
 <script type="module" src="ondevice/index.js?v=4"></script>
-<script src="app.js?v=66"></script>
+<script src="app.js?v=69"></script>
 <script src="chat.js?v=1"></script>
 </body>
 </html>

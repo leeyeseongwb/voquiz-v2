@@ -64,7 +64,8 @@ async def _no_cache_static(request: Request, call_next):
     (배포 후 브라우저가 옛 app.js/index.html 을 캐시해 쓰는 문제 방지)"""
     resp = await call_next(request)
     path = request.url.path
-    if path == "/" or path.endswith((".html", ".js", ".css")):
+    # "/app/" 처럼 / 로 끝나는 주소도 index.html 이다 (빠지면 옛 HTML + 새 app.js 가 섞여 화면이 멈춤)
+    if path.endswith(("/", ".html", ".js", ".css")):
         resp.headers["Cache-Control"] = "no-cache, must-revalidate"
     return resp
 
