@@ -11,6 +11,7 @@ let genState = { questions: [], format: "word_to_meaning" };            // 시�
 let currentWordbook = null;                                   // 열려있는 단어장 상세
 let takeState = { exam: null, answers: {}, timer: null, elapsed: 0, limit: 0 };
 let reportState = { examId: null, attemptId: null };
+let bgJobs = {};                                              // 백그라운드 작업 { extract?, gen? } (아래 '백그라운드 작업' 참고)
 
 // ============================================================
 // API 헬퍼
@@ -44,6 +45,7 @@ function showView(id) {
         clearInterval(gameState.timer);
     }
     if (id !== "view-take") exitTakeFullscreen();   // 시험 화면을 벗어나면 전체화면 해제
+    bgRender();                                       // 지금 보는 화면의 작업은 아래 막대에서 숨긴다
     window.scrollTo(0, 0);
 }
 
@@ -1133,6 +1135,12 @@ async function openExamResults(id) {
 // 업로드 & 추출
 // ============================================================
 function startUpload() {
+    if (bgJobs.extract && bgJobs.extract.status !== "error") {   // 만드는 중이거나 아직 저장 안 한 결과가 있으면 지우지 않고 그 화면을 보여 준다
+        toast(bgJobs.extract.status === "running" ? "만들고 있는 단어장이 있어요. 끝나면 이어서 저장하세요." : "아직 저장하지 않은 단어장이 있어요.", "info");
+        showView("view-upload");
+        return;
+    }
+    bgClear("extract");   // 실패한 작업이 남아 있으면 지우고 새로 시작
     uploadState = { filename: "", file: null, pages: 0, words: [], language: "en" };
     resetUpload();
     const en = document.querySelector('input[name="wbLang"][value="en"]');
@@ -1156,6 +1164,8 @@ function upPickLang() { upStep(3); }
 function upPickMeaning() { startExtract(); }
 
 function resetUpload() {
+    if (bgJobs.extract?.status === "running") return toastErr("단어장을 만드는 중이에요. 끝난 뒤에 다른 파일을 고를 수 있어요.");
+    bgClear("extract");   // 저장 안 한 결과를 버리고 새로 시작
     document.getElementById("file-input").value = "";
     document.getElementById("upload-drop").classList.remove("hidden");
     document.getElementById("upload-info").classList.add("hidden");
@@ -1202,6 +1212,15 @@ function selectAllPages() {
     document.getElementById("end-page").value = uploadState.pages || 1;
 }
 
+let extractCtl = null; // 단어장 만들기 취소용. 도는 동안만 있다
+
+// 진행 화면 · 아래 막대의 '취소' 버튼
+async function cancelExtract() {
+    if (!extractCtl) return;
+    if (!(await appConfirm("지금까지 정리한 단어도 사라져요.", { title: "단어장 만들기를 취소할까요?", okText: "취소하기", cancelText: "계속 만들기" }))) return;
+    extractCtl?.abort();
+}
+
 async function startExtract() {
     const start = parseInt(document.getElementById("start-page").value) || 1;
     const end = parseInt(document.getElementById("end-page").value) || 1;
@@ -1210,20 +1229,36 @@ async function startExtract() {
     if (!await ensureOnDeviceAI("단어 추출")) return; // 글자 읽기는 AI 없이 되지만 단어 정리는 AI 가 필요
     document.getElementById("upload-info").classList.add("hidden");
     const prog = showProgress("extract");
+    bgStart("extract", uploadState.filename);
+    window.OnDevice.warmUp(); // 글자를 읽는 동안 AI 모델도 미리 올려 둔다 (기다리지 않음)
+    extractCtl = new AbortController();
     try {
-        // 진행바/로그는 핵심 로직이 report(퍼센트, 메시지, 로그줄) 로 알려준다
+        // 진행바/로그는 핵심 로직이 report(퍼센트, 메시지, 로그줄) 로 알려준다. 아래 막대에도 같은 값을 보낸다
         const words = await window.OnDevice.extractWordsFromFile(uploadState.file,
-            { startPage: start, endPage: end, language: uploadState.language, meaningLang: uploadState.meaning_lang },
-            (pct, msg, line) => { if (pct != null) prog.set(pct, msg); if (line) prog.log(line); });
+            { startPage: start, endPage: end, language: uploadState.language, meaningLang: uploadState.meaning_lang, signal: extractCtl.signal },
+            (pct, msg, line) => { if (pct != null) prog.set(pct, msg); if (line) prog.log(line); bgUpdate("extract", pct, msg); });
         if (!words || !words.length) throw new Error("추출된 단어가 없습니다.");
         uploadState.words = words;
         renderExtractResult(words);
+        bgFinish("extract", "done", `단어 ${words.length}개`);
     } catch (e) {
+        if (e.name === "AbortError") {   // 사용자가 취소: 실패가 아니니 막대에서 바로 지우고 3단계로 돌아간다
+            delete bgJobs.extract;
+            bgRender();
+            toast("단어장 만들기를 취소했어요.", "info");
+            document.getElementById("extract-progress").classList.add("hidden");
+            document.getElementById("upload-info").classList.remove("hidden");
+            upStep(3);
+            return;
+        }
         prog.log("🚨 " + e.message);
-        toastErr("추출 실패: " + e.message);
+        bgFinish("extract", "error", e.message);
+        if (bgOnView("extract")) { toastErr("추출 실패: " + e.message); bgClear("extract"); } // 다른 화면에 있으면 bgFinish 가 알리고 막대에 남긴다
         document.getElementById("extract-progress").classList.add("hidden");
         document.getElementById("upload-info").classList.remove("hidden");
         upStep(3);
+    } finally {
+        extractCtl = null;
     }
 }
 
@@ -1275,6 +1310,7 @@ async function saveWordbook() {
             words, language: uploadState.language, meaning_lang: uploadState.meaning_lang || "ko" } });
         document.getElementById("wb-name").value = "";
         document.getElementById("wb-desc").value = "";
+        bgClear("extract");
         toast("단어장이 저장되었어요!", "success");
         navTo("wordbooks");
     } catch (e) { toastErr("저장 실패: " + e.message); }
@@ -1363,6 +1399,12 @@ async function deleteExamById(id, name) {
 let ecState = { wordbooks: [], selected: new Set() };
 
 async function startExamCreate() {
+    if (bgJobs.gen && bgJobs.gen.status !== "error") {   // 만드는 중이거나 아직 저장 안 한 시험지가 있으면 지우지 않고 그 화면을 보여 준다
+        toast(bgJobs.gen.status === "running" ? "만들고 있는 시험지가 있어요. 끝나면 이어서 저장하세요." : "아직 저장하지 않은 시험지가 있어요.", "info");
+        showView("view-exam-create");
+        return;
+    }
+    bgClear("gen");   // 실패한 작업이 남아 있으면 지우고 새로 시작
     try {
         const { wordbooks } = await api("/api/wordbooks");
         if (!wordbooks.length) return toastErr("먼저 단어장을 만들어주세요.");
@@ -1435,7 +1477,7 @@ function ecStep(n) {
     ["ec-difficulty", "ec-count-note"].forEach(id => document.getElementById(id).classList.toggle("hidden", genState.format !== "toefl"));
     document.getElementById("ec-sat-mode").classList.toggle("hidden", genState.format !== "sat");
     if (n === 2) ecShowFmt();
-    if (n === 3) ecPickCount(document.querySelector(`#ec-p3 .count-chip[onclick*="${document.getElementById("q-count").value})"]`));
+    if (n === 3) ecSyncCountChips();
 }
 function ecPickFormat(el) {
     selectFormat(el);
@@ -1450,14 +1492,39 @@ function ecShowFmt(el) {
 }
 // 문항 수: 고르면 표시만 하고, '만들기' 버튼을 눌러야 생성 시작
 function ecPickCount(btn, n) {
+    if (btn?.classList.contains("off")) return toastErr(btn.dataset.tip);   // 터치 기기는 호버 안내가 안 보여서
+    const max = ecWordCount();
     document.querySelectorAll("#ec-p3 .count-chip").forEach(c => c.classList.toggle("selected", c === btn));
     if (n) document.getElementById("q-count").value = n;
     const v = parseInt(document.getElementById("q-count").value) || 0;
-    document.getElementById("ec-go-label").textContent = v > 0 ? `${v}문제로 시험지 만들기` : "시험지 만들기";
+    document.getElementById("ec-go-label").textContent =
+        v > max ? `최대 ${max}문제까지 만들 수 있어요` : v > 0 ? `${v}문제로 시험지 만들기` : "시험지 만들기";
+}
+// 문항 수는 고른 단어 수까지만 (같은 단어를 두 번 내지 않는다). 넘는 칩은 흐리게 · 못 고르게 · 호버하면 이유
+function ecSyncCountChips() {
+    const max = ecWordCount();
+    const input = document.getElementById("q-count");
+    input.max = Math.max(1, max);
+    document.querySelectorAll("#ec-p3 .count-chip").forEach(chip => {
+        const n = +chip.dataset.n, off = n > max;
+        if (chip.dataset.tipBase == null) chip.dataset.tipBase = chip.dataset.tip || "";
+        chip.classList.toggle("off", off);
+        chip.setAttribute("aria-disabled", String(off));
+        chip.dataset.tip = off ? `고른 단어가 ${max}개라 ${n}문제는 만들 수 없어요. 단어 수(${max}개)까지만 낼 수 있어요.` : chip.dataset.tipBase;
+    });
+    if ((parseInt(input.value) || 0) > max && max > 0) input.value = max;   // 지금 값이 넘치면 단어 수로 맞춘다
+    ecPickCount(document.querySelector(`#ec-p3 .count-chip[data-n="${parseInt(input.value)}"]:not(.off)`));
+}
+function ecWordCount() {
+    // 범위가 설정돼 있으면 그 선택 개수, 아니면 고른 단어장의 전체 단어 수
+    if (ecState.selectedWords && ecState.selectedWords.length) return ecState.selectedWords.length;
+    return ecState.wordbooks.filter(w => ecState.selected.has(w.id)).reduce((s, w) => s + (w.word_count || 0), 0);
 }
 // 문항 수를 누르면 곧바로 생성 시작. 실패/취소되면 마법사로 되돌아온다.
 async function ecGo() {
-    if (!(parseInt(document.getElementById("q-count").value) > 0)) return toastErr("문항 수를 입력하세요.");
+    const want = parseInt(document.getElementById("q-count").value);
+    if (!(want > 0)) return toastErr("문항 수를 입력하세요.");
+    if (want > ecWordCount()) return toastErr(`고른 단어가 ${ecWordCount()}개라 ${want}문제는 만들 수 없어요. 단어 수까지만 입력해 주세요.`);
     const wizard = document.getElementById("ec-wizard");
     wizard.classList.add("hidden");
     await startGenerate();
@@ -1593,16 +1660,15 @@ function confirmRange() {
     document.getElementById("ec-range-note").textContent =
         n === total ? "범위: 전체 단어" : `범위: ${n}개 선택됨`;
     document.getElementById("ec-word-count").textContent = n; // 바깥 '선택된 단어' 수도 갱신
+    ecSyncCountChips();                                         // 단어 수가 바뀌면 고를 수 있는 문항 수도 바뀐다
     document.getElementById("range-modal").classList.add("hidden");
     toast(`${n}개 단어로 범위를 설정했어요.`, "success");
 }
 
 function updateEcCount() {
     const chosen = ecState.wordbooks.filter(w => ecState.selected.has(w.id));
-    const total = chosen.reduce((s, w) => s + (w.word_count || 0), 0);
-    // 범위가 설정돼 있으면 그 선택 개수를, 아니면 전체를 표시
-    const count = (ecState.selectedWords && ecState.selectedWords.length) ? ecState.selectedWords.length : total;
-    document.getElementById("ec-word-count").textContent = count;
+    document.getElementById("ec-word-count").textContent = ecWordCount();
+    ecSyncCountChips();
     const langs = new Set(chosen.map(w => w.language));
     document.getElementById("ec-wb-note").textContent =
         chosen.length ? `· 단어장 ${chosen.length}개${langs.size > 1 ? " (언어 혼합)" : ""}` : "";
@@ -1641,22 +1707,32 @@ async function startGenerate() {
         word: w.word, reading: w.reading, meaning: w.meaning, definition: w.definition, example: w.example, page: w.page }));
     // 저장 시 연결할 단어장(첫 번째 선택)
     ecState.primaryWb = chosen[0].id;
+    if (bgJobs.gen?.status === "running") return toastErr("시험지를 만드는 중이에요. 끝난 뒤에 다시 만들 수 있어요.");
     if (!await ensureOnDeviceAI("문제 생성")) return;
     document.getElementById("gen-result").classList.add("hidden");
     const prog = showProgress("gen");
+    const fmtName = document.querySelector(`#view-exam-create .format-card[data-fmt="${genState.format}"] b`)?.textContent || genState.format;
+    bgStart("gen", `${fmtName} · ${count}문항`);
+    const report = (pct, msg, line) => { if (pct != null) prog.set(pct, msg); if (line) prog.log(line); bgUpdate("gen", pct, msg); };
     try {
+        // TOEFL · SAT 는 AI 가 문제를 쓴다. 이번 접속에서 처음이면 모델부터 올린다 (수십 초)
+        if (["toefl", "sat"].includes(genState.format) && !window.OnDevice.isEngineLoaded()) {
+            report(0, "AI 모델을 메모리에 올리는 중… (이번 접속에서 처음 한 번, 수십 초)", "🧠 AI 모델을 그래픽 메모리에 올려요 (이번 접속에서 처음 한 번만)");
+            await window.OnDevice.warmUp();
+        }
         const questions = await window.OnDevice.generateQuiz(payloadWords, genState.format, count,
-            { language, meaningLang, explainLang: explainLang || CURRENT_USER?.explain_lang || "ko", difficulty, satMode },
-            (pct, msg, line) => { if (pct != null) prog.set(pct, msg); if (line) prog.log(line); });
+            { language, meaningLang, explainLang: explainLang || CURRENT_USER?.explain_lang || "ko", difficulty, satMode }, report);
         if (!questions || !questions.length) throw new Error("문제 생성에 실패했습니다.");
         genState.questions = questions;
         document.getElementById("gen-progress").classList.add("hidden");
         document.getElementById("gen-result").classList.remove("hidden");
         document.getElementById("gr-count").textContent = questions.length;
+        bgFinish("gen", "done", `${questions.length}문항`);
     } catch (e) {
         prog.log("🚨 " + e.message);
         document.getElementById("gen-progress").classList.add("hidden");
-        toastErr("생성 실패: " + e.message);
+        bgFinish("gen", "error", e.message);
+        if (bgOnView("gen")) { toastErr("생성 실패: " + e.message); bgClear("gen"); } // 다른 화면에 있으면 bgFinish 가 알리고 막대에 남긴다
     }
 }
 
@@ -1668,6 +1744,7 @@ async function saveExam() {
         await api("/api/exams", { method: "POST", body: {
             name, format: genState.format, questions: genState.questions, wordbook_id: ecState.primaryWb || null } });
         document.getElementById("exam-name").value = "";
+        bgClear("gen");
         toast("시험지가 저장되었어요!", "success");
         navTo("exams");
     } catch (e) { toastErr("저장 실패: " + e.message); }
@@ -2056,7 +2133,9 @@ function retakeExam() {
 }
 
 async function downloadExamPdf() { await openPdfModal(reportState.examId); }
-async function downloadReportPdf() { await downloadPdf(`/api/attempts/${reportState.attemptId}/pdf`, "report.pdf"); }
+async function downloadReportPdf() {
+    await downloadPdf(`/api/attempts/${reportState.attemptId}/pdf`, `${reportState.exam?.name || "시험"}_결과.pdf`);
+}
 
 async function downloadPdf(path, fallbackName, body = null, method = "POST") {
     try {
@@ -2087,21 +2166,23 @@ async function openPdfModal(id) {
         const { exam } = await api(`/api/exams/${id}`);
         pdfState = {
             examId: id, exam,
-            opts: { title: exam.name, font: "round", font_size: 10, columns: 1,
-                    spacing: 8, answer_key: true, header_fields: true, show_school: true },
+            opts: { title: exam.name, font: "round", font_size: 10, columns: 1, layout: "list", numbers: true, fill: false, lang: "ko",
+                    spacing: 8, answer_key: true, show_title: true, show_meta: true, header_fields: true, show_school: true },
         };
         document.getElementById("pdf-title").value = exam.name;
-        // 세그먼트/체크박스 초기화
-        ["pdf-font", "pdf-size", "pdf-cols"].forEach(gid => {
+        // 세그먼트/슬라이더/체크박스 초기화
+        ["pdf-font", "pdf-cols", "pdf-layout", "pdf-lang"].forEach(gid => {
             document.querySelectorAll(`#${gid} button`).forEach(b => b.classList.remove("on"));
         });
         document.querySelector('#pdf-font button[data-v="round"]').classList.add("on");
-        document.querySelector('#pdf-size button[data-v="10"]').classList.add("on");
         document.querySelector('#pdf-cols button[data-v="1"]').classList.add("on");
+        document.querySelector('#pdf-layout button[data-v="list"]').classList.add("on");
+        document.querySelector('#pdf-lang button[data-v="ko"]').classList.add("on");
+        document.getElementById("pdf-layout-wrap").classList.toggle("hidden", !pdfTableOk(exam.questions || []));
+        document.getElementById("pdf-size").value = 10;
         document.getElementById("pdf-spacing").value = 8;
-        document.getElementById("pdf-answerkey").checked = true;
-        document.getElementById("pdf-header").checked = true;
-        document.getElementById("pdf-school").checked = true;
+        ["pdf-answerkey", "pdf-titleline", "pdf-meta", "pdf-header", "pdf-school", "pdf-numbers"].forEach(cid => document.getElementById(cid).checked = true);
+        document.getElementById("pdf-fill").checked = false;
         document.getElementById("pdf-modal").classList.remove("hidden");
         renderPdfPreview();
     } catch (e) { toastErr(e.message); }
@@ -2115,31 +2196,126 @@ function pdfSet(key, val, btn) {
     if (btn) { btn.parentElement.querySelectorAll("button").forEach(b => b.classList.remove("on")); btn.classList.add("on"); }
     renderPdfPreview();
 }
+// 표일 때만 보이는 것들 (3 · 4단 · 번호 칸 · 꽉 채우기). 문항형으로 돌아가면 3 · 4단은 2단으로
+function pdfSyncControls(table) {
+    const o = pdfState.opts;
+    document.querySelectorAll("#pdf-cols .pdf-table-only").forEach(b => b.classList.toggle("hidden", !table));
+    document.getElementById("pdf-table-opts").classList.toggle("hidden", !table);
+    if (!table && o.columns > 2) {
+        o.columns = 2;
+        document.querySelectorAll("#pdf-cols button").forEach(b => b.classList.toggle("on", b.dataset.v === "2"));
+    }
+    document.getElementById("pdf-size-val").textContent = `${o.font_size}pt`;
+    document.getElementById("pdf-spacing-label").textContent = table ? "행 높이" : "문항 간격";
+}
 
+// PDF 에 찍히는 안내 문구 (pdf_export.py QUIZ_TEXT 와 같은 내용 — 미리보기용)
+const PDF_TEXT = {
+    ko: { doc: "단어 시험지", count: "{n}문항", fields: ["이름", "날짜", "점수"], range: "{a}–{b}번", one: "{a}번",
+          fill: "빈칸에 알맞은 글자를 채워 단어를 완성하세요.", heads: ["번호", "단어", "뜻"],
+          fmt: { word_to_meaning: "단어 보고 뜻 선택", meaning_to_word: "뜻 보고 단어 선택", fill_meaning: "단어 보고 뜻 쓰기" } },
+    en: { doc: "Vocabulary Test", count: "{n} questions", fields: ["Name", "Date", "Score"], range: "Q{a}–{b}", one: "Q{a}",
+          fill: "Fill in the missing letters to complete each word.", heads: ["No.", "Word", "Meaning"],
+          fmt: { word_to_meaning: "Word → Meaning", meaning_to_word: "Meaning → Word", fill_meaning: "Write the Meaning" } },
+    zh: { doc: "单词测验", count: "共{n}题", fields: ["姓名", "日期", "分数"], range: "第{a}–{b}题", one: "第{a}题",
+          fill: "请补全空格中的字母，完成单词。", heads: ["序号", "单词", "词义"],
+          fmt: { word_to_meaning: "看单词选词义", meaning_to_word: "看词义选单词", fill_meaning: "看单词写词义" } },
+    ja: { doc: "単語テスト", count: "全{n}問", fields: ["名前", "日付", "点数"], range: "問{a}–{b}", one: "問{a}",
+          fill: "空欄に文字を補って単語を完成させましょう。", heads: ["番号", "単語", "意味"],
+          fmt: { word_to_meaning: "単語から意味を選ぶ", meaning_to_word: "意味から単語を選ぶ", fill_meaning: "単語の意味を書く" } },
+};
+function pdfFill(str, vars) { return str.replace(/\{(\w)\}/g, (_, k) => vars[k]); }
+
+// 표(촘촘한 칸) 레이아웃이 되는 시험지: 문단 없는 주관식(뜻 쓰기)만 — pdf_export.table_ok 와 같은 규칙
+function pdfTableOk(qs) { return qs.length > 0 && qs.every(q => q.type === "written" && !q.passage); }
+
+// 미리보기는 pdf_export.py 가 그리는 모양을 HTML 로 흉내 낸다 (색 · 번호 알약 · 보기 칸 · 문단 카드 · 표)
 function renderPdfPreview() {
     const o = pdfState.opts;
     o.title = document.getElementById("pdf-title").value || pdfState.exam.name;
     const qs = pdfState.exam.questions || [];
+    const table = o.layout === "table" && pdfTableOk(qs);
+    pdfSyncControls(table);
     const fontFam = { round: "'Gowun Dodum', sans-serif", gothic: "'Nanum Gothic', sans-serif", myeongjo: "'Nanum Myeongjo', serif" }[o.font] || "sans-serif";
     const labels = ["A", "B", "C", "D", "E"];
+    const T = PDF_TEXT[o.lang] || PDF_TEXT.ko;
+    const fmt = T.fmt[pdfState.exam.format] || pdfState.exam.format_label || "";
+    const [fName, fDate, fScore] = T.fields;
     const header = `
-        <div class="pv-title">${esc(o.title)}</div>
-        ${o.show_school ? `<div class="pv-brand">AI Generated by VoQuiz</div>` : ""}
-        ${o.header_fields ? `<div class="pv-fields">이름: __________  날짜: __________  점수: ______</div>` : ""}`;
-    const qHtml = qs.map((q, i) => {
-        const opts = (q.type !== "written" && q.options) ? q.options.map((op, idx) =>
-            `<div class="pv-opt">${labels[idx]}. ${esc(op)}</div>`).join("") : "";
-        const blank = q.type === "written" ? `<div class="pv-blank"></div>` : "";
-        return `<div class="pv-q" style="margin-bottom:${o.spacing}px">
-            <div class="pv-qtext">${i + 1}. ${esc(q.question)}</div>${opts}${blank}</div>`;
-    }).join("");
+        ${o.show_school ? `<div class="pv-chrome"><img src="VoQuiz_Logo_Light.png?v=4" alt="VoQuiz" class="pv-logo"><span>${T.doc}</span></div>` : ""}
+        ${o.show_title ? `<div class="pv-title">${esc(o.title)}</div>` : ""}
+        ${o.show_meta ? `<div class="pv-meta">${fmt ? `<span class="pv-pill">${esc(fmt)}</span>` : ""}${pdfFill(T.count, { n: qs.length })}</div>` : ""}
+        ${o.header_fields ? `<div class="pv-fields"><span>${fName}</span><span>${fDate}</span><span>${fScore}<em>/ ${qs.length}</em></span></div>` : ""}`;
+
+    let body;
+    if (table) {
+        // 단마다 고르게 나눈 표 (PDF 와 같은 행 높이 공식). 꽉 채우기는 그린 뒤 pdfFillPreview 가 행을 늘린다
+        const rh = o.font_size + 2 + o.spacing * 0.6;
+        const per = Math.ceil(qs.length / o.columns);
+        const chunks = Array.from({ length: o.columns }, (_, k) => qs.slice(k * per, (k + 1) * per)).filter(ch => ch.length);
+        body = `<div class="pv-tables${o.numbers ? "" : " no-num"}" style="grid-template-columns:repeat(${o.columns}, minmax(0, 1fr)); gap:${o.columns > 2 ? 8 : 14}px">${chunks.map((ch, k) => `
+            <table class="pv-table"><thead><tr>${o.numbers ? `<th>${T.heads[0]}</th>` : ""}<th>${T.heads[1]}</th><th>${T.heads[2]}</th></tr></thead><tbody>${ch.map((q, i) =>
+                `<tr style="height:${rh}px">${o.numbers ? `<td>${k * per + i + 1}</td>` : ""}<td>${esc(q.question)}</td><td></td></tr>`).join("")}</tbody></table>`).join("")}</div>`;
+    } else {
+        const parts = [];
+        for (let i = 0; i < qs.length; i++) {
+            const q = qs[i];
+            if (q.passage) {   // TOEFL: 같은 문단의 빈칸들을 문단 하나로, 빈칸 앞에 번호
+                let j = i;
+                while (j < qs.length && qs[j].passage?.id === q.passage.id) j++;
+                let k = 0;
+                const text = (q.passage.text || "").split(/\s+/).map(wd =>
+                    wd.includes("_") && i + k < j ? `<span class="pv-bn">${i + 1 + k++}</span>${esc(wd)}` : esc(wd)).join(" ");
+                parts.push(`<div class="pv-card" style="margin-bottom:${o.spacing + 4}px">
+                    <div class="pv-card-head"><b>${pdfFill(j - i > 1 ? T.range : T.one, { a: i + 1, b: j })}</b>${T.fill}</div>${text}</div>`);
+                i = j - 1;
+                continue;
+            }
+            const num = `<div class="pv-num">${i + 1}</div>`;
+            if (q.type === "written") {
+                const short = !q.question.includes("\n") && q.question.length <= 30;
+                parts.push(short
+                    ? `<div class="pv-q" style="margin-bottom:${o.spacing}px">${num}<div class="pv-inline"><div class="pv-qtext">${esc(q.question)}</div><div class="pv-line"></div></div></div>`
+                    : `<div class="pv-q" style="margin-bottom:${o.spacing}px">${num}<div class="pv-qtext">${esc(q.question)}</div><div class="pv-line"></div></div>`);
+                continue;
+            }
+            // SAT: 문단 + 질문 → 문단은 카드로
+            const cut = q.question.lastIndexOf("\n\n");
+            const passage = cut > 0 ? q.question.slice(0, cut) : "";
+            const prompt = cut > 0 ? q.question.slice(cut + 2) : q.question;
+            const opts = q.options || [];
+            const longest = Math.max(0, ...opts.map(op => String(op).length));
+            const perRow = longest <= (o.columns === 2 ? 6 : 14) ? 4 : longest <= (o.columns === 2 ? 14 : 30) ? 2 : 1;
+            parts.push(`<div class="pv-q" style="margin-bottom:${o.spacing}px">${num}<div>
+                ${passage ? `<div class="pv-card">${esc(passage)}</div>` : ""}
+                <div class="pv-qtext${passage ? " strong" : ""}">${esc(prompt)}</div>
+                <div class="pv-opts" style="grid-template-columns:repeat(${perRow}, 1fr)">${opts.map((op, idx) =>
+                    `<div class="pv-opt"><i>${labels[idx]}</i>${esc(op)}</div>`).join("")}</div></div></div>`);
+        }
+        body = parts.join("");
+    }
     const note = o.answer_key ? `<div class="pv-note">＊ 정답·해설은 별도 PDF 파일로 함께 저장됩니다.</div>` : "";
     document.getElementById("pdf-preview").innerHTML = `
         <div class="pv-page ${o.columns === 2 ? "pv-2col" : ""}" style="font-family:${fontFam}; font-size:${o.font_size}px">
             <div class="pv-head">${header}</div>
-            <div class="pv-body">${qHtml}</div>
+            <div class="pv-body${table ? " pv-nocols" : ""}">${body}</div>
             ${note}
         </div>`;
+    if (table && o.fill) pdfFillPreview();
+}
+// 꽉 채우기 미리보기: 종이를 A4 비율로 세우고, 표 행을 늘려 종이 아래 끝까지 닿게 한다 (한 쪽에 다 들어갈 때만)
+function pdfFillPreview() {
+    const page = document.querySelector("#pdf-preview .pv-page");
+    const tbodies = [...page.querySelectorAll(".pv-table tbody")];
+    if (!tbodies.length) return;
+    const pageH = page.offsetWidth * 297 / 210;
+    page.style.minHeight = pageH + "px";
+    const note = page.querySelector(".pv-note");
+    const bottom = page.getBoundingClientRect().top + pageH - 26 - (note ? note.offsetHeight + 16 : 0);
+    const rows = Math.max(...tbodies.map(tb => tb.rows.length));
+    const rowH = (bottom - tbodies[0].getBoundingClientRect().top) / rows;
+    if (rowH <= tbodies[0].rows[0].offsetHeight) return;   // 한 쪽에 안 들어가면 그대로
+    tbodies.forEach(tb => [...tb.rows].forEach(tr => tr.style.height = rowH + "px"));
 }
 
 async function downloadCustomPdf() {
@@ -2184,6 +2360,113 @@ function showProgress(prefix) {
         },
     };
 }
+
+// ============================================================
+// 백그라운드 작업 (단어장 만들기 · 시험지 생성)
+// ============================================================
+// 기기 안 AI 는 느려서(쪽 · 묶음마다 수십 초) 기다리는 동안 다른 학습을 할 수 있게 한다.
+// 이 앱은 화면만 바꾸는 한 페이지라 다른 화면으로 가도 작업은 계속 돈다. 여기서는 그 상태를 아래 막대(#bg-tray)로 보여 준다.
+// 종류마다 하나씩. 둘이 함께 돌면 AI 질문은 engine.js 가 차례로 처리한다 (그만큼 각각 느려짐).
+const BG_KINDS = {
+    extract: { title: "단어장 만들기", view: "view-upload", doneBtn: "저장하러 가기" },
+    gen: { title: "시험지 생성", view: "view-exam-create", doneBtn: "저장하러 가기" },
+};
+let _bgTick = null;
+
+function bgStart(kind, label) {
+    bgJobs[kind] = { kind, label: label || "", status: "running", pct: 0, msg: "준비 중…", startedAt: Date.now(), endedAt: 0 };
+    if (!_bgTick) _bgTick = setInterval(bgRender, 1000); // 경과 시간을 1초마다 갱신
+    bgRender();
+}
+
+function bgUpdate(kind, pct, msg) {
+    const job = bgJobs[kind];
+    if (!job || job.status !== "running") return;
+    if (pct != null) job.pct = pct;
+    if (msg) job.msg = msg;
+    bgRender();
+}
+
+function bgFinish(kind, status, msg) {
+    const job = bgJobs[kind];
+    if (!job) return;
+    Object.assign(job, { status, msg, endedAt: Date.now(), pct: status === "done" ? 100 : job.pct });
+    if (!bgOnView(kind)) {   // 다른 화면에서 학습 중이면 끝났다고 알려 준다
+        const t = BG_KINDS[kind].title;
+        status === "done" ? toast(`${t} 끝 (${msg}). 아래 막대에서 저장하러 갈 수 있어요.`, "success") : toastErr(`${t} 실패: ${msg}`);
+    }
+    bgRender();
+}
+
+// 끝난 작업을 막대에서 지운다 (저장했거나 버렸을 때). 도는 중인 작업은 지우지 않는다
+function bgClear(kind) {
+    if (bgJobs[kind] && bgJobs[kind].status !== "running") { delete bgJobs[kind]; bgRender(); }
+}
+
+function bgOnView(kind) {
+    return !document.getElementById(BG_KINDS[kind].view)?.classList.contains("hidden");
+}
+
+// 진행 화면의 '백그라운드로' 버튼: 개요로 나가서 다른 학습을 하게 한다
+function bgSendToBackground() {
+    navTo("dashboard");
+    toast("백그라운드에서 계속 만들어요. 아래 막대에서 진행 상황을 볼 수 있어요.", "info");
+}
+
+// 막대의 '보기' · '저장하러 가기': 그 작업 화면으로 돌아간다 (진행바 · 로그 · 결과가 그대로 있음)
+async function bgOpen(kind) {
+    if (!bgJobs[kind]) return;
+    if (!(await _confirmLeaveExam())) return;   // 시험 중 이탈 확인
+    stopTimer();
+    document.querySelectorAll(".side-link").forEach(l => l.classList.remove("active"));
+    showView(BG_KINDS[kind].view);
+}
+
+async function bgDismiss(kind) {
+    const job = bgJobs[kind];
+    if (!job || job.status === "running") return;
+    if (job.status === "done" && !(await appConfirm("저장하지 않은 결과는 사라져요.", { title: "결과를 버릴까요?", okText: "버리기" }))) return;
+    if (kind === "extract") { uploadState = { filename: "", file: null, pages: 0, words: [], language: "en" }; }
+    if (kind === "gen") { genState.questions = []; }
+    bgClear(kind);
+}
+
+const _bgClock = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+
+function bgRender() {
+    const tray = document.getElementById("bg-tray");
+    if (!tray) return;
+    const running = Object.values(bgJobs).some(j => j.status === "running");
+    if (!running && _bgTick) { clearInterval(_bgTick); _bgTick = null; }
+    // 지금 보고 있는 화면의 작업은 그 화면에 진행바가 있으니 막대에서 뺀다
+    const jobs = Object.values(bgJobs).filter(j => !bgOnView(j.kind));
+    tray.classList.toggle("hidden", !jobs.length);
+    document.body.classList.toggle("has-bg-tray", jobs.length > 0);
+    tray.innerHTML = jobs.map(j => {
+        const info = BG_KINDS[j.kind];
+        const time = _bgClock((j.endedAt || Date.now()) - j.startedAt);
+        const state = j.status === "running" ? `<span class="bg-spin"></span>`
+            : j.status === "done" ? `<span class="bg-state ok">✓</span>` : `<span class="bg-state err">!</span>`;
+        const btns = j.status === "running"
+            ? `<button class="btn-mini" onclick="bgOpen('${j.kind}')">보기</button>${j.kind === "extract" ? `<button class="btn-mini" onclick="cancelExtract()">취소</button>` : ""}`
+            : `<button class="btn-mini ${j.status === "done" ? "primary" : ""}" onclick="bgOpen('${j.kind}')">${j.status === "done" ? info.doneBtn : "다시 하기"}</button>
+               <button class="btn-close" onclick="bgDismiss('${j.kind}')" title="${j.status === "done" ? "결과 버리기" : "닫기"}">×</button>`;
+        return `<div class="bg-job ${j.status}">
+            <div class="bg-row">${state}
+                <span class="bg-title"><b>${info.title}</b>${j.label ? ` · ${esc(j.label)}` : ""}</span>
+                <span class="bg-time">${time}</span>
+            </div>
+            <div class="bg-msg">${esc(j.status === "done" ? `끝 · ${j.msg}` : j.status === "error" ? `실패 · ${j.msg}` : j.msg)}</div>
+            ${j.status === "running" ? `<div class="bg-track"><div class="bg-bar" style="width:${j.pct}%"></div></div>` : ""}
+            <div class="bg-btns">${btns}</div>
+        </div>`;
+    }).join("");
+}
+
+// 작업이 도는 중에 탭을 닫거나 새로고침하면 작업이 사라지므로 한 번 묻는다
+window.addEventListener("beforeunload", e => {
+    if (Object.values(bgJobs).some(j => j.status === "running")) { e.preventDefault(); e.returnValue = ""; }
+});
 
 // ============================================================
 // 다크 모드

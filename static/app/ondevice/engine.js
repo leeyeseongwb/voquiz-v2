@@ -33,6 +33,7 @@ export async function checkGPUSupport() { // async는 코드 안에 await를 해
 // 싱글톤 상태는 함수 밖(모듈)에 둬야 호출이 끝나도 사라지지 않는다.
 // 엔진 자체가 아니라 "만드는 중인 Promise"를 저장해야 동시에 두 번 불러도 하나만 만들어진다.
 let enginePromise = null;
+let engineLoaded = false; // 엔진이 그래픽 메모리에 다 올라왔는지 (화면이 "모델 올리는 중" 안내를 고를 때 씀)
 
 export function getEngine(onProgress, signal) {
   if (!enginePromise) {
@@ -43,13 +44,30 @@ export function getEngine(onProgress, signal) {
       }
       const modelBlob = await downloadModel(onProgress, signal); // 모델을 다운로드하고 Blob으로 받는다. (Blob: 대용량 파일을 다루기 위한 객체)
       const { Engine } = await loadLiteRt(); // LiteRT-LM 라이브러리를 불러온다
-      return Engine.create({ model: modelBlob }); // 엔진을 생성한다
+      const engine = await Engine.create({ model: modelBlob }); // 엔진을 생성한다
+      engineLoaded = true;
+      return engine;
     })().catch((error) => { // 실패하면 싱글톤 상태를 초기화해서 다음 호출 때 다시 시도할 수 있게 한다
       enginePromise = null;
+      engineLoaded = false;
       throw error;
     });
   }
   return enginePromise;
+}
+
+/** 이번 접속에서 엔진이 이미 올라와 있는지. false 면 다음 질문 때 모델(약 3GB)을 올리느라 수십 초 걸린다. */
+export function isEngineLoaded() {
+  return engineLoaded;
+}
+
+// AI 는 한 번에 한 질문만 받는다. 백그라운드 작업(단어 추출 · 문제 생성)이 도는 중에 채점 · 첨삭 · 튜터가 끼어들면
+// 같은 엔진에 대화가 겹치므로, 질문을 줄 세워 앞의 것이 끝난 뒤에 보낸다.
+let aiQueue = Promise.resolve();
+function withAiTurn(fn) {
+  const turn = aiQueue.then(fn, fn);
+  aiQueue = turn.catch(() => {}); // 앞 질문이 실패해도 줄은 계속 간다
+  return turn;
 }
 
 /**
@@ -68,14 +86,44 @@ function toAlternatingTurns(messages) {
   return turns;
 }
 
+/** 사용자가 취소했을 때 던지는 에러. 부르는 쪽은 e.name === 'AbortError' 로 실패와 구분한다 */
+export function abortError() {
+  return new DOMException('취소했어요', 'AbortError');
+}
+
+/**
+ * promise 를 기다리되, signal 이 abort 되면 그 자리에서 AbortError 로 끝낸다.
+ * promise 자체(엔진 올리기 · AI 질문)는 멈추지 않고 뒤에서 마저 끝난다. 화면만 바로 돌려받는 용도.
+ * @template T
+ * @param {Promise<T>} promise
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<T>}
+ */
+export function untilAborted(promise, signal) {
+  if (!signal) return promise;
+  if (signal.aborted) { promise.catch(() => {}); return Promise.reject(abortError()); }
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(abortError());
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+  });
+}
+
 /**
  * ★ 규칙글 + 질문 → AI 의 답 글 전체.
  * @param {string} systemPrompt
  * @param {string|{role:string,content:string}[]} userMessage  글 하나, 또는 대화 기록 배열(튜터)
- * @param {{temperature?:number, maxTokens?:number}} [options]
+ * @param {{temperature?:number, maxTokens?:number, signal?:AbortSignal}} [options]
+ *   signal: abort 되면 줄 서서 기다리던 질문은 보내지 않고, 답을 쓰는 중이면 멈추고, AbortError 로 끝난다
  * @returns {Promise<string>}
  */
-export async function runPrompt(systemPrompt, userMessage, options = {}) {
+export function runPrompt(systemPrompt, userMessage, options = {}) {
+  const { signal, ...samplerParams } = options; // signal 은 샘플링 옵션이 아니라서 따로 뺀다
+  return untilAborted(withAiTurn(() => runPromptNow(systemPrompt, userMessage, samplerParams, signal)), signal);
+}
+
+async function runPromptNow(systemPrompt, userMessage, options, signal) {
+  if (signal?.aborted) throw abortError(); // 차례를 기다리는 동안 사용자가 취소했으면 보내지 않는다
   const engine = await getEngine(); // 싱글톤 엔진을 가져온다
   // 글 하나면 그게 질문. 대화 기록 배열(튜터)이면 마지막이 이번 질문이고, 그 앞은 이미 오간 대화다.
   const messages = Array.isArray(userMessage) ? toAlternatingTurns(userMessage) : [{ role: 'user', content: userMessage }];
@@ -86,10 +134,19 @@ export async function runPrompt(systemPrompt, userMessage, options = {}) {
     preface: { messages: [{ role: 'system', content: systemPrompt }, ...history] },
     sessionConfig: { samplerParams: options },
   }); // 대화 생성
+  const stop = () => conversation.cancel(); // 답을 쓰는 중에 취소하면 생성을 멈춘다 (다음 질문이 빨리 차례를 받게)
+  signal?.addEventListener('abort', stop, { once: true });
   try {
+    const t0 = performance.now(); // 측정: 질문 하나에 걸린 시간 · 토큰 수 (느린 원인 찾기용)
     const response = await conversation.sendMessage(question.content); // 이번 질문만 보내고 답을 받는다
-    return (response?.content ?? []).map(c => c.text ?? '').join(''); // 답 글을 반환한다
+    if (signal?.aborted) throw abortError(); // 멈춘 답은 중간에 잘린 글이라 쓰지 않는다
+    const text = (response?.content ?? []).map(c => c.text ?? '').join(''); // 답 글
+    const sec = (performance.now() - t0) / 1000;
+    const tokens = await conversation.getTokenCount().catch(() => '?'); // 규칙글 + 질문 + 답을 합친 토큰 수
+    console.info(`[AI] ${sec.toFixed(1)}초 · 전체 ${tokens}토큰 · 답 ${text.length}글자 · 끝: ${JSON.stringify(text.slice(-30))}`);
+    return text;
   } finally {
+    signal?.removeEventListener('abort', stop);
     await conversation.delete(); // 성공 여부와 관계없이 대화 정리 (delete 도 async)
   }
 }
@@ -120,7 +177,12 @@ function splitThought(raw, channelThought) {
  *          onUpdate?:(p:{thought:string, text:string}) => void}} [options]
  * @returns {Promise<{thought:string, text:string}>}
  */
-export async function streamPrompt(systemPrompt, userMessage, { temperature, thinking = false, signal, onUpdate } = {}) {
+export function streamPrompt(systemPrompt, userMessage, options = {}) {
+  return withAiTurn(() => streamPromptNow(systemPrompt, userMessage, options));
+}
+
+async function streamPromptNow(systemPrompt, userMessage, { temperature, thinking = false, signal, onUpdate }) {
+  if (signal?.aborted) return { thought: '', text: '' }; // 차례를 기다리는 동안 사용자가 멈췄으면 보내지 않는다
   const engine = await getEngine();
   const messages = Array.isArray(userMessage) ? toAlternatingTurns(userMessage) : [{ role: 'user', content: userMessage }];
   const history = messages.slice(0, -1);
@@ -158,6 +220,7 @@ export async function unloadEngine() {
   if (!enginePromise) return;
   const pending = enginePromise;
   enginePromise = null; // 싱글톤 상태 초기화
+  engineLoaded = false;
   try {
     const engine = await pending;
     await engine.delete(); // 엔진 삭제

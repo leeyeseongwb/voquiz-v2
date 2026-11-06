@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoQuiz v2 Figures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a single reading column of numbered engineering figures; blue = runs in the browser, rust = data leaving to a third party, violet = Claude's part of the workflow. */
+:root {
+  --bg: #f4f6f9;
+  --panel: #ffffff;
+  --ink: #131820;
+  --muted: #586273;
+  --line: #cfd6e0;
+  --accent: #2456c9;
+  --accent-soft: #e6eefc;
+  --warn: #b0432a;
+  --warn-soft: #fbeae5;
+  --claude: #6250d6;
+  --claude-soft: #eeebfb;
+  --ok: #1d7a4c;
+  --s-gemma: #2a78d6;
+  --s-gemini: #eb6834;
+  --s-g4a: #1baf7a;
+  --s-g4b: #eda100;
+  --font-body: "IBM Plex Sans", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12151b; --panel: #1a1f27; --ink: #e9edf3; --muted: #9aa5b5; --line: #343c49;
+    --accent: #7ea4f2; --accent-soft: #1f2b44; --warn: #e58a72; --warn-soft: #3a2420;
+    --claude: #9085e9; --claude-soft: #27233f; --ok: #5cc292;
+    --s-gemma: #3987e5; --s-gemini: #d95926; --s-g4a: #199e70; --s-g4b: #c98500;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12151b; --panel: #1a1f27; --ink: #e9edf3; --muted: #9aa5b5; --line: #343c49;
+  --accent: #7ea4f2; --accent-soft: #1f2b44; --warn: #e58a72; --warn-soft: #3a2420;
+  --claude: #9085e9; --claude-soft: #27233f; --ok: #5cc292;
+  --s-gemma: #3987e5; --s-gemini: #d95926; --s-g4a: #199e70; --s-g4b: #c98500;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.6; }
+main { max-width: 1000px; margin: 0 auto; padding: 40px 20px 80px; display: grid; gap: 40px; }
+header { display: grid; gap: 8px; }
+h1 { font-size: 28px; line-height: 1.3; margin: 0; text-wrap: balance; }
+h2 { font-size: 19px; margin: 0; text-wrap: balance; }
+.lede { color: var(--muted); max-width: 68ch; margin: 0; }
+.legend-row { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted); }
+.legend-row span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 14px; border-radius: 3px; border: 2px solid; display: inline-block; }
+.sw.acc { border-color: var(--accent); background: var(--accent-soft); }
+.sw.wrn { border-color: var(--warn); background: var(--warn-soft); border-style: dashed; }
+.sw.plain { border-color: var(--line); background: var(--panel); }
+.sw.cl { border-color: var(--claude); background: var(--claude-soft); }
+section { display: grid; gap: 12px; }
+.num { font-family: var(--font-mono); font-size: 13px; color: var(--accent); font-weight: 500; }
+figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 14px; position: relative; }
+.scroll { overflow-x: auto; }
+figure svg { width: 100%; height: auto; display: block; min-width: 640px; }
+figcaption { font-size: 14px; color: var(--muted); max-width: 78ch; }
+figcaption strong { color: var(--ink); }
+svg text { font-family: var(--font-body); fill: var(--ink); }
+svg .t-title { font-size: 14px; font-weight: 600; }
+svg .t-sub { font-size: 12px; fill: var(--muted); }
+svg .t-small { font-size: 11px; fill: var(--muted); }
+svg .t-mono { font-family: var(--font-mono); font-size: 11px; fill: var(--muted); }
+svg .t-acc { fill: var(--accent); font-weight: 600; }
+svg .t-warn { fill: var(--warn); font-weight: 600; }
+svg .t-cl { fill: var(--claude); font-weight: 600; }
+svg .box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+svg .zone { fill: none; stroke: var(--line); stroke-width: 1.5; }
+svg .zone-acc { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; fill-opacity: 0.45; }
+svg .box-acc { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-cl { fill: var(--claude-soft); stroke: var(--claude); stroke-width: 2; }
+svg .box-warn { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .box-fail { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 1.5; }
+svg .ln { stroke: var(--muted); stroke-width: 1.6; fill: none; }
+svg .ln-acc { stroke: var(--accent); stroke-width: 2; fill: none; }
+svg .ln-warn { stroke: var(--warn); stroke-width: 2; fill: none; }
+svg .ln-cl { stroke: var(--claude); stroke-width: 1.6; fill: none; stroke-dasharray: 5 4; }
+svg .divider { stroke: var(--line); stroke-width: 1; stroke-dasharray: 4 4; }
+svg .arrowhead { fill: var(--muted); }
+svg .arrowhead-acc { fill: var(--accent); }
+svg .arrowhead-warn { fill: var(--warn); }
+svg .arrowhead-cl { fill: var(--claude); }
+.chart-legend { display: flex; gap: 18px; font-size: 13px; color: var(--muted); }
+.chart-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; margin-right: 6px; vertical-align: -1px; }
+#chart .grid { stroke: var(--line); stroke-width: 1; }
+#chart .axis { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+#chart .lab { font-size: 13px; fill: var(--ink); }
+#chart .val { font-size: 12px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+#chart .bar { stroke: var(--panel); stroke-width: 2; }
+#chart .hit { fill: transparent; }
+#tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 12px; padding: 6px 9px; border-radius: 6px; opacity: 0; transition: opacity .12s; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { #tip { transition: none; } }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 12.5px; }
+td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.pending { color: var(--muted); font-style: italic; }
+.tag { display: inline-block; font-size: 11.5px; padding: 1px 8px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+.tag.me { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.tag.mix { color: var(--claude); border-color: var(--claude); background: var(--claude-soft); }
+.tag.todo { color: var(--muted); border-color: var(--line); border-style: dashed; }
+.mods { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.mod { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 4px; font-size: 13.5px; align-content: start; }
+.mod.done { border-left-color: var(--ok); }
+.mod.wip { border-left-color: #c98500; }
+.mod.none { border-left-color: var(--line); border-left-style: dashed; }
+.mod .h { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+.mod .st { font-size: 12px; font-weight: 500; white-space: nowrap; }
+.mod.done .st { color: var(--ok); }
+.mod.wip .st { color: #a86f00; }
+.mod.none .st { color: var(--muted); }
+.mod p { margin: 0; color: var(--muted); font-size: 12.5px; }
+.cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.case { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 12.5px; display: grid; gap: 2px; background: var(--panel); }
+.case b { font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; }
+.case.o { border-top: 3px solid var(--ok); }
+.case.t { border-top: 3px solid #c98500; }
+.case.x { border-top: 3px solid var(--warn); }
+.note { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; font-size: 14px; display: grid; gap: 6px; }
+.note ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.ex { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: block; font-size: 13px; color: var(--muted); align-content: start; }
+.ex b { color: var(--ink); font-size: 13.5px; display: block; margin-bottom: 4px; }
+.ex.cl { border-top: 3px solid var(--claude); }
+.ex.me { border-top: 3px solid var(--accent); }
+code { font-family: var(--font-mono); font-size: 0.9em; }
+@media (max-width: 420px) { main { padding: 24px 16px 60px; } h1 { font-size: 23px; } }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>VoQuiz v2 Figures</h1>
+  <p class="lede">An on-device AI vocabulary app: Gemma 4 E4B runs inside the student's browser, so answers are never sent to a third-party AI service. Figures reflect the project as of November 2026.</p>
+  <div class="legend-row">
+    <span><i class="sw acc"></i>Runs in the browser (Gemma 4)</span>
+    <span><i class="sw plain"></i>Our server · rule-based code</span>
+    <span><i class="sw wrn"></i>Data leaving to a third-party AI</span>
+  </div>
+</header>
+
+<!-- 1. Data flow -->
+<section id="data-flow">
+  <span class="num">Figure 1</span>
+  <h2>Data flow: AI runs in the browser; the server only stores and delivers</h2>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 510" role="img" aria-label="Inside the browser, PDF reading, quiz building, grading and the tutor all use one Gemma 4 engine. The server only stores results and delivers the model file. There is no connection to third-party AI APIs.">
+      <defs>
+        <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>
+        <marker id="a1b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead-acc"/></marker>
+      </defs>
+      <rect x="20" y="40" width="620" height="455" rx="12" class="zone-acc"/>
+      <text x="40" y="68" class="t-title t-acc">User's browser · WebGPU</text>
+      <text x="252" y="68" class="t-sub">all AI computation happens here</text>
+
+      <rect x="40" y="90" width="250" height="58" rx="8" class="box"/>
+      <text x="54" y="114" class="t-title">Vocab PDF → word list</text>
+      <text x="54" y="134" class="t-sub">PDF.js text layer · OCR for scans</text>
+
+      <rect x="40" y="170" width="250" height="58" rx="8" class="box"/>
+      <text x="54" y="194" class="t-title">Quiz builder · 5 formats</text>
+      <text x="54" y="214" class="t-sub">3 by code · TOEFL/SAT by AI</text>
+
+      <rect x="40" y="250" width="250" height="58" rx="8" class="box"/>
+      <text x="54" y="274" class="t-title">Grading</text>
+      <text x="54" y="294" class="t-sub">Blank/MC by code · written by AI</text>
+
+      <rect x="40" y="330" width="250" height="58" rx="8" class="box"/>
+      <text x="54" y="354" class="t-title">AI tutor chat</text>
+      <text x="54" y="374" class="t-sub">Streaming · thinking mode</text>
+
+      <rect x="330" y="90" width="110" height="218" rx="8" class="box"/>
+      <text x="385" y="180" text-anchor="middle" class="t-title">JSON repair</text>
+      <text x="385" y="200" text-anchor="middle" class="t-title">+ retry</text>
+      <text x="385" y="224" text-anchor="middle" class="t-mono">parseModelJson</text>
+      <text x="385" y="242" text-anchor="middle" class="t-small">up to 3 tries</text>
+
+      <rect x="480" y="90" width="140" height="298" rx="10" class="box-acc"/>
+      <text x="550" y="210" text-anchor="middle" class="t-title t-acc">Gemma 4 E4B</text>
+      <text x="550" y="232" text-anchor="middle" class="t-sub">LiteRT-LM · WebGPU</text>
+      <text x="550" y="252" text-anchor="middle" class="t-sub">one shared engine</text>
+      <text x="550" y="270" text-anchor="middle" class="t-mono">getEngine</text>
+
+      <line x1="290" y1="119" x2="328" y2="119" class="ln" marker-end="url(#a1)"/>
+      <line x1="290" y1="199" x2="328" y2="199" class="ln" marker-end="url(#a1)"/>
+      <line x1="290" y1="279" x2="328" y2="279" class="ln" marker-end="url(#a1)"/>
+      <line x1="440" y1="170" x2="478" y2="170" class="ln-acc" marker-start="url(#a1b)" marker-end="url(#a1b)"/>
+      <text x="459" y="160" text-anchor="middle" class="t-small">prompt</text>
+      <line x1="290" y1="359" x2="478" y2="359" class="ln-acc" marker-start="url(#a1b)" marker-end="url(#a1b)"/>
+      <text x="385" y="350" text-anchor="middle" class="t-small">chat (streamed)</text>
+
+      <rect x="330" y="420" width="290" height="56" rx="8" class="box"/>
+      <text x="344" y="444" class="t-title">Cache Storage · model 2.8 GB</text>
+      <text x="344" y="464" class="t-sub">stores only files that pass SHA-256</text>
+      <line x1="550" y1="420" x2="550" y2="391" class="ln-acc" marker-end="url(#a1b)"/>
+      <text x="558" y="410" class="t-small">load engine</text>
+
+      <rect x="690" y="40" width="250" height="310" rx="12" class="zone"/>
+      <text x="706" y="68" class="t-title">Our server</text>
+      <text x="790" y="68" class="t-sub">FastAPI · SQLite</text>
+      <rect x="705" y="86" width="220" height="44" rx="6" class="box"/>
+      <text x="719" y="113" class="t-sub" style="fill:var(--ink)">Accounts · login</text>
+      <rect x="705" y="140" width="220" height="44" rx="6" class="box"/>
+      <text x="719" y="167" class="t-sub" style="fill:var(--ink)">Word lists · quizzes · results</text>
+      <rect x="705" y="194" width="220" height="44" rx="6" class="box"/>
+      <text x="719" y="221" class="t-sub" style="fill:var(--ink)">PDF quiz sheets · reports</text>
+      <rect x="705" y="248" width="220" height="44" rx="6" class="box"/>
+      <text x="719" y="275" class="t-sub" style="fill:var(--ink)">Model file delivery</text>
+      <text x="870" y="275" class="t-mono">/model</text>
+      <text x="706" y="330" class="t-small">No AI computation on the server</text>
+
+      <line x1="640" y1="162" x2="703" y2="162" class="ln" marker-end="url(#a1)"/>
+      <text x="671" y="152" text-anchor="middle" class="t-small">results</text>
+      <path d="M705,270 H665 V448 H622" class="ln" marker-end="url(#a1)"/>
+      <text x="673" y="372" class="t-small">model +</text>
+      <text x="673" y="387" class="t-small">manifest</text>
+
+      <rect x="700" y="405" width="240" height="90" rx="10" class="box-warn"/>
+      <text x="820" y="434" text-anchor="middle" class="t-title t-warn">Third-party AI API</text>
+      <text x="820" y="456" text-anchor="middle" class="t-sub">(Gemini etc.) never called in v2</text>
+      <line x1="805" y1="468" x2="835" y2="482" class="ln-warn"/>
+      <line x1="835" y1="468" x2="805" y2="482" class="ln-warn"/>
+    </svg>
+    </div>
+    <figcaption><strong>Exact scope:</strong> while the AI is working, student answers, example sentences and tutor chats are never sent to a third-party AI service. Word lists, quizzes and grading results are saved on our own server.</figcaption>
+  </figure>
+</section>
+
+<!-- 2. v1 vs v2 -->
+<section id="v1-v2">
+  <span class="num">Figure 2</span>
+  <h2>v1 vs. v2: one arrow disappears</h2>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 290" role="img" aria-label="In v1 the server sent student answers and sentences to the Gemini API. In v2 Gemma 4 does all AI work inside the browser, and the browser only exchanges results and the model file with the server.">
+      <defs>
+        <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>
+        <marker id="a2w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead-warn"/></marker>
+      </defs>
+      <text x="20" y="26" class="t-title">v1 · voquiz.com (live)</text>
+      <text x="500" y="26" class="t-title t-acc">v2 · this project</text>
+      <line x1="480" y1="10" x2="480" y2="280" class="divider"/>
+
+      <rect x="20" y="45" width="140" height="215" rx="10" class="zone"/>
+      <text x="34" y="70" class="t-title">Browser</text>
+      <rect x="32" y="150" width="116" height="96" rx="8" class="box"/>
+      <text x="90" y="176" text-anchor="middle" class="t-title">Gemma 2B</text>
+      <text x="90" y="196" text-anchor="middle" class="t-small">WebLLM · 1.4 GB</text>
+      <text x="90" y="214" text-anchor="middle" class="t-small">written grading</text>
+      <text x="90" y="230" text-anchor="middle" class="t-small">· tutor</text>
+
+      <rect x="215" y="45" width="100" height="215" rx="10" class="zone"/>
+      <text x="229" y="70" class="t-title">Server</text>
+      <text x="229" y="100" class="t-small">extract words</text>
+      <text x="229" y="120" class="t-small">make quizzes</text>
+      <text x="229" y="140" class="t-small">check sentences</text>
+      <text x="229" y="160" class="t-small">save results</text>
+
+      <rect x="365" y="95" width="100" height="100" rx="10" class="box-warn"/>
+      <text x="415" y="138" text-anchor="middle" class="t-title t-warn">Gemini</text>
+      <text x="415" y="158" text-anchor="middle" class="t-sub">Google API</text>
+
+      <line x1="160" y1="110" x2="213" y2="110" class="ln" marker-end="url(#a2)"/>
+      <text x="187" y="88" text-anchor="middle" class="t-small">PDFs,</text>
+      <text x="187" y="101" text-anchor="middle" class="t-small">answers</text>
+      <line x1="315" y1="135" x2="363" y2="135" class="ln-warn" marker-end="url(#a2w)"/>
+      <text x="340" y="113" text-anchor="middle" class="t-small" style="fill:var(--warn)">answers,</text>
+      <text x="340" y="126" text-anchor="middle" class="t-small" style="fill:var(--warn)">sentences</text>
+
+      <rect x="500" y="45" width="290" height="215" rx="10" class="zone-acc"/>
+      <text x="514" y="70" class="t-title t-acc">Browser</text>
+      <rect x="515" y="85" width="260" height="160" rx="8" class="box-acc"/>
+      <text x="645" y="118" text-anchor="middle" class="t-title t-acc">Gemma 4 E4B</text>
+      <text x="645" y="138" text-anchor="middle" class="t-small">LiteRT-LM · 2.8 GB</text>
+      <text x="645" y="166" text-anchor="middle" class="t-sub">word extraction · quizzes · grading</text>
+      <text x="645" y="186" text-anchor="middle" class="t-sub">tutor · sentence feedback</text>
+      <text x="645" y="216" text-anchor="middle" class="t-small">PDFs are read in the browser too</text>
+
+      <rect x="845" y="45" width="100" height="215" rx="10" class="zone"/>
+      <text x="859" y="70" class="t-title">Server</text>
+      <text x="859" y="100" class="t-small">save results</text>
+      <text x="859" y="120" class="t-small">make PDFs</text>
+      <text x="859" y="140" class="t-small">serve the model</text>
+
+      <line x1="790" y1="110" x2="843" y2="110" class="ln" marker-end="url(#a2)"/>
+      <text x="817" y="100" text-anchor="middle" class="t-small">results</text>
+      <line x1="845" y1="200" x2="792" y2="200" class="ln" marker-end="url(#a2)"/>
+      <text x="817" y="190" text-anchor="middle" class="t-small">model</text>
+    </svg>
+    </div>
+    <figcaption><strong>Gained:</strong> no student data sent to a third-party AI, no API cost or daily limit, and it works where foreign AI services are blocked. <strong>Traded away:</strong> devices without WebGPU lose AI features (v1 fell back to Gemini), a one-time 2.8 GB download, and a smaller model's accuracy.</figcaption>
+  </figure>
+</section>
+
+<!-- 3. Six layers -->
+<section id="layers">
+  <span class="num">Figure 3</span>
+  <h2>Six layers: a request goes down only as far as it needs to</h2>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 340" role="img" aria-label="Six layers: UI, bridge, features, shared tools, engine, model loader. When grading, multiple-choice and blank answers stop at the features layer; only written answers go down to the engine.">
+      <defs>
+        <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>
+        <marker id="a3b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead-acc"/></marker>
+      </defs>
+      <text x="720" y="24" class="t-title">e.g. "Submit and grade"</text>
+      <rect x="20" y="40" width="660" height="40" rx="6" class="box"/>
+      <text x="36" y="65" class="t-title">① UI</text><text x="170" y="65" class="t-sub">index.html · app.js · where the student clicks</text>
+      <rect x="20" y="90" width="660" height="40" rx="6" class="box"/>
+      <text x="36" y="115" class="t-title">② Bridge</text><text x="170" y="115" class="t-sub">window.OnDevice · routes requests to features, shows progress</text>
+      <rect x="20" y="140" width="660" height="40" rx="6" class="box"/>
+      <text x="36" y="165" class="t-title">③ Features</text><text x="170" y="165" class="t-sub">OCR · word extraction · quizzes · grading · tutor</text>
+      <rect x="20" y="190" width="660" height="40" rx="6" class="box"/>
+      <text x="36" y="215" class="t-title">④ Shared tools</text><text x="170" y="215" class="t-sub">turn AI text into JSON, re-ask when it breaks (jsonUtil)</text>
+      <rect x="20" y="240" width="660" height="40" rx="6" class="box-acc"/>
+      <text x="36" y="265" class="t-title t-acc">⑤ Engine</text><text x="170" y="265" class="t-sub">start Gemma 4 once and share it (getEngine · runPrompt)</text>
+      <rect x="20" y="290" width="660" height="40" rx="6" class="box"/>
+      <text x="36" y="315" class="t-title">⑥ Model loader</text><text x="170" y="315" class="t-sub">downloadModel → SHA-256 check → cache ← server /model</text>
+
+      <line x1="700" y1="60" x2="890" y2="60" class="divider"/>
+      <line x1="740" y1="60" x2="740" y2="156" class="ln" marker-end="url(#a3)"/>
+      <circle cx="740" cy="160" r="5" class="arrowhead"/>
+      <text x="752" y="152" class="t-small">MC · blank</text>
+      <text x="752" y="168" class="t-small">stop at ③</text>
+      <line x1="860" y1="60" x2="860" y2="256" class="ln-acc" marker-end="url(#a3b)"/>
+      <circle cx="860" cy="260" r="5" class="arrowhead-acc"/>
+      <text x="870" y="232" class="t-small" style="fill:var(--accent)">written only</text>
+      <text x="870" y="248" class="t-small" style="fill:var(--accent)">goes to ⑤</text>
+    </svg>
+    </div>
+    <figcaption><strong>Three rules:</strong> upper layers call lower ones; work that needs no AI never reaches the engine; and the engine is started only once, because its 2.8 GB sits in GPU memory and every feature shares it.</figcaption>
+  </figure>
+</section>
+
+<!-- 4. Grading -->
+<section id="grading">
+  <span class="num">Figure 4</span>
+  <h2>Grading: code guards the cases a small model gets wrong</h2>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 780 300" role="img" aria-label="A blank answer is marked wrong without asking the AI. A multiple-choice answer is compared as text. A written answer is graded by Gemma 4 at temperature 0; if its JSON fails three times, the item falls back to text matching and is flagged for re-grading.">
+      <defs>
+        <marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>
+        <marker id="a4w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead-warn"/></marker>
+      </defs>
+      <rect x="10" y="125" width="100" height="50" rx="8" class="box"/>
+      <text x="60" y="155" text-anchor="middle" class="t-title">One answer</text>
+
+      <polygon points="190,110 250,150 190,190 130,150" class="box"/>
+      <text x="190" y="155" text-anchor="middle" class="t-title">Blank?</text>
+      <line x1="110" y1="150" x2="128" y2="150" class="ln" marker-end="url(#a4)"/>
+
+      <rect x="130" y="15" width="120" height="55" rx="8" class="box"/>
+      <text x="190" y="39" text-anchor="middle" class="t-title">Wrong (blank)</text>
+      <text x="190" y="58" text-anchor="middle" class="t-small">never sent to AI</text>
+      <line x1="190" y1="110" x2="190" y2="72" class="ln" marker-end="url(#a4)"/>
+      <text x="198" y="95" class="t-small">yes</text>
+
+      <polygon points="350,110 410,150 350,190 290,150" class="box"/>
+      <text x="350" y="147" text-anchor="middle" class="t-title">Multiple</text>
+      <text x="350" y="164" text-anchor="middle" class="t-title">choice?</text>
+      <line x1="250" y1="150" x2="288" y2="150" class="ln" marker-end="url(#a4)"/>
+      <text x="269" y="142" text-anchor="middle" class="t-small">no</text>
+
+      <rect x="290" y="15" width="120" height="55" rx="8" class="box"/>
+      <text x="350" y="39" text-anchor="middle" class="t-title">Exact match</text>
+      <text x="350" y="58" text-anchor="middle" class="t-small">graded in code</text>
+      <line x1="350" y1="110" x2="350" y2="72" class="ln" marker-end="url(#a4)"/>
+      <text x="358" y="95" class="t-small">yes</text>
+
+      <rect x="440" y="122" width="150" height="56" rx="8" class="box-acc"/>
+      <text x="515" y="146" text-anchor="middle" class="t-title t-acc">Gemma 4 grades</text>
+      <text x="515" y="166" text-anchor="middle" class="t-small">by meaning · temp 0</text>
+      <line x1="410" y1="150" x2="438" y2="150" class="ln" marker-end="url(#a4)"/>
+      <text x="424" y="142" text-anchor="middle" class="t-small">no</text>
+
+      <polygon points="680,110 745,150 680,190 615,150" class="box"/>
+      <text x="680" y="155" text-anchor="middle" class="t-title">JSON valid?</text>
+      <line x1="590" y1="150" x2="613" y2="150" class="ln" marker-end="url(#a4)"/>
+
+      <rect x="620" y="15" width="120" height="55" rx="8" class="box"/>
+      <text x="680" y="39" text-anchor="middle" class="t-title">AI result</text>
+      <text x="680" y="58" text-anchor="middle" class="t-small">per-item feedback</text>
+      <line x1="680" y1="110" x2="680" y2="72" class="ln" marker-end="url(#a4)"/>
+      <text x="688" y="95" class="t-small">yes</text>
+
+      <rect x="590" y="230" width="180" height="58" rx="8" class="box-fail"/>
+      <text x="680" y="254" text-anchor="middle" class="t-title t-warn">Text-match fallback</text>
+      <text x="680" y="274" text-anchor="middle" class="t-small">flagged · re-grade button</text>
+      <line x1="680" y1="190" x2="680" y2="228" class="ln-warn" marker-end="url(#a4w)"/>
+      <text x="688" y="214" class="t-small" style="fill:var(--warn)">fails 3×</text>
+
+      <text x="20" y="235" class="t-sub">Evidence (v1 study): Gemma 2B marked both blank</text>
+      <text x="20" y="253" class="t-sub">answers correct → blanks are now filtered in code</text>
+    </svg>
+    </div>
+    <figcaption>A failing AI call never blocks the whole quiz: only the affected item falls back to text matching, is labeled on the result screen, and can be re-graded later. Temperature is fixed at 0 so the same answer always gets the same grade.</figcaption>
+  </figure>
+</section>
+
+<!-- 5. Model delivery -->
+<section id="model">
+  <span class="num">Figure 5</span>
+  <h2>Delivering a 3 GB model: only verified files enter the cache</h2>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 290" role="img" aria-label="First visit: fetch the manifest, download the model, check SHA-256, cache it only if it matches, then load the engine. A mismatch is rejected. Later visits read from the cache, check only the size, and make no request for the model.">
+      <defs>
+        <marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>
+        <marker id="a5b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead-acc"/></marker>
+        <marker id="a5w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead-warn"/></marker>
+      </defs>
+      <text x="20" y="24" class="t-title">First visit</text>
+      <rect x="20" y="40" width="165" height="60" rx="8" class="box"/>
+      <text x="34" y="64" class="t-title">Get manifest</text><text x="34" y="84" class="t-small">version · size · sha256</text>
+      <rect x="205" y="40" width="165" height="60" rx="8" class="box"/>
+      <text x="219" y="64" class="t-title">Download 2.8 GB</text><text x="219" y="84" class="t-small">progress · cancelable</text>
+      <rect x="390" y="40" width="165" height="60" rx="8" class="box"/>
+      <text x="404" y="64" class="t-title">SHA-256 check</text><text x="404" y="84" class="t-small">Web Worker · ~33 s</text>
+      <rect x="575" y="40" width="165" height="60" rx="8" class="box"/>
+      <text x="589" y="64" class="t-title">Save to cache</text><text x="589" y="84" class="t-small">key = file?v=version</text>
+      <rect x="760" y="40" width="180" height="60" rx="8" class="box-acc"/>
+      <text x="774" y="64" class="t-title t-acc">Load engine</text><text x="774" y="84" class="t-small">Gemma 4 ready</text>
+      <line x1="185" y1="70" x2="203" y2="70" class="ln" marker-end="url(#a5)"/>
+      <line x1="370" y1="70" x2="388" y2="70" class="ln" marker-end="url(#a5)"/>
+      <line x1="555" y1="70" x2="573" y2="70" class="ln" marker-end="url(#a5)"/>
+      <line x1="740" y1="70" x2="758" y2="70" class="ln" marker-end="url(#a5)"/>
+      <text x="564" y="32" text-anchor="middle" class="t-small">if match</text>
+
+      <line x1="472" y1="100" x2="472" y2="128" class="ln-warn" marker-end="url(#a5w)"/>
+      <rect x="390" y="130" width="165" height="36" rx="6" class="box-fail"/>
+      <text x="472" y="153" text-anchor="middle" class="t-sub" style="fill:var(--warn)">mismatch → reject</text>
+
+      <text x="20" y="194" class="t-title">Every later visit</text>
+      <rect x="20" y="210" width="165" height="60" rx="8" class="box"/>
+      <text x="34" y="234" class="t-title">Get manifest</text><text x="34" y="254" class="t-small">same version?</text>
+      <rect x="205" y="210" width="350" height="60" rx="8" class="box"/>
+      <text x="219" y="234" class="t-title">Read from cache</text><text x="219" y="254" class="t-small">size check only · 0 requests to /model</text>
+      <rect x="760" y="210" width="180" height="60" rx="8" class="box-acc"/>
+      <text x="774" y="234" class="t-title t-acc">Load engine</text><text x="774" y="254" class="t-small">no re-download</text>
+      <line x1="185" y1="240" x2="203" y2="240" class="ln" marker-end="url(#a5)"/>
+      <line x1="555" y1="240" x2="758" y2="240" class="ln-acc" marker-end="url(#a5b)"/>
+      <text x="657" y="230" text-anchor="middle" class="t-small" style="fill:var(--accent)">0.0 s · download skipped</text>
+    </svg>
+    </div>
+    <figcaption>Hugging Face and jsDelivr are blocked in mainland China, so the model and libraries are served from our own server. A new model version gets a new cache key and the old one is deleted. Measured on an M4 MacBook Air (16 GB) with a local server: download 8.4–12.9 s, hash check 33.3 s, 0 model requests on the second visit.</figcaption>
+  </figure>
+</section>
+
+<!-- 6. JSON cases -->
+<section id="json">
+  <span class="num">Figure 6</span>
+  <h2>Getting JSON out of model text: regex alone misses 4 of 12 cases</h2>
+  <figure>
+    <div class="cases">
+      <div class="case o"><b>1 Code fence</b>wrapped in ```json</div>
+      <div class="case o"><b>2 Leading prose</b>"Sure, here it is: {…}"</div>
+      <div class="case o"><b>3 Trailing prose</b>"{…} Let me know!"</div>
+      <div class="case t"><b>4 Trailing comma</b>{"a":"2",}</div>
+      <div class="case t"><b>5 Array comma</b>["apple","pear",]</div>
+      <div class="case x"><b>6 Bracket in string</b>"ends with ]"</div>
+      <div class="case x"><b>7 Escaped quote</b>\"hello\"</div>
+      <div class="case o"><b>8 Single object</b>wrap it in an array</div>
+      <div class="case t"><b>9 Nesting</b>{"quiz":[…]}</div>
+      <div class="case x"><b>10 "[1]" in prose</b>stop at the first JSON</div>
+      <div class="case x"><b>11 Truncated</b>hit the token limit</div>
+      <div class="case o"><b>12 No JSON</b>fail → ask again</div>
+    </div>
+    <div class="legend-row">
+      <span><i class="sw" style="border-color:var(--ok)"></i>regex is enough (5)</span>
+      <span><i class="sw" style="border-color:#c98500"></i>regex + patching (3)</span>
+      <span><i class="sw" style="border-color:var(--warn)"></i>needs a quote- and bracket-aware parser (4)</span>
+    </div>
+    <figcaption><code>parseModelJson</code> therefore reads character by character, tracking whether it is inside a string and how deep the brackets go. On failure it returns <code>null</code>, and <code>runPromptExpectingJson</code> re-asks up to twice with a short "reply with JSON only" note. The 12 cases were drafted with Claude; I wrote the parser.</figcaption>
+  </figure>
+</section>
+
+<!-- 7. Eval chart -->
+<section id="eval">
+  <span class="num">Figure 7</span>
+  <h2>Why Gemma 4: agreement with a human grader rose from 60% (Gemma 2B) to 84–88%, level with Gemini</h2>
+  <figure>
+    <div class="chart-legend">
+      <span><i style="background:var(--s-gemini)"></i>Gemini (cloud, v1 server)</span>
+      <span><i style="background:var(--s-gemma)"></i>Gemma 2B (in-browser, v1)</span>
+      <span><i style="background:var(--s-g4a)"></i>Gemma 4 E4B · v1 conditions</span>
+      <span><i style="background:var(--s-g4b)"></i>Gemma 4 E4B · v2 app</span>
+    </div>
+    <div class="scroll">
+      <svg id="chart" viewBox="0 0 760 330" role="img" aria-label="Out of 25 items. Agrees with human grader: Gemini 22, Gemma 2B 15, Gemma 4 v1 conditions 21, Gemma 4 v2 app 22. Marks a wrong answer correct: Gemini 3, Gemma 2B 8, Gemma 4 3 and 3. Marks a right answer wrong: Gemini 0, Gemma 2B 2, Gemma 4 1 and 0."></svg>
+    </div>
+    <div id="tip" role="status" aria-live="polite"></div>
+    <table>
+      <thead><tr><th>Metric (out of 25 items)</th><th>Gemini</th><th>Gemma 2B</th><th>Gemma 4 · v1 conditions</th><th>Gemma 4 · v2 app</th></tr></thead>
+      <tbody>
+        <tr><td>Agrees with human grader</td><td class="n">22 (88%)</td><td class="n">15 (60%)</td><td class="n">21 (84%)</td><td class="n">22 (88%)</td></tr>
+        <tr><td>Marks a wrong answer correct (too lenient)</td><td class="n">3</td><td class="n">8</td><td class="n">3</td><td class="n">3</td></tr>
+        <tr><td>Marks a right answer wrong (too strict)</td><td class="n">0</td><td class="n">2</td><td class="n">1</td><td class="n">0</td></tr>
+        <tr><td>Two blank answers</td><td class="n">both wrong</td><td class="n">both marked correct</td><td class="n">both wrong (model)</td><td class="n">both wrong (code rule)</td></tr>
+        <tr><td>Broken JSON batches (of 8)</td><td class="n">–</td><td class="n">3</td><td class="n">0</td><td class="n">0</td></tr>
+        <tr><td>All 40 items: agrees with human</td><td class="n">35 (87.5%)</td><td class="n">–</td><td class="n">35 (87.5%)</td><td class="n">34 (85%)</td></tr>
+      </tbody>
+    </table>
+    <figcaption>Synthetic 40-item benchmark with human labels; the chart uses the 25 items that have Gemma 2B results. "v1 conditions" swaps only the model and keeps everything else from the v1 study (same prompt, no retry, blanks judged by the model); "v2 app" is the shipped <code>gradeExam</code> (blank-answer rule, retry). Gemma 4 broke no JSON batches, every disagreement with the human grader was a synonym, partial, borderline or typo item, and across all 40 items its four too-lenient answers were the same four as Gemini's. Limits: one run per condition, one device (MacBook Air M4, Firefox), labels set by me. Data: <code>eval/results_gemma4_*.json</code>, <code>notes/eval_gemma4.md</code>.</figcaption>
+  </figure>
+</section>
+
+<!-- 8. Modules & authorship -->
+<section id="modules">
+  <span class="num">Figure 8</span>
+  <h2>Nine core modules: status and who wrote them</h2>
+  <div class="legend-row">
+    <span><span class="tag me">Me</span> written by me</span>
+    <span><span class="tag mix">Me + Claude</span> written by me; parts fixed or added by Claude</span>
+  </div>
+  <div class="mods">
+    <div class="mod done"><div class="h">M1 JSON parsing &amp; retry<span class="st">Done</span></div><p><span class="tag me">Me</span> Claude fixed one loop bug in the retry</p></div>
+    <div class="mod done"><div class="h">M2 Model download &amp; cache<span class="st">Done</span></div><p><span class="tag mix">Me + Claude</span> Download stage mine; cache, cache check and delete by Claude</p></div>
+    <div class="mod done"><div class="h">M3 Engine (singleton)<span class="st">Done</span></div><p><span class="tag mix">Me + Claude</span> Claude fixed await/singleton bugs and added streaming</p></div>
+    <div class="mod done"><div class="h">M4 Quizzes (3 code-only formats)<span class="st">Done</span></div><p><span class="tag mix">Me + Claude</span> Shuffle fix mine; 7 hardening fixes and 9 tests by Claude</p></div>
+    <div class="mod done"><div class="h">M5 Grading<span class="st">Done</span></div><p><span class="tag me">Me</span> Blank, multiple choice, written, fallback</p></div>
+    <div class="mod done"><div class="h">M6 TOEFL · SAT items<span class="st">Done</span></div><p><span class="tag me">Me</span> AI writes passages, code validates them</p></div>
+    <div class="mod wip"><div class="h">M7 PDF → word list<span class="st">Implemented</span></div><p><span class="tag me">Me</span> OCR-to-AI glue code by Claude</p></div>
+    <div class="mod done"><div class="h">M8 Sentence feedback · tutor<span class="st">Done</span></div><p><span class="tag mix">Me + Claude</span> Sentence feedback mine; tutor UI by Claude, tutor rules from my v1, refined by me</p></div>
+    <div class="mod done"><div class="h">M9 Gemma 4 grading study<span class="st">Done · 11-06</span></div><p><span class="tag mix">Me + Claude</span> I ran it; measurement page and results write-up draft by Claude</p></div>
+  </div>
+  <div class="note">
+    <strong>Built by Claude from the start, then reviewed and integrated by me</strong>
+    <ul>
+      <li>User interface (including the tutor chat screen), server changes for v2, glue code between modules</li>
+      <li>In-browser OCR, SHA-256 model integrity check, the experiment's measurement page, setup scripts</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 9. How I used AI -->
+<section id="ai-use">
+  <span class="num">Figure 9</span>
+  <h2>How I used AI: Claude built the frame, I wrote the core, everything was logged</h2>
+  <figure>
+    <div class="legend-row">
+      <span><i class="sw cl"></i>Claude (AI coding assistant)</span>
+      <span><i class="sw acc"></i>Me</span>
+    </div>
+    <div class="scroll">
+    <svg viewBox="0 0 960 300" role="img" aria-label="A five-step loop. Claude turned my goals into a 21-day plan and built a scaffold with the core functions left empty. I implemented the core logic. Claude reviewed my code and pointed out bugs. I verified with tests and measurements, then moved to the next module. Every use of Claude was recorded in a usage log.">
+      <defs>
+        <marker id="a9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>
+        <marker id="a9c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead-cl"/></marker>
+      </defs>
+      <!-- loop -->
+      <path d="M873,40 V18 H489 V38" class="ln" marker-end="url(#a9)"/>
+      <text x="681" y="13" text-anchor="middle" class="t-small">next module</text>
+
+      <rect x="20" y="40" width="170" height="120" rx="8" class="box-cl"/>
+      <text x="34" y="64" class="t-title t-cl">1 · Plan</text>
+      <text x="34" y="88" class="t-small">Turned my goals into a</text>
+      <text x="34" y="104" class="t-small">21-day workbook:</text>
+      <text x="34" y="120" class="t-small">9 modules, daily checks</text>
+
+      <rect x="212" y="40" width="170" height="120" rx="8" class="box-cl"/>
+      <text x="226" y="64" class="t-title t-cl">2 · Scaffold</text>
+      <text x="226" y="88" class="t-small">Built UI, server, OCR,</text>
+      <text x="226" y="104" class="t-small">hash check; left core</text>
+      <text x="226" y="120" class="t-small">functions empty</text>
+      <text x="226" y="140" class="t-mono">TODO(core)</text>
+
+      <rect x="404" y="40" width="170" height="120" rx="8" class="box-acc"/>
+      <text x="418" y="64" class="t-title t-acc">3 · Implement</text>
+      <text x="418" y="88" class="t-small">I write the core logic:</text>
+      <text x="418" y="104" class="t-small">parsing, engine, quizzes,</text>
+      <text x="418" y="120" class="t-small">grading, extraction</text>
+
+      <rect x="596" y="40" width="170" height="120" rx="8" class="box-cl"/>
+      <text x="610" y="64" class="t-title t-cl">4 · Review</text>
+      <text x="610" y="88" class="t-small">Claude reads my code,</text>
+      <text x="610" y="104" class="t-small">explains concepts,</text>
+      <text x="610" y="120" class="t-small">points out bugs</text>
+
+      <rect x="788" y="40" width="170" height="120" rx="8" class="box-acc"/>
+      <text x="802" y="64" class="t-title t-acc">5 · Verify</text>
+      <text x="802" y="88" class="t-small">Unit tests, timings,</text>
+      <text x="802" y="104" class="t-small">design decisions</text>
+      <text x="802" y="120" class="t-small">recorded in notes/</text>
+
+      <line x1="190" y1="100" x2="210" y2="100" class="ln" marker-end="url(#a9)"/>
+      <line x1="382" y1="100" x2="402" y2="100" class="ln" marker-end="url(#a9)"/>
+      <line x1="574" y1="100" x2="594" y2="100" class="ln" marker-end="url(#a9)"/>
+      <line x1="766" y1="100" x2="786" y2="100" class="ln" marker-end="url(#a9)"/>
+
+      <!-- logging -->
+      <line x1="105" y1="160" x2="105" y2="222" class="ln-cl" marker-end="url(#a9c)"/>
+      <line x1="297" y1="160" x2="297" y2="222" class="ln-cl" marker-end="url(#a9c)"/>
+      <line x1="681" y1="160" x2="681" y2="222" class="ln-cl" marker-end="url(#a9c)"/>
+      <text x="113" y="196" class="t-small" style="fill:var(--claude)">logged</text>
+      <text x="305" y="196" class="t-small" style="fill:var(--claude)">logged</text>
+      <text x="689" y="196" class="t-small" style="fill:var(--claude)">logged</text>
+
+      <rect x="20" y="224" width="938" height="66" rx="8" class="box"/>
+      <text x="36" y="250" class="t-mono" style="fill:var(--ink); font-size:12px">notes/ai_usage_log.md</text>
+      <text x="200" y="250" class="t-sub">Every AI use, the day it happened: date · tool · what I asked · used as-is / edited / not used</text>
+      <text x="36" y="272" class="t-small">20 entries so far · a file-by-file authorship report (code I wrote vs. code Claude wrote) is available on request</text>
+    </svg>
+    </div>
+    <div class="examples">
+      <div class="ex cl"><b>Review caught real bugs</b>My engine code skipped an <code>await</code> and rebuilt the "single" engine on every call. Claude's review found both; the fix is logged as Claude's work.</div>
+      <div class="ex cl"><b>Delegated work stays labeled</b>After a review, I handed some fixes to Claude: the model-cache step and seven quiz-generator fixes. Each is logged and was checked with tests and headless Chrome.</div>
+      <div class="ex me"><b>Core functions I wrote</b>JSON parser and retry, engine, model download, quiz generation, grading pipeline, TOEFL/SAT items, word extraction.</div>
+    </div>
+    <figcaption>I used Claude as a planner, a scaffold builder and a code reviewer, and kept the core logic for myself. Where Claude wrote or fixed code inside a core module, that is marked in Figure 8 and recorded in the usage log.</figcaption>
+  </figure>
+</section>
+
+</main>
+<script>
+(function () {
+  var data = [
+    { k: 'Agrees with human grader', gemini: 22, gemma: 15, g4a: 21, g4b: 22 },
+    { k: 'Marks wrong answer correct', gemini: 3, gemma: 8, g4a: 3, g4b: 3 },
+    { k: 'Marks right answer wrong', gemini: 0, gemma: 2, g4a: 1, g4b: 0 }
+  ];
+  var series = [['gemini', 'Gemini', 'var(--s-gemini)'], ['gemma', 'Gemma 2B', 'var(--s-gemma)'], ['g4a', 'Gemma 4 (v1 conditions)', 'var(--s-g4a)'], ['g4b', 'Gemma 4 (v2 app)', 'var(--s-g4b)']];
+  var svg = document.getElementById('chart');
+  var tip = document.getElementById('tip');
+  var NS = 'http://www.w3.org/2000/svg';
+  var x0 = 220, x1 = 690, max = 25, bh = 15, gap = 3, groupH = bh * series.length + gap * (series.length - 1), top = 20, groupGap = 28;
+  function sx(v) { return x0 + (x1 - x0) * v / max; }
+  function el(name, attrs, text) {
+    var e = document.createElementNS(NS, name);
+    for (var a in attrs) e.setAttribute(a, attrs[a]);
+    if (text != null) e.textContent = text;
+    svg.appendChild(e);
+    return e;
+  }
+  var bottom = top + data.length * groupH + (data.length - 1) * groupGap;
+  for (var t = 0; t <= max; t += 5) {
+    el('line', { x1: sx(t), x2: sx(t), y1: top - 6, y2: bottom + 4, class: 'grid' });
+    el('text', { x: sx(t), y: bottom + 20, 'text-anchor': 'middle', class: 'axis' }, String(t));
+  }
+  el('text', { x: x1, y: bottom + 38, 'text-anchor': 'end', class: 'axis' }, 'items (out of 25)');
+  function bar(x, y, w, h, r) {
+    r = Math.min(r, w, h / 2);
+    return 'M' + x + ',' + y + ' H' + (x + w - r) + ' Q' + (x + w) + ',' + y + ' ' + (x + w) + ',' + (y + r) +
+      ' V' + (y + h - r) + ' Q' + (x + w) + ',' + (y + h) + ' ' + (x + w - r) + ',' + (y + h) + ' H' + x + ' Z';
+  }
+  data.forEach(function (d, i) {
+    var gy = top + i * (groupH + groupGap);
+    el('text', { x: x0 - 12, y: gy + groupH / 2 + 4, 'text-anchor': 'end', class: 'lab' }, d.k);
+    series.forEach(function (s, j) {
+      var v = d[s[0]], y = gy + j * (bh + gap);
+      if (v > 0) el('path', { d: bar(x0, y, sx(v) - x0, bh, 4), class: 'bar', style: 'fill:' + s[2] });
+      var pct = i === 0 ? ' (' + Math.round(v / max * 100) + '%)' : '';
+      el('text', { x: sx(v) + 6, y: y + bh / 2 + 4, class: 'val' }, v + pct);
+      var hit = el('rect', { x: x0, y: y - 2, width: x1 - x0, height: bh + 4, class: 'hit' });
+      var msg = s[1] + ' · ' + d.k + ': ' + v + ' / 25';
+      hit.addEventListener('mousemove', function (ev) {
+        var box = tip.parentNode.getBoundingClientRect();
+        tip.textContent = msg;
+        tip.style.left = (ev.clientX - box.left + 12) + 'px';
+        tip.style.top = (ev.clientY - box.top - 30) + 'px';
+        tip.style.opacity = 1;
+      });
+      hit.addEventListener('mouseleave', function () { tip.style.opacity = 0; });
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -42,13 +42,15 @@
   <div class="card">
     <h2>설정</h2>
     <div class="row">
+      <label>조건 <select id="mode"><option value="v2" selected>v2 앱 그대로 (gradeExam)</option><option value="v1">v1 Gemma 2B 실험과 같은 조건</option></select></label>
       <label>한 번에 보낼 문항 수 <select id="batch"><option>1</option><option>3</option><option selected>5</option><option>10</option></select></label>
       <label>반복 횟수 <input id="repeat" type="number" min="1" max="5" value="1" style="width:60px"></label>
       <button class="primary" id="run">실험 시작</button>
       <button id="download" disabled>결과 JSON 받기</button>
     </div>
     <p class="muted">v1 Gemma 2B 는 5개 묶음일 때 결과가 가장 나았다. 묶음 크기를 바꿔 가며 비교하면 그것도 실험 결과가 된다.
-      처음 실행하면 모델(약 3GB)을 받거나 캐시에서 올린다.</p>
+      처음 실행하면 모델(약 3GB)을 받거나 캐시에서 올린다.<br>
+      <b>v1 조건</b>: 모델만 Gemma 4 로 바꾸고 나머지는 v1 과 같게 (같은 프롬프트 · 규칙글 없음 · 빈 답도 AI 가 판단 · 재시도 없음 · temperature 0). 묶음 5 로 돌려야 v1 과 같다.</p>
     <div class="bar"><i id="bar"></i></div>
     <pre class="log" id="log"></pre>
   </div>
@@ -57,6 +59,6 @@
   <div class="card"><h2>문항별 결과</h2><div class="tblwrap" id="table"></div></div>
 </div>
 
-<script type="module" src="eval.js?v=1"></script>
+<script type="module" src="eval.js?v=3"></script>
 </body>
 </html>

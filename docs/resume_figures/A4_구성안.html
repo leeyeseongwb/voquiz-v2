@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoQuiz v2 A4 구성안</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: left = a to-scale A4 sketch that stays in view; right = the section-by-section script, numbered to match the sketch. */
+:root {
+  --bg: #f4f6f9;
+  --panel: #ffffff;
+  --ink: #131820;
+  --muted: #586273;
+  --line: #cfd6e0;
+  --accent: #2456c9;
+  --accent-soft: #e6eefc;
+  --warn: #b0432a;
+  --warn-soft: #fbeae5;
+  --ok: #1d7a4c;
+  --ok-soft: #e4f3ea;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12151b; --panel: #1a1f27; --ink: #e9edf3; --muted: #9aa5b5; --line: #343c49;
+    --accent: #7ea4f2; --accent-soft: #1f2b44; --warn: #e58a72; --warn-soft: #3a2420;
+    --ok: #5cc292; --ok-soft: #1b3127;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12151b; --panel: #1a1f27; --ink: #e9edf3; --muted: #9aa5b5; --line: #343c49;
+  --accent: #7ea4f2; --accent-soft: #1f2b44; --warn: #e58a72; --warn-soft: #3a2420;
+  --ok: #5cc292; --ok-soft: #1b3127;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.65; }
+main { max-width: 1160px; margin: 0 auto; padding: 40px 20px 80px; display: grid; gap: 32px; }
+header { display: grid; gap: 8px; }
+h1 { font-size: 28px; line-height: 1.3; margin: 0; text-wrap: balance; }
+h2 { font-size: 19px; margin: 0; text-wrap: balance; }
+h3 { font-size: 16px; margin: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.lede { color: var(--muted); max-width: 72ch; margin: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; }
+.chip { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; font-variant-numeric: tabular-nums; }
+.chip b { color: var(--accent); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 32px; align-items: start; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+/* A4 sketch: 210 x 297 */
+.sheet-wrap { position: sticky; top: 20px; display: grid; gap: 10px; min-width: 0; }
+@media (max-width: 900px) { .sheet-wrap { position: static; max-width: 420px; } }
+.sheet { width: 100%; min-width: 0; min-height: 0; overflow: hidden; aspect-ratio: 210 / 297; background: #fff; color: #131820; border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 6px 24px rgba(20, 30, 50, .10); padding: 6%; display: grid; grid-template-rows: repeat(8, auto); align-content: space-between; gap: 6px; font-size: 10px; line-height: 1.35; }
+.blk { border: 1px dashed #b7c0cd; border-radius: 3px; padding: 4px 6px; display: grid; gap: 1px; align-content: start; }
+.blk .n { font-family: var(--font-mono); font-size: 9px; color: #2456c9; font-weight: 500; }
+.blk .w { color: #6b7483; font-size: 9px; }
+.blk strong { font-size: 10.5px; }
+.row2 { display: grid; gap: 3%; }
+.row2.a { grid-template-columns: 64% 1fr; }
+.row2.b { grid-template-columns: 1fr 38%; }
+.fig { border: 1px solid #2456c9; background: #eef3fd; border-radius: 3px; padding: 4px; display: grid; gap: 3px; align-content: start; }
+.fig img { width: 100%; height: auto; max-height: 104px; object-fit: contain; object-position: top left; display: block; border-radius: 2px; }
+.row2.b .fig img { max-height: 70px; }
+.fig .cap { font-size: 9px; color: #2456c9; font-weight: 600; }
+.sheet-note { font-size: 12.5px; color: var(--muted); }
+
+/* script */
+.script { display: grid; gap: 14px; }
+.sec { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 8px; }
+.sec .no { font-family: var(--font-mono); font-size: 13px; color: var(--accent); font-weight: 500; }
+.sec .budget { font-size: 12.5px; color: var(--muted); font-weight: 400; }
+.sec ul { margin: 0; padding-left: 20px; display: grid; gap: 5px; }
+.sec li b { font-weight: 600; }
+.sec.figsec { border-left: 4px solid var(--accent); }
+.pending { display: inline-block; font-size: 12px; padding: 0 8px; border-radius: 999px; border: 1px dashed var(--muted); color: var(--muted); margin-left: 4px; }
+.keep { display: inline-block; font-size: 12px; padding: 0 8px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); margin-left: 4px; }
+code { font-family: var(--font-mono); font-size: 0.88em; }
+
+.two { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; align-items: start; }
+@media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
+table { border-collapse: collapse; width: 100%; font-size: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+td.bad { color: var(--warn); }
+td.bad::before { content: "✕ "; font-weight: 700; }
+td.good { color: var(--ok); }
+td.good::before { content: "✓ "; font-weight: 700; }
+td.why { color: var(--muted); font-size: 13px; }
+.cuts { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 10px; }
+.cuts ol { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.cuts .last { font-size: 13.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; }
+.todo { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 8px; }
+.todo ul { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 6px; }
+.todo li { display: flex; gap: 10px; align-items: baseline; }
+.todo li::before { content: ""; flex: none; width: 13px; height: 13px; border: 1.5px solid var(--muted); border-radius: 3px; transform: translateY(2px); }
+@media (max-width: 420px) { main { padding: 24px 16px 60px; } h1 { font-size: 23px; } }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>VoQuiz v2 A4 구성안</h1>
+  <p class="lede">칭화대 지원서에 넣을 한 장짜리 프로젝트 개요입니다. 왼쪽 스케치의 번호가 오른쪽 문단 번호와 같아요. 문장은 영어로 옮길 한국어 초안이고, 그림은 <code>png/</code> 폴더의 영어판을 씁니다.</p>
+  <div class="chips">
+    <span class="chip">본문 <b>450–550</b> 영어 단어</span>
+    <span class="chip">글자 크기 <b>10–10.5</b>pt</span>
+    <span class="chip">그림 <b>2</b>개 (1번, 7번)</span>
+    <span class="chip">여백 <b>1.5–2</b>cm</span>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- A4 sketch -->
+  <div class="sheet-wrap">
+    <div class="sheet" role="img" aria-label="A4 배치 스케치: 제목, 요약, 동기, 그림 1과 주요 기능, Gemma 4 설명과 그림 7, 기술적 과제, 결과와 한계, AI 도구 사용 순서">
+      <div class="blk"><span class="n">①</span><strong>VoQuiz v2: On-device AI vocab app</strong><span class="w">기간 · 기술 스택</span></div>
+      <div class="blk"><span class="n">②</span><span class="w">한 줄 요약 · 2문장</span></div>
+      <div class="blk"><span class="n">③</span><span class="w">문제와 동기 · 3줄</span></div>
+      <div class="row2 a">
+        <div class="fig"><span class="cap">그림 1 · 약 11cm</span><img src="png/01_data_flow.png" alt="그림 1 데이터 흐름 미리보기"></div>
+        <div class="blk"><span class="n">④</span><span class="w">주요 기능 · 4줄</span></div>
+      </div>
+      <div class="row2 b">
+        <div class="blk"><span class="n">⑤</span><span class="w">왜 Gemma 4 · 3줄</span></div>
+        <div class="fig"><span class="cap">그림 7 · 약 6cm</span><img src="png/07_eval_chart.png" alt="그림 7 평가 차트 미리보기"></div>
+      </div>
+      <div class="blk"><span class="n">⑥</span><span class="w">기술적 과제와 해결 · 3줄</span></div>
+      <div class="blk"><span class="n">⑦</span><span class="w">결과와 한계 · 2줄</span></div>
+      <div class="blk"><span class="n">⑧</span><span class="w">AI 도구 사용 · 2줄</span></div>
+    </div>
+    <p class="sheet-note">비율은 실제 A4(210×297mm)와 같아요. 실제 그림에는 아래 설명 문단을 빼고 도식만 잘라 넣으세요.</p>
+  </div>
+
+  <!-- section script -->
+  <div class="script">
+
+    <div class="sec">
+      <h3><span class="no">①</span>제목 <span class="budget">2줄</span></h3>
+      <ul>
+        <li><b>VoQuiz v2: 브라우저 안에서 돌아가는 AI 단어 학습 앱</b></li>
+        <li>개인 프로젝트 · 2026.10 – 현재 · v1은 voquiz.com에서 운영 중</li>
+        <li>JavaScript, WebGPU, LiteRT-LM, Gemma 4 E4B, PDF.js, Tesseract.js, Python FastAPI, SQLite</li>
+      </ul>
+    </div>
+
+    <div class="sec">
+      <h3><span class="no">②</span>한 줄 요약 <span class="budget">2문장</span></h3>
+      <ul>
+        <li>학생이 자기 단어장 PDF를 올리면 단어 정리, 시험 출제, 채점, AI 튜터까지 이어지는 앱</li>
+        <li>AI는 전부 학생 브라우저 안의 Gemma 4가 처리해서, 학생 답안이 외부 AI 회사로 가지 않음</li>
+      </ul>
+    </div>
+
+    <div class="sec">
+      <h3><span class="no">③</span>문제와 동기 <span class="budget">3줄</span></h3>
+      <ul>
+        <li>v1은 단어 추출, 출제, 첨삭을 서버가 Google Gemini API로 처리했음 → 학생 답안과 예문이 제3자 AI 회사로 전송됨</li>
+        <li>API 비용과 하루 사용 한도가 있고, 해외 AI 서비스가 막힌 곳(중국 등)에서는 쓸 수 없음</li>
+        <li><b>연구 질문:</b> "작은 온디바이스 모델이 클라우드 AI만큼 공정하고 정확하게 채점할 수 있을까?"</li>
+      </ul>
+    </div>
+
+    <div class="sec figsec">
+      <h3><span class="no">④</span>주요 기능 + 그림 1 <span class="budget">4줄</span></h3>
+      <ul>
+        <li>단어장 PDF를 브라우저에서 읽음(스캔본은 OCR) → Gemma 4가 단어, 뜻, 영영풀이, 예문으로 정리</li>
+        <li>시험 5가지. 3가지는 AI 없이 코드로 만들고, TOEFL 2026 "Complete the Words"와 SAT 문맥 어휘는 AI가 지문을 씀</li>
+        <li>채점: 빈 답과 객관식은 코드로, 주관식만 AI가 뜻을 비교. 문항별 피드백, 다시 채점하기</li>
+        <li>AI 튜터 채팅: 답이 실시간으로 나오고 생각 모드를 켤 수 있음. 단어 학습과 관련 없는 질문은 거절</li>
+        <li>서버는 계정, 결과 저장, PDF 만들기, 모델 파일 배달만 하고 AI 계산은 하지 않음</li>
+      </ul>
+    </div>
+
+    <div class="sec figsec">
+      <h3><span class="no">⑤</span>왜 Gemma 4 E4B + 그림 7 <span class="budget">3줄</span></h3>
+      <ul>
+        <li><b>브라우저에서 돌아감:</b> 오픈 모델이라 WebGPU로 일반 노트북에서 실행 가능(M4 MacBook Air 16GB에서 확인)</li>
+        <li><b>v1 실험 결과:</b> v1의 Gemma 2B는 사람 채점과 60%만 일치했고 Gemini는 88%였음(25문항). 틀린 답을 정답으로 처리한 경우가 8건이라 더 큰 모델이 필요했음</li>
+        <li><b>v2 실험 결과:</b> 같은 25문항에서 Gemma 4는 84~88%로 Gemini와 같은 수준. 틀린 답을 정답 처리한 경우 8건 → 3건, JSON이 깨진 묶음 3/8 → 0/8. 40문항 전체로는 85~87.5%(Gemini 87.5%)</li>
+        <li><b>여러 언어:</b> 한국어 피드백, 중국어 병음, 일본어 읽기를 한 모델로 처리. 생각 모드도 지원</li>
+      </ul>
+    </div>
+
+    <div class="sec">
+      <h3><span class="no">⑥</span>기술적 과제와 해결 <span class="budget">3줄</span></h3>
+      <ul>
+        <li><b>AI 답이 JSON 형식을 깨뜨림:</b> 12가지 경우 중 4가지는 정규식으로 막을 수 없음 → 따옴표 안팎과 괄호 깊이를 세는 파서, 실패하면 최대 2번 다시 물어봄</li>
+        <li><b>작은 모델의 채점 오류:</b> v1에서 빈 답 2개를 모두 정답 처리함 → 빈 답은 코드로 먼저 거름. temperature 0으로 같은 답에 같은 결과. AI가 실패한 문항만 글자 비교로 대신하고 화면에 표시</li>
+        <li><b>3GB 모델 배달:</b> SHA-256 검사를 통과한 파일만 캐시에 저장, 두 번째 방문부터 모델 요청 0건. 중국에서 막힌 HuggingFace 대신 우리 서버에서 배달</li>
+      </ul>
+    </div>
+
+    <div class="sec">
+      <h3><span class="no">⑦</span>결과와 한계 <span class="budget">2줄</span> <span class="keep">끝까지 남길 것</span></h3>
+      <ul>
+        <li><b>완료:</b> 출제, 채점, TOEFL/SAT, 모델 배달, 예문 첨삭, 튜터, Gemma 4 채점 실험(사람과 84~88% 일치)</li>
+        <li><b>한계:</b> WebGPU가 없는 기기에서는 AI 기능을 못 쓰고, 처음에 2.8GB를 받아야 하고, 실험은 합성 데이터 40문항, 기기 1대, 조건마다 1번 실행이고 사람 정답은 직접 정함</li>
+      </ul>
+    </div>
+
+    <div class="sec">
+      <h3><span class="no">⑧</span>AI 도구 사용 <span class="budget">2줄</span> <span class="keep">끝까지 남길 것</span></h3>
+      <ul>
+        <li>계획, 화면, 서버, OCR, 해시 검사는 Claude로 만들었고, 핵심 로직은 직접 작성하고 Claude에게 코드 리뷰를 받음</li>
+        <li>AI를 쓸 때마다 날짜, 요청 내용, 결과를 어떻게 썼는지 기록함(현재 20건). 파일별 작성자 보고서는 요청하면 제공 가능</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+<section style="display:grid; gap:12px;">
+  <h2>쓰면 안 되는 표현</h2>
+  <table>
+    <thead><tr><th>쓰지 말 것</th><th>대신 이렇게</th><th>이유</th></tr></thead>
+    <tbody>
+      <tr><td class="bad">"데이터가 기기를 떠나지 않는다"</td><td class="good">"학생 답안이 제3자 AI 서비스로 전송되지 않는다"</td><td class="why">단어장, 시험지, 결과는 우리 서버에 저장됨 (완성표 1부)</td></tr>
+      <tr><td class="bad">"중국에서 사용 가능"</td><td class="good">"해외 AI가 막힌 지역에서도 쓸 수 있도록 설계"</td><td class="why">현지 사용 검증은 완성표에서 다음 계획으로 분류됨</td></tr>
+      <tr><td class="bad">"혼자 만들었다"</td><td class="good">⑧처럼 역할을 나눠서 설명</td><td class="why">화면, OCR, 해시 검사 등은 Claude가 작성</td></tr>
+      <tr><td class="bad">60% / 88%를 Gemma 4 결과처럼 쓰기</td><td class="good">"v1 (Gemma 2B)" 라고 꼭 붙이기</td><td class="why">60%는 v1 Gemma 2B, Gemma 4는 84~88%</td></tr>
+      <tr><td class="bad">"Gemma 4가 Gemini보다 정확하다"</td><td class="good">"Gemini와 같은 수준 (25문항 기준 84~88% vs 88%)"</td><td class="why">차이가 1문항 이내이고 1번씩만 실행함</td></tr>
+      <tr><td class="bad">"88%"만 쓰기</td><td class="good">"84~88%" 또는 조건을 함께 쓰기</td><td class="why">모델만 바꾼 조건은 84%, 실제 앱은 88%</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<div class="two">
+  <div class="cuts">
+    <h2>넘칠 때 줄이는 순서</h2>
+    <ol>
+      <li>⑥에서 3GB 모델 배달 줄 삭제</li>
+      <li>④의 서버 설명 줄 삭제 (그림 1에 이미 나와 있음)</li>
+      <li>⑤의 여러 언어 줄 삭제</li>
+      <li>그림 7을 빼고 ⑤에 숫자 한 줄로 대신</li>
+    </ol>
+    <p class="last">⑦ 결과와 한계, ⑧ AI 도구 사용은 끝까지 남기세요. 한계와 AI 사용을 밝히는 게 신뢰를 줍니다.</p>
+  </div>
+  <div class="todo">
+    <h2>제출 전에 할 일</h2>
+    <ul>
+      <li>✅ Gemma 4 채점 실험(M9), 그림 7과 ⑤ 숫자 채우기 · 11-06 완료</li>
+      <li>⑤가 4줄이 됐으니 넘치면 여러 언어 줄부터 빼기</li>
+      <li>10-26 이후 AI 사용 기록 채우기 (채점, TOEFL/SAT)</li>
+      <li>단어 추출 코드 커밋하기</li>
+      <li>그림 1, 7에서 설명 문단을 빼고 도식만 잘라 넣기</li>
+      <li>칭화대 지원 요강의 AI 사용 규정 확인</li>
+    </ul>
+  </div>
+</div>
+
+</main>
+</body>
+</html>

@@ -6,7 +6,7 @@
 // 부품 파일들은 DOM 을 안 만진다. DOM 은 여기서만 만진다.
 
 import { MODEL_SIZE_LABEL, READY_FLAG_KEY } from './config.js';
-import { getEngine, unloadEngine } from './engine.js';
+import { getEngine, unloadEngine, isEngineLoaded } from './engine.js';
 import { deleteModelCache } from './modelLoader.js';
 import { getPageCount, extractTextFromFile } from './ocr.js';
 import { extractWordsFromFile } from './extractWords.js';
@@ -124,8 +124,11 @@ window.OnDevice = {
   prepare,
   clearModel,
   cancelLoad: () => cancelCtl && cancelCtl.abort(),
+  // 이번 접속에서 엔진이 올라와 있는지 · 미리 올려 두기 (백그라운드 작업이 시작할 때 부른다. 실패는 실제 질문 때 다시 드러남)
+  isEngineLoaded,
+  warmUp: () => getEngine().catch((e) => { console.warn('[온디바이스] 미리 올리기 실패:', e); }),
   friendlyError,
-  // ---- 핵심 로직 함수들 (TODO(핵심) 이 있는 파일) ----
+  // ---- 핵심 로직 함수들 (★ 직접 구현한 파일) ----
   getPageCount,
   extractWordsFromFile,
   generateQuiz,

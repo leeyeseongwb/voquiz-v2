@@ -11,11 +11,11 @@ const TUTOR_KEY_PREFIX = "voquiz_tutor_chats_v1:";   // + 사용자 id
 const TUTOR_THINK_KEY = "voquiz_tutor_thinking";     // 생각 모드 켜짐/꺼짐
 const TUTOR_CONTEXT = 8;                             // AI 에 보내는 최근 메시지 수 (길수록 느려진다)
 const TUTOR_MSG_BOXES = ["tutor-msgs", "chat-messages"];   // 전체 화면 · 팝업
-const TUTOR_SUGGESTIONS = [
+const TUTOR_SUGGESTIONS = [   // 영어만이 아니라 여러 언어를 물을 수 있다는 걸 보여 준다 (tutor.js CHAT_SYSTEM)
     "'ephemeral' 뜻과 예문 알려줘",
     "affect 와 effect 차이가 뭐야?",
-    "'look forward to' 뒤에는 왜 -ing 를 써?",
-    "'benevolent' 비슷한 말 3개 알려줘",
+    "중국어 '学习' 와 '学' 차이가 뭐야?",
+    "일본어 '大丈夫' 는 언제 써?",
 ];
 
 let tutorChats = [];        // [{ id, title, createdAt, updatedAt, messages: [{ role, content, thought?, thinkMs?, error?, stopped? }] }]
@@ -144,7 +144,7 @@ function tutorEmptyHtml(compact) {
     return `<div class="tutor-empty${compact ? " compact" : ""}">
         <div class="tutor-empty-logo">${ICONS.sparkle}</div>
         <h2>무엇이 궁금한가요?</h2>
-        <p class="muted">영어 단어의 뜻 · 용법 · 예문 · 뉘앙스를 물어보세요.</p>
+        <p class="muted">영어 · 중국어 · 일본어 등 외국어 단어의 뜻 · 용법 · 예문 · 뉘앙스를 물어보세요.</p>
         ${notReady}
         <div class="tutor-suggest">${TUTOR_SUGGESTIONS.map((q, i) =>
             `<button class="tutor-chip" onclick="tutorAsk(${i}, '${inputId}')">${esc(q)}</button>`).join("")}</div>

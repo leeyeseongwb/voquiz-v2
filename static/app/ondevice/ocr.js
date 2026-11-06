@@ -93,7 +93,8 @@ export async function getPageCount(file) {
 /**
  * 쪽 범위의 글자를 꺼낸다.
  * @param {File} file
- * @param {{startPage:number, endPage:number, lang?:string}} range  lang: Tesseract 언어 ('eng+kor' 기본)
+ * @param {{startPage:number, endPage:number, lang?:string, signal?:AbortSignal}} range  lang: Tesseract 언어 ('eng+kor' 기본)
+ *   signal: abort 되면 다음 쪽으로 넘어가기 전에 AbortError 를 던진다
  * @param {(percent:number|null, message:string|null, logLine:string|null) => void} [report]
  * @returns {Promise<{page:number, text:string, method:'text'|'ocr'}[]>}
  */
@@ -108,6 +109,7 @@ export async function extractTextFromFile(file, range, report = noop) {
 
   try {
     for (let p = start; p <= end; p++) {
+      range.signal?.throwIfAborted();
       const i = p - start;
       report(Math.round((i / total) * 100), `${p}쪽 읽는 중… (${i + 1}/${total})`, null);
       const page = await pdf.getPage(p);

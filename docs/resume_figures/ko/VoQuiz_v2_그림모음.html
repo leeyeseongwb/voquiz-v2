@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoQuiz v2 그림 모음</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a single reading column of numbered engineering figures; blue = runs in the browser, rust = data leaving to a third party. */
+:root {
+  --bg: #f4f6f9;
+  --panel: #ffffff;
+  --ink: #131820;
+  --muted: #586273;
+  --line: #cfd6e0;
+  --accent: #2456c9;
+  --accent-soft: #e6eefc;
+  --warn: #b0432a;
+  --warn-soft: #fbeae5;
+  --ok: #1d7a4c;
+  --s-gemma: #2a78d6;
+  --s-gemini: #eb6834;
+  --s-g4a: #1baf7a;
+  --s-g4b: #eda100;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12151b; --panel: #1a1f27; --ink: #e9edf3; --muted: #9aa5b5; --line: #343c49;
+    --accent: #7ea4f2; --accent-soft: #1f2b44; --warn: #e58a72; --warn-soft: #3a2420; --ok: #5cc292;
+    --s-gemma: #3987e5; --s-gemini: #d95926; --s-g4a: #199e70; --s-g4b: #c98500;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12151b; --panel: #1a1f27; --ink: #e9edf3; --muted: #9aa5b5; --line: #343c49;
+  --accent: #7ea4f2; --accent-soft: #1f2b44; --warn: #e58a72; --warn-soft: #3a2420; --ok: #5cc292;
+  --s-gemma: #3987e5; --s-gemini: #d95926; --s-g4a: #199e70; --s-g4b: #c98500;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.65; }
+main { max-width: 1000px; margin: 0 auto; padding: 40px 20px 80px; display: grid; gap: 40px; }
+header { display: grid; gap: 8px; }
+h1 { font-size: 28px; line-height: 1.3; margin: 0; text-wrap: balance; }
+h2 { font-size: 19px; margin: 0; text-wrap: balance; }
+.lede { color: var(--muted); max-width: 68ch; margin: 0; }
+.legend-row { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted); }
+.legend-row span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 14px; border-radius: 3px; border: 2px solid; display: inline-block; }
+.sw.acc { border-color: var(--accent); background: var(--accent-soft); }
+.sw.wrn { border-color: var(--warn); background: var(--warn-soft); border-style: dashed; }
+.sw.plain { border-color: var(--line); background: var(--panel); }
+section { display: grid; gap: 12px; }
+.num { font-family: var(--font-mono); font-size: 13px; color: var(--accent); font-weight: 500; }
+.use { font-size: 13px; color: var(--muted); }
+.use b { color: var(--ink); font-weight: 600; }
+figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 14px; position: relative; }
+.scroll { overflow-x: auto; }
+figure svg { width: 100%; height: auto; display: block; min-width: 640px; }
+figcaption { font-size: 14px; color: var(--muted); max-width: 75ch; }
+figcaption strong { color: var(--ink); }
+svg text { font-family: var(--font-body); fill: var(--ink); }
+svg .t-title { font-size: 14px; font-weight: 600; }
+svg .t-sub { font-size: 12px; fill: var(--muted); }
+svg .t-small { font-size: 11px; fill: var(--muted); }
+svg .t-mono { font-family: var(--font-mono); font-size: 11px; fill: var(--muted); }
+svg .t-acc { fill: var(--accent); font-weight: 600; }
+svg .t-warn { fill: var(--warn); font-weight: 600; }
+svg .box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+svg .zone { fill: none; stroke: var(--line); stroke-width: 1.5; }
+svg .zone-acc { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; fill-opacity: 0.45; }
+svg .box-acc { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+svg .box-warn { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 6 4; }
+svg .box-fail { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 1.5; }
+svg .ln { stroke: var(--muted); stroke-width: 1.6; fill: none; }
+svg .ln-acc { stroke: var(--accent); stroke-width: 2; fill: none; }
+svg .ln-warn { stroke: var(--warn); stroke-width: 2; fill: none; }
+svg .divider { stroke: var(--line); stroke-width: 1; stroke-dasharray: 4 4; }
+svg .arrowhead { fill: var(--muted); }
+svg .arrowhead-acc { fill: var(--accent); }
+svg .arrowhead-warn { fill: var(--warn); }
+/* chart */
+.chart-legend { display: flex; gap: 18px; font-size: 13px; color: var(--muted); }
+.chart-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; margin-right: 6px; vertical-align: -1px; }
+#chart .grid { stroke: var(--line); stroke-width: 1; }
+#chart .axis { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+#chart .lab { font-size: 13px; fill: var(--ink); }
+#chart .val { font-size: 12px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+#chart .bar { stroke: var(--panel); stroke-width: 2; }
+#chart .hit { fill: transparent; cursor: default; }
+#tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 12px; padding: 6px 9px; border-radius: 6px; opacity: 0; transition: opacity .12s; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { #tip { transition: none; } }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 12.5px; }
+td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tag { display: inline-block; font-size: 11.5px; padding: 1px 8px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+.tag.me { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.tag.ai { color: var(--warn); border-color: var(--warn); background: var(--warn-soft); }
+.tag.mix { color: var(--ink); border-color: var(--line); background: var(--bg); }
+.tag.todo { color: var(--muted); border-color: var(--line); border-style: dashed; }
+.mods { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.mod { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 4px; font-size: 13.5px; }
+.mod.done { border-left-color: var(--ok); }
+.mod.wip { border-left-color: #c98500; }
+.mod.none { border-left-color: var(--line); border-left-style: dashed; }
+.mod .h { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+.mod .st { font-size: 12px; font-weight: 500; white-space: nowrap; }
+.mod.done .st { color: var(--ok); }
+.mod.wip .st { color: #a86f00; }
+.mod.none .st { color: var(--muted); }
+.mod p { margin: 0; color: var(--muted); font-size: 12.5px; }
+.cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.case { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 12.5px; display: grid; gap: 2px; background: var(--panel); }
+.case b { font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; }
+.case.o { border-top: 3px solid var(--ok); }
+.case.t { border-top: 3px solid #c98500; }
+.case.x { border-top: 3px solid var(--warn); }
+.note { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; font-size: 14px; display: grid; gap: 6px; }
+.note ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+code { font-family: var(--font-mono); font-size: 0.9em; }
+@media (max-width: 420px) { main { padding: 24px 16px 60px; } h1 { font-size: 23px; } }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>VoQuiz v2 그림 모음</h1>
+  <p class="lede">이력서 한 장과 면접 설명에 쓸 그림입니다. 코드, <code>notes/</code>, <code>ai_usage_log.md</code>, 21일 완성표를 바탕으로 그렸고 2026-11-06 기준이에요. 그림 1이 A4에 넣을 대표 그림이고, 나머지는 면접에서 하나씩 짚어 설명할 때 씁니다.</p>
+  <div class="legend-row">
+    <span><i class="sw acc"></i>브라우저 안에서 계산 (Gemma 4)</span>
+    <span><i class="sw plain"></i>우리 서버 · 코드 규칙</span>
+    <span><i class="sw wrn"></i>제3자 AI로 데이터가 나가는 길</span>
+  </div>
+</header>
+
+<!-- 1. Data flow -->
+<section id="data-flow">
+  <span class="num">그림 1 · A4 대표 그림</span>
+  <h2>데이터 흐름: AI 계산은 브라우저, 서버는 저장과 배달만</h2>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 510" role="img" aria-label="브라우저 안에서 PDF 읽기, 출제, 채점, 튜터가 모두 Gemma 4 엔진 하나를 쓰고, 서버에는 결과만 저장되며 서버는 모델 파일을 배달한다. 제3자 AI API와는 연결이 없다.">
+      <defs>
+        <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>
+        <marker id="a1b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead-acc"/></marker>
+      </defs>
+      <!-- browser zone -->
+      <rect x="20" y="40" width="620" height="455" rx="12" class="zone-acc"/>
+      <text x="40" y="68" class="t-title t-acc">사용자 브라우저 · WebGPU</text>
+      <text x="252" y="68" class="t-sub">AI 계산은 전부 여기서</text>
+
+      <!-- features -->
+      <rect x="40" y="90" width="250" height="58" rx="8" class="box"/>
+      <text x="54" y="114" class="t-title">단어장 PDF → 단어 목록</text>
+      <text x="54" y="134" class="t-sub">PDF.js 글자 층 · 스캔본은 OCR</text>
+
+      <rect x="40" y="170" width="250" height="58" rx="8" class="box"/>
+      <text x="54" y="194" class="t-title">시험 만들기 · 5형식</text>
+      <text x="54" y="214" class="t-sub">3형식은 코드, TOEFL·SAT만 AI</text>
+
+      <rect x="40" y="250" width="250" height="58" rx="8" class="box"/>
+      <text x="54" y="274" class="t-title">채점</text>
+      <text x="54" y="294" class="t-sub">빈 답·객관식은 코드, 주관식만 AI</text>
+
+      <rect x="40" y="330" width="250" height="58" rx="8" class="box"/>
+      <text x="54" y="354" class="t-title">AI 튜터 채팅</text>
+      <text x="54" y="374" class="t-sub">스트리밍 · 생각 모드</text>
+
+      <!-- jsonUtil -->
+      <rect x="330" y="90" width="110" height="218" rx="8" class="box"/>
+      <text x="385" y="180" text-anchor="middle" class="t-title">JSON 정리</text>
+      <text x="385" y="200" text-anchor="middle" class="t-title">+ 다시 묻기</text>
+      <text x="385" y="224" text-anchor="middle" class="t-mono">parseModelJson</text>
+      <text x="385" y="242" text-anchor="middle" class="t-small">최대 3번 시도</text>
+
+      <!-- engine -->
+      <rect x="480" y="90" width="140" height="298" rx="10" class="box-acc"/>
+      <text x="550" y="210" text-anchor="middle" class="t-title t-acc">Gemma 4 E4B</text>
+      <text x="550" y="232" text-anchor="middle" class="t-sub">LiteRT-LM · WebGPU</text>
+      <text x="550" y="252" text-anchor="middle" class="t-sub">엔진은 1개만</text>
+      <text x="550" y="270" text-anchor="middle" class="t-mono">getEngine</text>
+
+      <!-- feature -> jsonUtil -> engine -->
+      <line x1="290" y1="119" x2="328" y2="119" class="ln" marker-end="url(#a1)"/>
+      <line x1="290" y1="199" x2="328" y2="199" class="ln" marker-end="url(#a1)"/>
+      <line x1="290" y1="279" x2="328" y2="279" class="ln" marker-end="url(#a1)"/>
+      <line x1="440" y1="170" x2="478" y2="170" class="ln-acc" marker-start="url(#a1b)" marker-end="url(#a1b)"/>
+      <text x="459" y="160" text-anchor="middle" class="t-small">질문</text>
+      <line x1="290" y1="359" x2="478" y2="359" class="ln-acc" marker-start="url(#a1b)" marker-end="url(#a1b)"/>
+      <text x="385" y="350" text-anchor="middle" class="t-small">대화 (글자 단위로 흘려 받기)</text>
+
+      <!-- cache -->
+      <rect x="330" y="420" width="290" height="56" rx="8" class="box"/>
+      <text x="344" y="444" class="t-title">Cache Storage · 모델 2.8GB</text>
+      <text x="344" y="464" class="t-sub">SHA-256 검사를 통과한 파일만 저장</text>
+      <line x1="550" y1="420" x2="550" y2="391" class="ln-acc" marker-end="url(#a1b)"/>
+      <text x="558" y="410" class="t-small">엔진 올리기</text>
+
+      <!-- server -->
+      <rect x="690" y="40" width="250" height="310" rx="12" class="zone"/>
+      <text x="706" y="68" class="t-title">우리 서버</text>
+      <text x="778" y="68" class="t-sub">FastAPI · SQLite</text>
+      <rect x="705" y="86" width="220" height="44" rx="6" class="box"/>
+      <text x="719" y="113" class="t-sub" style="fill:var(--ink)">계정 · 로그인</text>
+      <rect x="705" y="140" width="220" height="44" rx="6" class="box"/>
+      <text x="719" y="167" class="t-sub" style="fill:var(--ink)">단어장 · 시험지 · 채점 결과</text>
+      <rect x="705" y="194" width="220" height="44" rx="6" class="box"/>
+      <text x="719" y="221" class="t-sub" style="fill:var(--ink)">PDF 시험지 · 결과표 만들기</text>
+      <rect x="705" y="248" width="220" height="44" rx="6" class="box"/>
+      <text x="719" y="275" class="t-sub" style="fill:var(--ink)">모델 파일 배달</text>
+      <text x="830" y="275" class="t-mono">/model</text>
+      <text x="706" y="330" class="t-small">AI 계산은 하지 않음</text>
+
+      <!-- browser -> server -->
+      <line x1="640" y1="162" x2="703" y2="162" class="ln" marker-end="url(#a1)"/>
+      <text x="671" y="152" text-anchor="middle" class="t-small">결과 저장</text>
+      <!-- server -> cache -->
+      <path d="M705,270 H665 V448 H622" class="ln" marker-end="url(#a1)"/>
+      <text x="673" y="372" class="t-small">모델 +</text>
+      <text x="673" y="387" class="t-small">이름표</text>
+
+      <!-- third party -->
+      <rect x="700" y="405" width="240" height="90" rx="10" class="box-warn"/>
+      <text x="820" y="436" text-anchor="middle" class="t-title t-warn">제3자 AI API (Gemini 등)</text>
+      <text x="820" y="460" text-anchor="middle" class="t-sub">v2에서는 호출하지 않음</text>
+      <line x1="805" y1="470" x2="835" y2="484" class="ln-warn"/>
+      <line x1="835" y1="470" x2="805" y2="484" class="ln-warn"/>
+    </svg>
+    </div>
+    <figcaption><strong>정확한 범위:</strong> AI가 처리하는 동안 학생 답안, 예문, 튜터 대화는 제3자 AI 서비스로 가지 않습니다. 단어장, 시험지, 채점 결과는 우리 서버에 저장되고 운영자가 볼 수 있어요. 그래서 "정보가 기기를 전혀 떠나지 않는다"고 쓰면 틀립니다(완성표 1부).</figcaption>
+  </figure>
+</section>
+
+<!-- 2. v1 vs v2 -->
+<section id="v1-v2">
+  <span class="num">그림 2</span>
+  <h2>v1과 v2: 바뀐 것은 Gemini로 가는 화살표 하나</h2>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 290" role="img" aria-label="v1은 서버가 학생 답안과 예문을 Gemini API로 보냈고, v2는 Gemma 4가 브라우저 안에서 모든 AI 일을 하며 서버와는 저장과 모델 배달만 주고받는다.">
+      <defs>
+        <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>
+        <marker id="a2w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead-warn"/></marker>
+      </defs>
+      <text x="20" y="26" class="t-title">v1 · voquiz.com (운영 중)</text>
+      <text x="500" y="26" class="t-title t-acc">v2 · 이번 프로젝트</text>
+      <line x1="480" y1="10" x2="480" y2="280" class="divider"/>
+
+      <!-- v1 -->
+      <rect x="20" y="45" width="140" height="215" rx="10" class="zone"/>
+      <text x="34" y="70" class="t-title">브라우저</text>
+      <rect x="32" y="150" width="116" height="96" rx="8" class="box"/>
+      <text x="90" y="176" text-anchor="middle" class="t-title">Gemma 2B</text>
+      <text x="90" y="196" text-anchor="middle" class="t-small">WebLLM · 1.4GB</text>
+      <text x="90" y="214" text-anchor="middle" class="t-small">주관식 채점 ·</text>
+      <text x="90" y="230" text-anchor="middle" class="t-small">튜터</text>
+
+      <rect x="215" y="45" width="100" height="215" rx="10" class="zone"/>
+      <text x="229" y="70" class="t-title">서버</text>
+      <text x="229" y="100" class="t-sub">단어 추출</text>
+      <text x="229" y="122" class="t-sub">문제 만들기</text>
+      <text x="229" y="144" class="t-sub">예문 첨삭</text>
+      <text x="229" y="166" class="t-sub">결과 저장</text>
+
+      <rect x="365" y="95" width="100" height="100" rx="10" class="box-warn"/>
+      <text x="415" y="138" text-anchor="middle" class="t-title t-warn">Gemini</text>
+      <text x="415" y="158" text-anchor="middle" class="t-sub">구글 API</text>
+
+      <line x1="160" y1="110" x2="213" y2="110" class="ln" marker-end="url(#a2)"/>
+      <text x="187" y="100" text-anchor="middle" class="t-small">PDF·답안</text>
+      <line x1="315" y1="135" x2="363" y2="135" class="ln-warn" marker-end="url(#a2w)"/>
+      <text x="340" y="125" text-anchor="middle" class="t-small" style="fill:var(--warn)">답안·예문</text>
+
+      <!-- v2 -->
+      <rect x="500" y="45" width="290" height="215" rx="10" class="zone-acc"/>
+      <text x="514" y="70" class="t-title t-acc">브라우저</text>
+      <rect x="515" y="85" width="260" height="160" rx="8" class="box-acc"/>
+      <text x="645" y="118" text-anchor="middle" class="t-title t-acc">Gemma 4 E4B</text>
+      <text x="645" y="138" text-anchor="middle" class="t-small">LiteRT-LM · 2.8GB</text>
+      <text x="645" y="166" text-anchor="middle" class="t-sub">단어 추출 · 출제 · 채점</text>
+      <text x="645" y="186" text-anchor="middle" class="t-sub">튜터 · 예문 첨삭</text>
+      <text x="645" y="216" text-anchor="middle" class="t-small">PDF 원본도 브라우저에서 읽음</text>
+
+      <rect x="845" y="45" width="100" height="215" rx="10" class="zone"/>
+      <text x="859" y="70" class="t-title">서버</text>
+      <text x="859" y="100" class="t-sub">결과 저장</text>
+      <text x="859" y="122" class="t-sub">PDF 만들기</text>
+      <text x="859" y="144" class="t-sub">모델 배달</text>
+
+      <line x1="790" y1="110" x2="843" y2="110" class="ln" marker-end="url(#a2)"/>
+      <text x="817" y="100" text-anchor="middle" class="t-small">결과</text>
+      <line x1="845" y1="200" x2="792" y2="200" class="ln" marker-end="url(#a2)"/>
+      <text x="817" y="190" text-anchor="middle" class="t-small">모델</text>
+    </svg>
+    </div>
+    <figcaption><strong>얻은 것:</strong> 답안이 제3자 AI로 가지 않음, API 비용과 하루 한도가 없음, 해외 AI가 막힌 곳에서도 쓸 수 있음. <strong>잃은 것:</strong> WebGPU가 없는 기기에서는 AI 기능을 못 씀(v1은 Gemini가 대신했음), 처음에 2.8GB를 받아야 함, 작은 모델의 품질. 면접에서는 이 둘을 같이 말하는 게 좋아요.</figcaption>
+  </figure>
+</section>
+
+<!-- 3. Six layers -->
+<section id="layers">
+  <span class="num">그림 3</span>
+  <h2>6층 구조: AI가 필요할 때만 아래층으로 내려간다</h2>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 340" role="img" aria-label="화면, 연결, 기능 부품, 공통 도구, 엔진, 모델 받기의 6층 구조. 채점할 때 객관식과 빈 답은 3층 기능 부품에서 끝나고 주관식만 5층 엔진까지 내려간다.">
+      <defs>
+        <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>
+        <marker id="a3b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead-acc"/></marker>
+      </defs>
+      <text x="720" y="24" class="t-title">예: "제출하고 채점"</text>
+      <!-- rows -->
+      <g>
+        <rect x="20" y="40" width="660" height="40" rx="6" class="box"/>
+        <text x="36" y="65" class="t-title">① 화면</text><text x="150" y="65" class="t-sub">index.html · app.js · 사용자가 누르는 곳</text>
+        <rect x="20" y="90" width="660" height="40" rx="6" class="box"/>
+        <text x="36" y="115" class="t-title">② 연결</text><text x="150" y="115" class="t-sub">window.OnDevice (index.js) · 요청을 부품으로 전달, 진행률 표시</text>
+        <rect x="20" y="140" width="660" height="40" rx="6" class="box"/>
+        <text x="36" y="165" class="t-title">③ 기능 부품</text><text x="150" y="165" class="t-sub">OCR · 단어 정리 · 출제 · 채점 · 첨삭 · 튜터</text>
+        <rect x="20" y="190" width="660" height="40" rx="6" class="box"/>
+        <text x="36" y="215" class="t-title">④ 공통 도구</text><text x="150" y="215" class="t-sub">AI 답을 JSON으로 정리, 깨지면 다시 묻기 (jsonUtil)</text>
+        <rect x="20" y="240" width="660" height="40" rx="6" class="box-acc"/>
+        <text x="36" y="265" class="t-title t-acc">⑤ 엔진</text><text x="150" y="265" class="t-sub">Gemma 4를 한 번만 켜서 모두 같이 씀 (getEngine · runPrompt)</text>
+        <rect x="20" y="290" width="660" height="40" rx="6" class="box"/>
+        <text x="36" y="315" class="t-title">⑥ 모델 받기</text><text x="150" y="315" class="t-sub">downloadModel → SHA-256 검사 → 캐시 ← 서버 /model</text>
+      </g>
+      <!-- paths -->
+      <line x1="740" y1="60" x2="740" y2="156" class="ln" marker-end="url(#a3)"/>
+      <circle cx="740" cy="160" r="5" class="arrowhead"/>
+      <text x="752" y="152" class="t-small">객관식 · 빈 답</text>
+      <text x="752" y="168" class="t-small">③에서 끝 (코드)</text>
+      <line x1="860" y1="60" x2="860" y2="256" class="ln-acc" marker-end="url(#a3b)"/>
+      <circle cx="860" cy="260" r="5" class="arrowhead-acc"/>
+      <text x="870" y="232" class="t-small" style="fill:var(--accent)">주관식만</text>
+      <text x="870" y="248" class="t-small" style="fill:var(--accent)">⑤까지</text>
+      <line x1="700" y1="60" x2="890" y2="60" class="divider"/>
+    </svg>
+    </div>
+    <figcaption><strong>규칙 세 가지:</strong> 위층이 아래층을 부르고, AI가 필요 없으면 아래로 내려가지 않고, 엔진은 한 번만 켭니다. 2.8GB가 그래픽 메모리에 올라가기 때문에 기능 부품들이 엔진 하나를 같이 써요.</figcaption>
+  </figure>
+</section>
+
+<!-- 4. Grading -->
+<section id="grading">
+  <span class="num">그림 4</span>
+  <h2>채점 흐름: 작은 모델이 틀리기 쉬운 곳은 코드가 먼저 막는다</h2>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 780 300" role="img" aria-label="답안이 빈 답이면 AI에 보내지 않고 오답, 객관식이면 글자 비교, 주관식이면 Gemma 4가 temperature 0으로 채점하고, JSON이 깨지면 글자 비교로 대신하며 재채점 버튼을 보여 준다.">
+      <defs>
+        <marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>
+        <marker id="a4w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead-warn"/></marker>
+      </defs>
+      <rect x="10" y="125" width="100" height="50" rx="8" class="box"/>
+      <text x="60" y="155" text-anchor="middle" class="t-title">답안 1개</text>
+
+      <polygon points="190,110 250,150 190,190 130,150" class="box"/>
+      <text x="190" y="155" text-anchor="middle" class="t-title">빈 답?</text>
+      <line x1="110" y1="150" x2="128" y2="150" class="ln" marker-end="url(#a4)"/>
+
+      <rect x="130" y="15" width="120" height="55" rx="8" class="box"/>
+      <text x="190" y="39" text-anchor="middle" class="t-title">오답 (미응답)</text>
+      <text x="190" y="58" text-anchor="middle" class="t-small">AI에 안 보냄</text>
+      <line x1="190" y1="110" x2="190" y2="72" class="ln" marker-end="url(#a4)"/>
+      <text x="198" y="95" class="t-small">예</text>
+
+      <polygon points="350,110 410,150 350,190 290,150" class="box"/>
+      <text x="350" y="155" text-anchor="middle" class="t-title">객관식?</text>
+      <line x1="250" y1="150" x2="288" y2="150" class="ln" marker-end="url(#a4)"/>
+      <text x="269" y="142" text-anchor="middle" class="t-small">아니오</text>
+
+      <rect x="290" y="15" width="120" height="55" rx="8" class="box"/>
+      <text x="350" y="39" text-anchor="middle" class="t-title">글자 비교</text>
+      <text x="350" y="58" text-anchor="middle" class="t-small">코드로 채점</text>
+      <line x1="350" y1="110" x2="350" y2="72" class="ln" marker-end="url(#a4)"/>
+      <text x="358" y="95" class="t-small">예</text>
+
+      <rect x="440" y="122" width="150" height="56" rx="8" class="box-acc"/>
+      <text x="515" y="146" text-anchor="middle" class="t-title t-acc">Gemma 4 채점</text>
+      <text x="515" y="166" text-anchor="middle" class="t-small">뜻 비교 · temperature 0</text>
+      <line x1="410" y1="150" x2="438" y2="150" class="ln" marker-end="url(#a4)"/>
+
+      <polygon points="680,110 745,150 680,190 615,150" class="box"/>
+      <text x="680" y="155" text-anchor="middle" class="t-title">JSON 정상?</text>
+      <line x1="590" y1="150" x2="613" y2="150" class="ln" marker-end="url(#a4)"/>
+
+      <rect x="620" y="15" width="120" height="55" rx="8" class="box"/>
+      <text x="680" y="39" text-anchor="middle" class="t-title">AI 채점 결과</text>
+      <text x="680" y="58" text-anchor="middle" class="t-small">문항별 피드백</text>
+      <line x1="680" y1="110" x2="680" y2="72" class="ln" marker-end="url(#a4)"/>
+      <text x="688" y="95" class="t-small">예</text>
+
+      <rect x="590" y="230" width="180" height="58" rx="8" class="box-fail"/>
+      <text x="680" y="254" text-anchor="middle" class="t-title t-warn">글자 비교로 대신</text>
+      <text x="680" y="274" text-anchor="middle" class="t-small">"AI 채점 실패" 표시 · 재채점</text>
+      <line x1="680" y1="190" x2="680" y2="228" class="ln-warn" marker-end="url(#a4w)"/>
+      <text x="688" y="214" class="t-small" style="fill:var(--warn)">3번 실패</text>
+
+      <text x="20" y="235" class="t-sub">근거 (v1 실험): Gemma 2B가 빈 답 2개를</text>
+      <text x="20" y="253" class="t-sub">둘 다 정답으로 처리했다 → 빈 답은 코드로 먼저 거름</text>
+    </svg>
+    </div>
+    <figcaption>AI가 실패해도 시험지 전체가 멈추지 않습니다. 실패한 문항만 글자 비교로 채점하고 결과 화면에 표시해서, 나중에 AI로 다시 채점할 수 있게 했어요(<code>notes/grading_rules.md</code>). 같은 답에는 늘 같은 결과가 나오도록 temperature를 0으로 고정했습니다.</figcaption>
+  </figure>
+</section>
+
+<!-- 5. Model delivery -->
+<section id="model">
+  <span class="num">그림 5</span>
+  <h2>3GB 모델 배달: 검사를 통과한 파일만 캐시에 넣는다</h2>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 290" role="img" aria-label="첫 방문에는 이름표를 받고 모델을 받은 뒤 SHA-256 검사를 통과해야 캐시에 저장하고 엔진을 올린다. 검사에 실패하면 버린다. 두 번째 방문부터는 캐시에서 꺼내 크기만 확인하고 서버에 모델을 요청하지 않는다.">
+      <defs>
+        <marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>
+        <marker id="a5b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead-acc"/></marker>
+        <marker id="a5w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead-warn"/></marker>
+      </defs>
+      <text x="20" y="24" class="t-title">첫 방문</text>
+      <rect x="20" y="40" width="165" height="60" rx="8" class="box"/>
+      <text x="34" y="64" class="t-title">이름표 받기</text><text x="34" y="84" class="t-small">버전 · 크기 · sha256</text>
+      <rect x="205" y="40" width="165" height="60" rx="8" class="box"/>
+      <text x="219" y="64" class="t-title">모델 받기 2.8GB</text><text x="219" y="84" class="t-small">진행률 · 중간 취소 가능</text>
+      <rect x="390" y="40" width="165" height="60" rx="8" class="box"/>
+      <text x="404" y="64" class="t-title">SHA-256 검사</text><text x="404" y="84" class="t-small">Web Worker · 약 33초</text>
+      <rect x="575" y="40" width="165" height="60" rx="8" class="box"/>
+      <text x="589" y="64" class="t-title">캐시에 저장</text><text x="589" y="84" class="t-small">키 = 파일?v=버전</text>
+      <rect x="760" y="40" width="180" height="60" rx="8" class="box-acc"/>
+      <text x="774" y="64" class="t-title t-acc">엔진 올리기</text><text x="774" y="84" class="t-small">Gemma 4 준비 완료</text>
+      <line x1="185" y1="70" x2="203" y2="70" class="ln" marker-end="url(#a5)"/>
+      <line x1="370" y1="70" x2="388" y2="70" class="ln" marker-end="url(#a5)"/>
+      <line x1="555" y1="70" x2="573" y2="70" class="ln" marker-end="url(#a5)"/>
+      <line x1="740" y1="70" x2="758" y2="70" class="ln" marker-end="url(#a5)"/>
+      <text x="564" y="32" text-anchor="middle" class="t-small">일치하면</text>
+
+      <line x1="472" y1="100" x2="472" y2="128" class="ln-warn" marker-end="url(#a5w)"/>
+      <rect x="390" y="130" width="165" height="36" rx="6" class="box-fail"/>
+      <text x="472" y="153" text-anchor="middle" class="t-sub" style="fill:var(--warn)">불일치 → 버리고 오류</text>
+
+      <text x="20" y="194" class="t-title">두 번째 방문부터</text>
+      <rect x="20" y="210" width="165" height="60" rx="8" class="box"/>
+      <text x="34" y="234" class="t-title">이름표 받기</text><text x="34" y="254" class="t-small">버전이 같은지 확인</text>
+      <rect x="205" y="210" width="350" height="60" rx="8" class="box"/>
+      <text x="219" y="234" class="t-title">캐시에서 꺼내기</text><text x="219" y="254" class="t-small">크기만 확인 · 서버 /model 요청 0건</text>
+      <rect x="760" y="210" width="180" height="60" rx="8" class="box-acc"/>
+      <text x="774" y="234" class="t-title t-acc">엔진 올리기</text><text x="774" y="254" class="t-small">다시 받지 않음</text>
+      <line x1="185" y1="240" x2="203" y2="240" class="ln" marker-end="url(#a5)"/>
+      <line x1="555" y1="240" x2="758" y2="240" class="ln-acc" marker-end="url(#a5b)"/>
+      <text x="657" y="230" text-anchor="middle" class="t-small" style="fill:var(--accent)">0.0초 · 받기 생략</text>
+    </svg>
+    </div>
+    <figcaption>HuggingFace와 jsDelivr는 중국에서 막혀 있어서 모델과 라이브러리를 우리 서버에서 내려줍니다. 버전이 바뀌면 캐시 키가 달라져서 새 파일을 받고, 옛 버전은 지워요. 측정값은 <code>notes/timing.md</code> 기준(M4 MacBook Air 16GB, 로컬 서버)으로, 받기 8.4~12.9초, 해시 검사 33.3초, 두 번째 방문 요청 0건입니다. 2단계(캐시 저장·삭제)는 Claude가 작성했어요.</figcaption>
+  </figure>
+</section>
+
+<!-- 6. JSON cases -->
+<section id="json">
+  <span class="num">그림 6</span>
+  <h2>AI 답에서 JSON 꺼내기: 정규식만으로는 12가지 중 4가지를 못 막는다</h2>
+  <figure>
+    <div class="cases">
+      <div class="case o"><b>1 코드펜스</b>```json 으로 감쌈</div>
+      <div class="case o"><b>2 앞 설명</b>"네, 만들어드릴게요: {…}"</div>
+      <div class="case o"><b>3 뒤 설명</b>"{…} 이상입니다."</div>
+      <div class="case t"><b>4 끝 쉼표</b>{"a":"2",}</div>
+      <div class="case t"><b>5 배열 끝 쉼표</b>["사과","배",]</div>
+      <div class="case x"><b>6 따옴표 안 괄호</b>"배열 끝은 ]"</div>
+      <div class="case x"><b>7 이스케이프</b>\"안녕\"</div>
+      <div class="case o"><b>8 객체 하나만</b>배열로 감싸기</div>
+      <div class="case t"><b>9 중첩 구조</b>{"quiz":[…]}</div>
+      <div class="case x"><b>10 설명 속 [1]</b>첫 JSON에서 멈춰야 함</div>
+      <div class="case x"><b>11 중간에 잘림</b>토큰 한도</div>
+      <div class="case o"><b>12 JSON 없음</b>실패 → 다시 묻기</div>
+    </div>
+    <div class="legend-row">
+      <span><i class="sw" style="border-color:var(--ok)"></i>정규식으로 충분 (5)</span>
+      <span><i class="sw" style="border-color:#c98500"></i>정규식 + 보정 (3)</span>
+      <span><i class="sw" style="border-color:var(--warn)"></i>따옴표·괄호를 세는 파서 필요 (4)</span>
+    </div>
+    <figcaption>그래서 <code>parseModelJson</code>은 글자를 하나씩 읽으며 따옴표 안팎과 괄호 깊이를 셉니다. 실패하면 <code>null</code>을 돌려주고, <code>runPromptExpectingJson</code>이 "JSON만 다시 써라"는 안내를 붙여 최대 2번 더 물어봐요. <strong>주의:</strong> 12가지 예시와 테스트 케이스 11개는 Claude가 만들었다고 사용 기록에 적혀 있어요(10-15). 파서는 직접 작성했습니다.</figcaption>
+  </figure>
+</section>
+
+<!-- 7. Eval chart -->
+<section id="eval">
+  <span class="num">그림 7</span>
+  <h2>왜 Gemma 4인가: 사람 채점과의 일치가 60%(Gemma 2B)에서 84~88%로 올라 Gemini와 같아졌다</h2>
+  <figure>
+    <div class="chart-legend">
+      <span><i style="background:var(--s-gemini)"></i>Gemini (클라우드, v1 서버)</span>
+      <span><i style="background:var(--s-gemma)"></i>Gemma 2B (브라우저, v1)</span>
+      <span><i style="background:var(--s-g4a)"></i>Gemma 4 E4B · v1 조건</span>
+      <span><i style="background:var(--s-g4b)"></i>Gemma 4 E4B · v2 앱</span>
+    </div>
+    <div class="scroll">
+      <svg id="chart" viewBox="0 0 760 330" role="img" aria-label="25문항 기준 사람 채점과 일치: Gemini 22, Gemma 2B 15, Gemma 4 v1 조건 21, Gemma 4 v2 앱 22. 틀린 답을 정답 처리: Gemini 3, Gemma 2B 8, Gemma 4 3과 3. 맞는 답을 오답 처리: Gemini 0, Gemma 2B 2, Gemma 4 1과 0."></svg>
+    </div>
+    <div id="tip" role="status" aria-live="polite"></div>
+    <table>
+      <thead><tr><th>지표 (25문항 중)</th><th>Gemini</th><th>Gemma 2B</th><th>Gemma 4 · v1 조건</th><th>Gemma 4 · v2 앱</th></tr></thead>
+      <tbody>
+        <tr><td>사람 채점과 일치</td><td class="n">22 (88%)</td><td class="n">15 (60%)</td><td class="n">21 (84%)</td><td class="n">22 (88%)</td></tr>
+        <tr><td>틀린 답을 정답 처리 (과잉 관대)</td><td class="n">3</td><td class="n">8</td><td class="n">3</td><td class="n">3</td></tr>
+        <tr><td>맞는 답을 오답 처리 (과잉 엄격)</td><td class="n">0</td><td class="n">2</td><td class="n">1</td><td class="n">0</td></tr>
+        <tr><td>빈 답 2개 처리</td><td class="n">2개 모두 오답</td><td class="n">2개 모두 정답 처리</td><td class="n">2개 모두 오답 (모델)</td><td class="n">2개 모두 오답 (코드 규칙)</td></tr>
+        <tr><td>JSON이 깨진 묶음 (8개 중)</td><td class="n">–</td><td class="n">3</td><td class="n">0</td><td class="n">0</td></tr>
+        <tr><td>40문항 전체: 사람 채점과 일치</td><td class="n">35 (87.5%)</td><td class="n">–</td><td class="n">35 (87.5%)</td><td class="n">34 (85%)</td></tr>
+      </tbody>
+    </table>
+    <figcaption>합성 데이터 40문항, 사람 채점을 정답으로 봤어요. 차트는 Gemma 2B 기록이 있는 25문항 기준입니다. "v1 조건"은 모델만 바꾸고 나머지(같은 프롬프트, 재시도 없음, 빈 답도 모델이 판단)는 v1 실험과 같게 한 것이고, "v2 앱"은 실제 앱의 <code>gradeExam</code>(빈 답 코드 규칙, 재시도)이에요. Gemma 4는 JSON이 깨진 묶음이 없었고, 사람과 다르게 판정한 문항은 전부 동의어·부분·경계·오타 문항이었으며, 40문항 전체에서 틀린 답을 정답 처리한 4문항은 Gemini와 같았어요. 한계: 조건마다 1번 실행, 기기 1대(MacBook Air M4, Firefox), 사람 정답은 직접 정함. 자료: <code>eval/results_gemma4_*.json</code>, <code>notes/eval_gemma4.md</code>.</figcaption>
+  </figure>
+</section>
+
+<!-- 8. Modules & authorship -->
+<section id="modules">
+  <span class="num">그림 8</span>
+  <h2>9개 모듈 진행 상황과 누가 만들었나</h2>
+  <div class="mods">
+    <div class="mod done"><div class="h">M1 JSON 파싱 · 재시도<span class="st">완료</span></div><p><span class="tag me">직접</span> 반복문 오류 수정과 재시도 방식 개선은 Claude</p></div>
+    <div class="mod done"><div class="h">M2 모델 받기 · 캐시<span class="st">완료</span></div><p><span class="tag mix">직접 + Claude</span> 1단계는 직접, 2단계·isModelCached·삭제는 Claude</p></div>
+    <div class="mod done"><div class="h">M3 엔진 (싱글톤)<span class="st">완료</span></div><p><span class="tag mix">직접 + Claude</span> await 누락·싱글톤 버그 수정, 스트리밍은 Claude</p></div>
+    <div class="mod done"><div class="h">M4 출제 3형식 (AI 없음)<span class="st">완료</span></div><p><span class="tag mix">직접 + Claude</span> 섞기 수정은 직접, 보강 7건과 테스트 9개는 Claude</p></div>
+    <div class="mod done"><div class="h">M5 채점<span class="st">완료 · 10-29</span></div><p><span class="tag me">직접</span> 사용 기록에 항목 없음 → 확인 필요</p></div>
+    <div class="mod done"><div class="h">M6 TOEFL · SAT<span class="st">완료 · 11-05</span></div><p><span class="tag me">직접</span> 사용 기록에 항목 없음 → 확인 필요</p></div>
+    <div class="mod wip"><div class="h">M7 PDF → 단어 목록<span class="st">구현됨 · 커밋 전</span></div><p><span class="tag me">직접</span> extractWordsFromFile 연결부는 Claude</p></div>
+    <div class="mod done"><div class="h">M8 예문 첨삭 · 튜터<span class="st">완료</span></div><p><span class="tag mix">직접 + Claude</span> 첨삭은 직접, 튜터 화면은 Claude, 규칙글은 v1을 직접 다듬음</p></div>
+    <div class="mod done"><div class="h">M9 Gemma 4 채점 실험<span class="st">완료 · 11-06</span></div><p><span class="tag mix">직접 + Claude</span> 실험 실행은 직접, 실험 페이지와 결과 정리 초안은 Claude</p></div>
+  </div>
+  <div class="note">
+    <strong>처음부터 Claude가 만든 부분 (이력서에 밝힐 것)</strong>
+    <ul>
+      <li>화면 전체(index.html · app.js · style.css · 튜터 채팅 화면), 서버 v2 변경분, 연결 코드(index.js · config.js · runtime.js)</li>
+      <li>OCR(ocr.js), 모델 파일 지문 검사(sha256 · hashWorker · hashCheck), 실험 페이지, tools/ 스크립트, 21일 완성표</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 9. Timeline -->
+<section id="timeline">
+  <span class="num">그림 9</span>
+  <h2>타임라인: 커밋과 AI 사용 기록</h2>
+  <figure>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>날짜</th><th>직접 한 일</th><th>Claude가 한 일</th><th>커밋</th></tr></thead>
+      <tbody>
+        <tr><td class="n">10-01 ~ 10-14</td><td>계획 요청, v1 코드 제공</td><td>21일 완성표, v2 뼈대 (UI · 서버 · OCR · 해시 · TODO 틀)</td><td class="n"><code>d48a7b7</code></td></tr>
+        <tr><td class="n">10-15 · D1</td><td>환경 확인</td><td>JSON 깨짐 예시 12개, 테스트 케이스 11개</td><td class="n"><code>710c9aa</code></td></tr>
+        <tr><td class="n">10-21 · D2</td><td>parseModelJson 작성</td><td>피드백만 줌 (코드 수정 없음)</td><td class="n"><code>4518088</code></td></tr>
+        <tr><td class="n">10-22 · D3</td><td>runPromptExpectingJson 작성</td><td>반복문 오류 수정, 재시도 방식 개선</td><td class="n"><code>05fd869</code></td></tr>
+        <tr><td class="n">10-23 · D4–D9</td><td>downloadModel 1단계, 시간·메모리 측정</td><td>엔진 버그 수정, 튜터 화면, 모델 캐시 2단계, 다운로드 UI</td><td class="n"><code>3b41198</code> <code>33e8c8c</code></td></tr>
+        <tr><td class="n">10-26 · D10</td><td>출제 3형식, 섞기 수정</td><td>출제 보강 7건, 테스트 9개, headless 확인</td><td class="n"><code>b7cba30</code> <code>428eef0</code></td></tr>
+        <tr><td class="n">10-29 · D11–12</td><td>채점 1·2단계 (빈 답 · 객관식 · 주관식 · 폴백)</td><td>기록 없음</td><td class="n"><code>29acadd</code> <code>68abbb2</code></td></tr>
+        <tr><td class="n">11-05 · D15</td><td>TOEFL · SAT 출제</td><td>기록 없음</td><td class="n"><code>f4dd59b</code></td></tr>
+        <tr><td class="n">남은 일</td><td>단어 추출 커밋, 예문 첨삭, Gemma 4 실험, 시연 영상</td><td></td><td></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <figcaption>10-26 이후로 <code>ai_usage_log.md</code>에 기록이 없어요. 10-29와 11-05 작업에 AI 도구를 썼다면 지금 채워 두세요. 기억에 의존해 나중에 쓰면 틀린다고 완성표 5부에도 적혀 있습니다.</figcaption>
+  </figure>
+</section>
+
+</main>
+<script>
+(function () {
+  var data = [
+    { k: '사람 채점과 일치', gemini: 22, gemma: 15, g4a: 21, g4b: 22 },
+    { k: '틀린 답을 정답 처리', gemini: 3, gemma: 8, g4a: 3, g4b: 3 },
+    { k: '맞는 답을 오답 처리', gemini: 0, gemma: 2, g4a: 1, g4b: 0 }
+  ];
+  var series = [['gemini', 'Gemini', 'var(--s-gemini)'], ['gemma', 'Gemma 2B', 'var(--s-gemma)'], ['g4a', 'Gemma 4 (v1 조건)', 'var(--s-g4a)'], ['g4b', 'Gemma 4 (v2 앱)', 'var(--s-g4b)']];
+  var svg = document.getElementById('chart');
+  var tip = document.getElementById('tip');
+  var NS = 'http://www.w3.org/2000/svg';
+  var x0 = 220, x1 = 690, max = 25, bh = 15, gap = 3, groupH = bh * series.length + gap * (series.length - 1), top = 20, groupGap = 28;
+  function sx(v) { return x0 + (x1 - x0) * v / max; }
+  function el(name, attrs, text) {
+    var e = document.createElementNS(NS, name);
+    for (var a in attrs) e.setAttribute(a, attrs[a]);
+    if (text != null) e.textContent = text;
+    svg.appendChild(e);
+    return e;
+  }
+  var bottom = top + data.length * groupH + (data.length - 1) * groupGap;
+  for (var t = 0; t <= max; t += 5) {
+    el('line', { x1: sx(t), x2: sx(t), y1: top - 6, y2: bottom + 4, class: 'grid' });
+    el('text', { x: sx(t), y: bottom + 20, 'text-anchor': 'middle', class: 'axis' }, String(t));
+  }
+  el('text', { x: x1, y: bottom + 38, 'text-anchor': 'end', class: 'axis' }, '문항 수 (25문항 중)');
+  function bar(x, y, w, h, r) {
+    if (w <= 0) return '';
+    r = Math.min(r, w, h / 2);
+    return 'M' + x + ',' + y + ' H' + (x + w - r) + ' Q' + (x + w) + ',' + y + ' ' + (x + w) + ',' + (y + r) +
+      ' V' + (y + h - r) + ' Q' + (x + w) + ',' + (y + h) + ' ' + (x + w - r) + ',' + (y + h) + ' H' + x + ' Z';
+  }
+  data.forEach(function (d, i) {
+    var gy = top + i * (groupH + groupGap);
+    el('text', { x: x0 - 12, y: gy + groupH / 2 + 4, 'text-anchor': 'end', class: 'lab' }, d.k);
+    series.forEach(function (s, j) {
+      var v = d[s[0]], y = gy + j * (bh + gap);
+      if (v > 0) el('path', { d: bar(x0, y, sx(v) - x0, bh, 4), class: 'bar', style: 'fill:' + s[2] });
+      var pct = i === 0 ? ' (' + Math.round(v / max * 100) + '%)' : '';
+      el('text', { x: sx(v) + 6, y: y + bh / 2 + 4, class: 'val' }, v + pct);
+      var hit = el('rect', { x: x0, y: y - 2, width: x1 - x0, height: bh + 4, class: 'hit' });
+      var msg = s[1] + ' · ' + d.k + ': ' + v + ' / 25';
+      hit.addEventListener('mousemove', function (ev) {
+        var box = tip.parentNode.getBoundingClientRect();
+        tip.textContent = msg;
+        tip.style.left = (ev.clientX - box.left + 12) + 'px';
+        tip.style.top = (ev.clientY - box.top - 30) + 'px';
+        tip.style.opacity = 1;
+      });
+      hit.addEventListener('mouseleave', function () { tip.style.opacity = 0; });
+    });
+  });
+})();
+</script>
+</body>
+</html>

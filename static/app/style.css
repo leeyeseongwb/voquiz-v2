@@ -1257,26 +1257,52 @@ h2 .ico, h3 .ico { width: 1em; height: 1em; vertical-align: -0.1em; margin-right
 .pdf-seg { display: flex; gap: 6px; }
 .pdf-seg button { flex: 1; padding: 8px; border-radius: 8px; background: var(--card-2); color: var(--muted); font-size: .82rem; font-weight: 600; border: 1px solid transparent; }
 .pdf-seg button:hover { color: var(--text); }
-.pdf-seg button.on { background: rgba(41,121,255,.14); color: var(--primary); border-color: var(--primary); }
+.pdf-seg button.on { background: var(--brand-soft); color: var(--primary); border-color: var(--primary); }
 .pdf-check { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: .88rem; cursor: pointer; }
 .pdf-check input { width: 16px; height: 16px; accent-color: var(--primary); }
 
 .pdf-preview-wrap { display: flex; flex-direction: column; }
 .pdf-preview-label { font-size: .8rem; color: var(--muted); margin-bottom: 8px; }
 .pdf-preview { background: #6b7280; border-radius: 10px; padding: 16px; max-height: 64vh; overflow-y: auto; }
-.pv-page { background: #fff; color: #111; border-radius: 4px; padding: 22px 26px; box-shadow: 0 4px 16px rgba(0,0,0,.25); line-height: 1.5; }
-.pv-title { font-size: 1.5em; font-weight: 800; text-align: center; }
-.pv-brand { font-size: .7em; color: #888; text-align: center; margin-top: 2px; }
-.pv-fields { font-size: .85em; color: #333; border-top: 1px solid #ccc; margin-top: 10px; padding-top: 8px; }
-.pv-body { margin-top: 12px; }
+/* PDF 미리보기: pdf_export.py 와 같은 라이트 모드 색 · 모양 (다크 모드에서도 종이는 흰색) */
+.pv-page { --pv-ink: #0e1016; --pv-muted: #6b7080; --pv-line: #e1dfd6; --pv-card: #f6f5f0; --pv-brand: #3f5bf1; --pv-soft: #e9edff;
+    background: #fff; color: var(--pv-ink); border-radius: 4px; padding: 20px 26px 26px; box-shadow: 0 4px 16px rgba(0,0,0,.25); line-height: 1.5; }
+.pv-chrome { display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; margin-bottom: 14px;
+    border-bottom: 1px solid var(--pv-line); font-size: .72em; color: var(--pv-muted); }
+.pv-logo { display: block; height: 18px; width: auto; }
+.pv-title { font-size: 1.75em; font-weight: 800; letter-spacing: -.01em; line-height: 1.3; }
+.pv-meta { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: .8em; color: var(--pv-muted); }
+.pv-pill { background: var(--pv-soft); color: var(--pv-brand); font-weight: 700; border-radius: 99px; padding: 1px 8px; }
+.pv-fields { display: grid; grid-template-columns: 44fr 30fr 26fr; height: 3.6em; margin-top: 12px; font-size: .75em; color: var(--pv-muted);
+    background: var(--pv-card); border: 1px solid var(--pv-line); border-radius: 8px; }
+.pv-fields span { position: relative; padding: 6px 10px; font-weight: 700; }
+.pv-fields span + span { border-left: 1px solid var(--pv-line); }
+.pv-fields em { position: absolute; right: 10px; bottom: 6px; font-style: normal; font-weight: 400; }
+.pv-body { margin-top: 16px; }
 .pv-2col .pv-body { column-count: 2; column-gap: 22px; }
-.pv-q { break-inside: avoid; }
-.pv-qtext { font-weight: 600; }
-.pv-opt { padding-left: 14px; color: #222; }
-.pv-blank { border-bottom: 1px solid #333; height: 1px; margin: 8px 14px 0; }
-.pv-page-break { text-align: center; font-weight: 700; color: #666; margin: 20px 0 10px; border-top: 1px dashed #bbb; padding-top: 12px; }
-.pv-ans { font-size: .92em; margin-bottom: 5px; }
-.pv-exp { color: #777; font-size: .9em; }
+.pv-2col .pv-body.pv-nocols { column-count: auto; }   /* 표는 .pv-tables 가 직접 2단으로 나눈다 */
+.pv-q { display: grid; grid-template-columns: 2.3em 1fr; gap: 0 .6em; break-inside: avoid; }
+.pv-num { height: 1.6em; line-height: 1.6em; border-radius: 99px; text-align: center; font-size: .9em; font-weight: 700;
+    background: var(--pv-soft); color: var(--pv-brand); }
+.pv-qtext.strong { font-weight: 700; }
+.pv-opts { display: grid; gap: .25em .8em; margin-top: .35em; font-size: .92em; }
+.pv-opt i { display: inline-grid; place-items: center; width: 1.3em; height: 1.3em; margin-right: .4em; border: 1px solid var(--pv-line);
+    border-radius: 50%; font-style: normal; font-size: .72em; font-weight: 700; color: var(--pv-muted); vertical-align: .1em; }
+.pv-inline { display: flex; align-items: flex-end; gap: 1em; }
+.pv-inline .pv-qtext { min-width: 36%; }
+.pv-line { flex: 1; border-bottom: 1px solid var(--pv-line); height: 1px; margin-bottom: .35em; }
+.pv-q > .pv-line { grid-column: 2; margin-top: 1.3em; }
+.pv-card { margin-bottom: .5em; padding: .6em .85em; line-height: 1.7; background: var(--pv-card); border: 1px solid var(--pv-line); border-radius: 8px; }
+.pv-card-head { font-size: .78em; color: var(--pv-muted); }
+.pv-card-head b { color: var(--pv-brand); margin-right: .5em; }
+.pv-bn { margin-right: 2px; padding: 0 3px; border-radius: 3px; font-size: .75em; font-weight: 700; background: var(--pv-soft); color: var(--pv-brand); }
+.pv-tables { display: grid; align-items: start; }
+.pv-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.pv-table th { padding: 3px 6px; text-align: left; font-size: .75em; background: var(--pv-soft); color: var(--pv-brand); border: 1px solid var(--pv-line); }
+.pv-table td { padding: 0 6px; border: 1px solid var(--pv-line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-tables:not(.no-num) .pv-table th:first-child, .pv-tables:not(.no-num) .pv-table td:first-child { width: 2.6em; text-align: center; }
+.pv-tables:not(.no-num) .pv-table td:first-child { color: var(--pv-muted); font-size: .9em; }
+.pv-tables:not(.no-num) .pv-table th:nth-child(2), .pv-tables.no-num .pv-table th:first-child { width: 42%; }
 
 @media (max-width: 760px) {
     .pdf-layout { grid-template-columns: 1fr; }
@@ -1319,7 +1345,7 @@ h2 .ico, h3 .ico { width: 1em; height: 1em; vertical-align: -0.1em; margin-right
 #calday-modal .modal-card { max-width: 620px; }
 
 /* PDF 미리보기: 정답 별도 안내 */
-.pv-note { margin-top: 16px; font-size: .82em; color: #888; border-top: 1px dashed #ccc; padding-top: 10px; }
+.pv-note { margin-top: 16px; font-size: .82em; color: #6b7080; border-top: 1px dashed #e1dfd6; padding-top: 10px; }
 
 /* ============================================================
    단어장 표 · 학습법 · 새 학습 모드 · 공유 · 사용량
@@ -2001,6 +2027,10 @@ input:focus, textarea:focus { outline: none; border-color: var(--primary) !impor
 .wz-go { display: flex; justify-content: flex-end; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--border); }
 .wz-go .btn-primary { width: auto; padding: 14px 26px; font-size: 1rem; }
 .count-chip:not(.selected):hover { transform: translateY(-4px); border-color: var(--primary); background: var(--brand-soft); box-shadow: 0 18px 30px -20px rgba(63,91,241,.55); }
+/* 단어 수보다 많은 문항 수: 흐리게 + 못 고름 (opacity 를 쓰면 호버 안내 말풍선까지 흐려져서 색으로만) */
+.count-chip.off { cursor: not-allowed; color: color-mix(in srgb, var(--muted) 50%, transparent); background: var(--card-2); }
+.count-chip.off small { color: inherit; }
+.count-chip.off:hover { transform: none; border-color: var(--border); background: var(--card-2); box-shadow: none; }
 
 /* TOEFL 난이도 카드 (3단계 위쪽, TOEFL 만) */
 #ec-difficulty { margin-bottom: 26px; }
@@ -2243,3 +2273,48 @@ body.chat-pop-open #chat-fab { display: none; }
 
 /* SAT: 문제 글이 "문단\n\n질문" 이라 줄바꿈을 살린다 (응시 · 미리보기 · 결과 · 인쇄) */
 .q-text, .qpv-q, .rep-q .rq-title, .pv-qtext { white-space: pre-line; }
+
+/* ============================================================
+   백그라운드 작업 (단어장 만들기 · 시험지 생성) — app.js bgRender
+   ============================================================ */
+.bg-send-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.slow-help { margin-top: 10px; font-size: .85rem; color: var(--text); }
+.slow-help summary { cursor: pointer; color: var(--primary); font-weight: 500; }
+.slow-help ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.6; }
+.slow-help li { margin-bottom: 4px; }
+
+/* 오른쪽 아래, AI 튜터 버튼(#chat-fab) 왼쪽 */
+.bg-tray {
+    position: fixed; right: 92px; bottom: 22px; z-index: 1150;
+    width: 340px; max-width: calc(100vw - 24px);
+    display: flex; flex-direction: column; gap: 8px;
+}
+.bg-job {
+    background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.18); padding: 12px 14px; font-size: .85rem;
+}
+.bg-job.done { border-left: 4px solid var(--green); }
+.bg-job.error { border-left: 4px solid var(--red); }
+.bg-row { display: flex; align-items: center; gap: 8px; }
+.bg-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bg-time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: .8rem; }
+.bg-msg { color: var(--muted); margin: 4px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bg-track { height: 6px; background: var(--card-2); border-radius: 20px; overflow: hidden; margin-top: 8px; }
+.bg-bar { height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 20px; transition: width .3s ease; }
+.bg-btns { display: flex; justify-content: flex-end; align-items: center; gap: 4px; margin-top: 8px; }
+.bg-btns .btn-mini.primary { background: var(--primary); color: #fff; }
+.bg-state { width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    font-size: .7rem; font-weight: 700; color: #fff; flex: none; }
+.bg-state.ok { background: var(--green); }
+.bg-state.err { background: var(--red); }
+.bg-spin { width: 16px; height: 16px; border-radius: 50%; flex: none;
+    border: 2px solid var(--border); border-top-color: var(--primary); animation: bg-spin .9s linear infinite; }
+@keyframes bg-spin { to { transform: rotate(360deg); } }
+
+/* 튜터 전체 화면은 아래에 입력창이 있어서 막대를 위로 */
+body.tutor-full .bg-tray { right: 22px; bottom: auto; top: 16px; }
+/* 좁은 화면: 막대가 가로를 다 쓰니 토스트를 그 위로 */
+@media (max-width: 560px) {
+    .bg-tray { left: 12px; right: 12px; width: auto; bottom: 88px; }
+    body.has-bg-tray:not(.tutor-full) .toast-container { bottom: 220px; }
+}

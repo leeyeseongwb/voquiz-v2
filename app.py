@@ -805,10 +805,16 @@ def download_progress_pdf(user=Depends(current_user)):
 
 class PdfOptions(BaseModel):
     title: str | None = None
-    font: str = "round"        # round(둥근고딕) | serif(명조) | sans(기본고딕)
+    font: str = "round"        # round(둥근고딕) | gothic(고딕) | myeongjo(명조)
     font_size: int = 10        # 문항 글자 크기(pt)
-    columns: int = 1           # 1 | 2 단
-    spacing: int = 8           # 문항 간격
+    columns: int = 1           # 1~4 단 (문항형은 2단까지, 표는 4단까지)
+    spacing: int = 8           # 문항 간격 (표 레이아웃에서는 행 높이)
+    layout: str = "list"       # list(문항형) | table(엑셀처럼 촘촘한 표 — 뜻 쓰기 시험지만)
+    numbers: bool = True       # 표: 번호 칸 (끄면 단어 | 뜻 칸만)
+    fill: bool = False         # 표: 행을 늘려 쪽 아래 끝까지 꽉 채우기
+    show_title: bool = True    # 제목
+    show_meta: bool = True     # 제목 아래 형식 · 문항 수 줄
+    lang: str = "ko"           # PDF 안내 문구 언어: ko | en | zh | ja
     answer_key: bool = True     # (사용 안함) 정답지는 별도 파일로
     header_fields: bool = True  # 이름/날짜/점수 칸
     show_school: bool = True    # 상단 브랜드 문구
@@ -824,6 +830,7 @@ def download_exam_pdf(exam_id: int, user=Depends(current_user), opts: PdfOptions
     kind = o.get("kind", "quiz")
     o["kind"] = kind
     o["watermark"] = False
+    o["format"] = exam["format"]
     o["title"] = (o.get("title") or exam["name"]).strip() or exam["name"]
     suffix = "_answers" if kind == "answers" else ""
     out = os.path.join(UPLOAD_DIR, f"quiz_{exam_id}{suffix}.pdf")
@@ -837,11 +844,14 @@ def download_report_pdf(attempt_id: int, user=Depends(current_user)):
     att = db.query_one("SELECT * FROM attempts WHERE id=? AND user_id=?", (attempt_id, user["id"]))
     if not att:
         raise HTTPException(404, "응시 기록을 찾을 수 없습니다.")
+    exam = db.query_one("SELECT name, format FROM exams WHERE id=?", (att["exam_id"],)) or {}
     data = {"score": att["score"], "correct": att["correct"], "total": att["total"],
-            "results": json.loads(att["results"])}
+            "results": json.loads(att["results"]),
+            "exam_name": exam.get("name") or "시험", "format": exam.get("format"),
+            "created_at": att["created_at"], "time_taken": att["time_taken"]}
     out = os.path.join(UPLOAD_DIR, f"report_{attempt_id}.pdf")
     pdf_export.create_report_pdf(data, out)
-    return FileResponse(out, filename=f"report_{attempt_id}.pdf", media_type="application/pdf")
+    return FileResponse(out, filename=f"{data['exam_name']}_결과.pdf", media_type="application/pdf")
 
 
 # ==================================================================
