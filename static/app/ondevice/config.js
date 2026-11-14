@@ -40,5 +40,3 @@ export const MIN_TEXT_LAYER_CHARS = 20;
 // OCR 할 때 PDF 를 그림으로 그리는 배율 (클수록 정확하지만 느리고 메모리를 더 씀)
 export const OCR_RENDER_SCALE = 2;
 
-// 한 쪽에서 뽑을 단어 수 상한 (프롬프트 튜닝 때 조절)
-export const MAX_WORDS_PER_PAGE = 40;

@@ -14,11 +14,10 @@ VoQuiz 백엔드 (FastAPI).
 import os
 import json
 import secrets
-import string
-from datetime import datetime, timezone, date as _date, timedelta as _timedelta
+from datetime import datetime, timezone, timedelta as _timedelta
 
-from fastapi import FastAPI, File, UploadFile, Form, Request, Response, HTTPException, Depends
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi import FastAPI, Request, Response, HTTPException, Depends
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -230,18 +229,6 @@ def me(user=Depends(current_user)):
     }
 
 
-class PrefsBody(BaseModel):
-    explain_lang: str
-
-
-@app.post("/api/profile/prefs")
-def update_prefs(body: PrefsBody, user=Depends(current_user)):
-    """문제·해설 기본 언어 설정."""
-    lang = body.explain_lang if body.explain_lang in ("ko", "en", "ja", "zh", "es", "fr", "de") else "ko"
-    auth.set_explain_lang(user["id"], lang)
-    return {"status": "success", "explain_lang": lang}
-
-
 class ProfileBody(BaseModel):
     nickname: str
 
@@ -253,23 +240,6 @@ def update_profile(body: ProfileBody, user=Depends(current_user)):
         raise HTTPException(400, "닉네임은 1~20자여야 합니다.")
     auth.update_profile(user["id"], nickname=nickname)
     return {"status": "success", "nickname": nickname}
-
-
-@app.post("/api/profile/avatar")
-def upload_avatar(user=Depends(current_user), file: UploadFile = File(...)):
-    """프로필 사진을 data URL(base64)로 변환해 DB에 저장 (작은 이미지 가정)."""
-    ext = os.path.splitext(file.filename)[1].lower()
-    mime = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
-            ".gif": "image/gif", ".webp": "image/webp"}.get(ext)
-    if not mime:
-        raise HTTPException(400, "이미지 파일(PNG/JPG/GIF/WEBP)만 지원합니다.")
-    raw = file.file.read()
-    if len(raw) > 2 * 1024 * 1024:
-        raise HTTPException(400, "이미지는 2MB 이하만 업로드할 수 있습니다.")
-    import base64
-    data_url = f"data:{mime};base64,{base64.b64encode(raw).decode()}"
-    auth.update_profile(user["id"], avatar=data_url)
-    return {"status": "success", "avatar": data_url}
 
 
 class AvatarDataBody(BaseModel):

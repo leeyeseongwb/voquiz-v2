@@ -368,8 +368,6 @@ async function loadStats() {
 }
 
 
-
-
 // 시험지별 성적 (막대) — 점수 추이 대체 위젯
 function renderExamScores(list) {
     const box = document.getElementById("exam-scores");
@@ -388,9 +386,6 @@ function renderExamScores(list) {
         </div>`;
     }).join("");
 }
-
-
-let _weakAll = [];
 
 
 // ============================================================
@@ -498,10 +493,6 @@ async function startStudy() {
 
 // ---- 플래시카드 ----
 let fcState = { cards: [], idx: 0, flipped: false, returnTo: null };
-
-function startFlashcards() {
-    startFlashcardsWith(learnWords());
-}
 
 // 임의의 단어 목록으로 플래시카드 시작 (플래너/캘린더에서도 재사용)
 function startFlashcardsWith(cards, returnTo) {
@@ -852,78 +843,6 @@ function _renderSpellingHint() {
     document.getElementById("dict-hint").textContent = `빈칸을 채우세요: ${masked}`;
 }
 
-// 점수 추이 — 시험지별 탭 (전체 + 각 시험지)
-let trendState = { all: [], exams: [], sel: "all" };
-
-function renderTrendTabs(all, examTrends) {
-    trendState = { all: all || [], exams: examTrends || [], sel: "all" };
-    const tabs = document.getElementById("trend-tabs");
-    const chips = [`<button class="trend-tab active" data-ex="all" onclick="selectTrend('all')">전체</button>`]
-        .concat(trendState.exams.map(e =>
-            `<button class="trend-tab" data-ex="${e.exam_id}" onclick="selectTrend('${e.exam_id}')">${esc(e.name)}</button>`));
-    tabs.innerHTML = chips.join("");
-    renderTrendChart(trendState.all);
-}
-
-function selectTrend(key) {
-    trendState.sel = key;
-    document.querySelectorAll("#trend-tabs .trend-tab").forEach(t =>
-        t.classList.toggle("active", t.dataset.ex === String(key)));
-    const data = key === "all" ? trendState.all
-        : (trendState.exams.find(e => String(e.exam_id) === String(key))?.trend || []);
-    renderTrendChart(data);
-}
-
-// 점수 추이 SVG 라인 차트
-function renderTrendChart(trend) {
-    const box = document.getElementById("trend-chart");
-    box.innerHTML = trendChartHTML(trend);
-}
-
-// 점수 추이 차트 HTML(문자열) 생성 — 대시보드/학생상세 모달에서 재사용
-function trendChartHTML(trend) {
-    if (!trend || trend.length === 0) {
-        return `<div class="trend-empty">아직 응시 기록이 없어요.<br>시험을 풀면 점수 추이가 표시됩니다.</div>`;
-    }
-    const W = 500, H = 180, padL = 34, padR = 12, padT = 14, padB = 26;
-    const iw = W - padL - padR, ih = H - padT - padB;
-    const n = trend.length;
-    const xAt = i => padL + (n === 1 ? iw / 2 : iw * i / (n - 1));
-    const yAt = v => padT + ih * (1 - v / 100);
-
-    // 가로 격자 (0/50/100)
-    let grid = "";
-    [0, 50, 100].forEach(v => {
-        const y = yAt(v);
-        grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" class="tc-grid"/>`;
-        grid += `<text x="${padL - 6}" y="${y + 3}" class="tc-axis" text-anchor="end">${v}</text>`;
-    });
-
-    const pts = trend.map((t, i) => [xAt(i), yAt(t.score)]);
-    const line = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
-    const area = `M${pts[0][0].toFixed(1)} ${yAt(0)} ` +
-        pts.map(p => "L" + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ") +
-        ` L${pts[n - 1][0].toFixed(1)} ${yAt(0)} Z`;
-    const dots = pts.map((p, i) =>
-        `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" class="tc-dot"/>` +
-        `<text x="${p[0].toFixed(1)}" y="${(p[1] - 8).toFixed(1)}" class="tc-val" text-anchor="middle">${trend[i].score}</text>`
-    ).join("");
-
-    return `
-    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="점수 추이">
-        <defs>
-            <linearGradient id="tcArea" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="var(--primary)" stop-opacity="0.28"/>
-                <stop offset="100%" stop-color="var(--primary)" stop-opacity="0"/>
-            </linearGradient>
-        </defs>
-        ${grid}
-        <path d="${area}" fill="url(#tcArea)"/>
-        <path d="${line}" class="tc-line"/>
-        ${dots}
-    </svg>`;
-}
-
 function renderRecent(recent) {
     const box = document.getElementById("recent-list");
     if (!recent || recent.length === 0) {
@@ -952,18 +871,6 @@ function switchTab(name) {
     if (name === "wordbooks") loadWordbooks();
     if (name === "exams") loadExams();
 }
-
-
-// ============================================================
-// 학습 플랜 (표시 + AI 플래너)
-
-
-let plState = { wordbooks: [], selected: new Set(), preview: null };
-
-
-
-
-
 
 
 async function loadWordbooks() {
@@ -1059,38 +966,6 @@ async function editWordbook(id, name, desc) {
     } catch (e) { toast(e.message, "error"); }
 }
 
-// 시험지 문제 미리보기 (정답 표시)
-async function previewExam(id) {
-    try {
-        const { exam } = await api(`/api/exams/${id}`);
-        const labels = ["A", "B", "C", "D", "E"];
-        document.getElementById("preview-title").textContent = `${exam.name} · 문제 미리보기 (${exam.questions.length}문항)`;
-        document.getElementById("preview-body").innerHTML = exam.questions.map((q, i) => {
-            const head = `<div class="qpv-q"><span class="qpv-num">${i + 1}.</span> ${esc(q.question)}</div>`;
-            if (q.type === "written") {
-                return `<div class="qpv-item">${head}<div class="qpv-ans">정답: <b>${esc(q.answer)}</b></div></div>`;
-            }
-            const opts = (q.options || []).map((o, idx) => {
-                const correct = o === q.answer;
-                return `<div class="qpv-opt${correct ? " correct" : ""}"><span class="qpv-lb">${labels[idx]}</span> ${esc(o)}${correct ? " <b>✓ 정답</b>" : ""}</div>`;
-            }).join("");
-            return `<div class="qpv-item">${head}<div class="qpv-opts">${opts}</div></div>`;
-        }).join("");
-        const pb = document.getElementById("preview-body");
-        pb.classList.remove("hide-answers"); pb.scrollTop = 0;
-        document.getElementById("pv-toggle").textContent = "정답 숨기기";
-        document.getElementById("preview-modal").classList.remove("hidden");
-    } catch (e) { toast(e.message, "error"); }
-}
-function togglePreviewAnswers() {
-    const hidden = document.getElementById("preview-body").classList.toggle("hide-answers");
-    document.getElementById("pv-toggle").textContent = hidden ? "정답 보기" : "정답 숨기기";
-}
-function closePreview(e) {
-    if (e && e.target !== e.currentTarget) return;
-    document.getElementById("preview-modal").classList.add("hidden");
-}
-
 // 시험지 카드에서 지난 결과 바로 보기 (가장 최근 응시 리포트)
 async function openExamResults(id) {
     try {
@@ -1105,26 +980,6 @@ async function openExamResults(id) {
 // ============================================================
 // 반 · 교사 모드
 // ============================================================
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 // ============================================================
@@ -2132,7 +1987,6 @@ function retakeExam() {
     if (takeState.exam) openExam(takeState.exam.id);
 }
 
-async function downloadExamPdf() { await openPdfModal(reportState.examId); }
 async function downloadReportPdf() {
     await downloadPdf(`/api/attempts/${reportState.attemptId}/pdf`, `${reportState.exam?.name || "시험"}_결과.pdf`);
 }
@@ -2540,14 +2394,13 @@ const I18N = {
     "dash.share": { ko: "공유", en: "Share", zh: "分享", ja: "共有" },
 };
 // 화면 언어는 한국어로 고정(잠금). i18n 커버리지 미완성으로 전환 기능 비활성화.
-function uiLang() { return "ko"; }
 function applyI18n(lang = "ko") {
     document.querySelectorAll("[data-i18n]").forEach(el => {
         const dict = I18N[el.dataset.i18n];
         if (dict && dict.ko) el.textContent = dict.ko;
     });
 }
-function setUiLang() { /* 잠금: 화면 언어 전환 비활성화 */ }
+
 
 function initTheme() {
     // 저장된 설정 우선, 없으면 시스템 설정 따름
@@ -2686,45 +2539,10 @@ function mdToHtml(md) {
     closeLists();
     return out;
 }
-// 문제·해설 언어: 플래그 칩 선택 UI
-const EXPLAIN_LANGS = [
-    { v: "ko", flag: "🇰🇷", name: "한국어" }, { v: "en", flag: "🇺🇸", name: "English" },
-    { v: "ja", flag: "🇯🇵", name: "日本語" }, { v: "zh", flag: "🇨🇳", name: "中文" },
-    { v: "es", flag: "🇪🇸", name: "Español" }, { v: "fr", flag: "🇫🇷", name: "Français" },
-    { v: "de", flag: "🇩🇪", name: "Deutsch" },
-];
-function renderExplainLangPicker(current) {
-    const box = document.getElementById("explain-lang-picker");
-    if (!box) return;
-    box.innerHTML = EXPLAIN_LANGS.map(l => `
-        <button type="button" class="lang-chip ${l.v === current ? "on" : ""}" data-lang="${l.v}" onclick="pickExplainLang('${l.v}')">
-            <span class="lc-flag">${l.flag}</span><span class="lc-name">${l.name}</span>
-        </button>`).join("");
-}
-function pickExplainLang(v) {
-    document.getElementById("pref-explain-lang").value = v;
-    document.querySelectorAll("#explain-lang-picker .lang-chip").forEach(c =>
-        c.classList.toggle("on", c.dataset.lang === v));
-    savePrefs();
-}
-
-async function savePrefs() {
-    const lang = document.getElementById("pref-explain-lang").value;
-    try {
-        await api("/api/profile/prefs", { method: "POST", body: { explain_lang: lang } });
-        CURRENT_USER.explain_lang = lang;
-        toast("문제·해설 언어가 저장되었어요.", "success");
-    } catch (e) { toastErr(e.message); }
-}
 function closeProfile(e) {
     if (e && e.target !== e.currentTarget && e.type === "click" && e.target.closest(".modal-card")) return;
     document.getElementById("profile-modal").classList.add("hidden");
 }
-
-
-
-
-
 
 
 async function saveProfile() {
@@ -3018,29 +2836,6 @@ function toast(msg, type = "info") {
     setTimeout(() => { el.classList.remove("show"); setTimeout(() => el.remove(), 300); }, 2800);
 }
 
-let _inputModalCb = null;
-function openInputModal(title, desc, placeholder, value, cb) {
-    document.getElementById("im-title").textContent = title;
-    document.getElementById("im-desc").textContent = desc || "";
-    const input = document.getElementById("im-input");
-    input.placeholder = placeholder || "";
-    input.value = value || "";
-    _inputModalCb = cb;
-    document.getElementById("input-modal").classList.remove("hidden");
-    setTimeout(() => input.focus(), 50);
-}
-function closeInputModal(e) {
-    if (e && e.target !== e.currentTarget) return;
-    document.getElementById("input-modal").classList.add("hidden");
-    _inputModalCb = null;
-}
-function submitInputModal() {
-    const v = document.getElementById("im-input").value.trim();
-    const cb = _inputModalCb;
-    document.getElementById("input-modal").classList.add("hidden");
-    _inputModalCb = null;
-    if (cb) cb(v);
-}
 
 // ============================================================
 // 유틸
@@ -3062,13 +2857,6 @@ function jsAttr(obj) {
 }
 const LANG_LABELS = { en: "🇺🇸 영어", zh: "🇨🇳 중국어", ja: "🇯🇵 일본어", es: "🇪🇸 스페인어", fr: "🇫🇷 프랑스어", de: "🇩🇪 독일어" };
 function langLabel(lang) { return LANG_LABELS[lang] || "🇺🇸 영어"; }
-function wordRow(w) {
-    const reading = w.reading ? `<span class="w-reading">${esc(w.reading)}</span>` : "";
-    return `<div class="word-row">
-        <span class="w-left"><span class="w-num">${w.seq}.</span><b>${esc(w.word)}</b>${reading}<span class="w-page">P.${w.page || "?"}</span></span>
-        <span class="w-mean">${esc(w.meaning || "")}</span>
-    </div>`;
-}
 function fmtDate(iso) {
     try {
         const d = new Date(iso);

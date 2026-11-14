@@ -69,7 +69,6 @@ function toggleChat() {
     tutorRender();
     setTimeout(() => document.getElementById("chat-input")?.focus(), 50);
 }
-function openChat() { toggleChat(); }   // 하위 호환
 
 // ---------- 대화 목록 ----------
 function tutorNewChat() {

@@ -10,11 +10,11 @@ AI 일은 전부 **브라우저 안의 Gemma 4 E4B**(LiteRT-LM, WebGPU)가 한�
 | 구분 | 파일 | 누가 |
 |---|---|---|
 | ★ 핵심 로직 | `ondevice/jsonUtil.js` `engine.js` `modelLoader.js` `extractWords.js`(extractWordsFromText · finalizeWords) `generateQuiz.js` `gradeExam.js` `checkSentence.js` | 직접 구현 (21일 계획) |
-| v1 에서 가져온 코드 | `checkGPUSupport` · `extractJson` · `buildPrompt` · `CHAT_SYSTEM` (각 파일의 `v1 에서 그대로 가져온 코드` 구역) | v1 (VoQuiz/static/app/ai_grade.js) |
+| v1 에서 가져온 코드 | `checkGPUSupport` · `buildPrompt` · `CHAT_SYSTEM` (각 파일의 `v1 에서 그대로 가져온 코드` 구역) | v1 (VoQuiz/static/app/ai_grade.js) |
 | 연결 · 뼈대 | `ondevice/index.js` `config.js` `runtime.js` `extractWords.js`(extractWordsFromFile) `tutor.js`(v1 이식) | AI 도구(Claude) |
 | OCR | `ondevice/ocr.js` | AI 도구(Claude) |
 | 모델 지문(해시) 검사 | `ondevice/sha256.js` `hashWorker.js` `hashCheck.js` `tools/model/make_manifest.py` | AI 도구(Claude) |
-| 화면 · 서버 · 실험 페이지 | `static/app/index.html` `app.js` `style.css` `eval.html` `eval.js`, `app.py` 등 | AI 도구(Claude) |
+| 화면 · 서버 | `static/app/index.html` `app.js` `style.css`, `app.py` 등 | AI 도구(Claude) |
 
 자세한 목록과 근거는 `docs/AI_사용_보고.md`.
 직접 구현할 곳 찾기: `grep -rn "TODO(핵심)" static`
@@ -43,7 +43,6 @@ DEV_MODE=1 venv/bin/python -m uvicorn app:app --port 8001
 
 - 앱: http://127.0.0.1:8001/app/ · 테스트 계정 `test@vocashot.com` / `test1234`
 - `DEV_MODE=1` 이면 테스트 계정에 **샘플 단어장 20개**가 들어간다 (단어 추출 전에도 문제·채점 시험 가능).
-- 실험 페이지: http://127.0.0.1:8001/app/eval.html
 - 시험용 PDF: `samples/wordlist_text.pdf` (글자 층 있음), `samples/wordlist_scan.pdf` (스캔본 → OCR)
 - WebGPU 되는 Chrome 필요 (`chrome://gpu` 에서 WebGPU: Hardware accelerated)
 
@@ -88,10 +87,10 @@ HuggingFace · jsdelivr 는 중국에서 막힌다. 그래서 모델 파일과 �
 
 ```
 model/        모델 파일(.litertlm, git 에 안 올림) + manifest.json + download.log
-static/app/   화면 (index.html · app.js · style.css) · 실험 페이지 (eval.html · eval.js) · ondevice/ (AI 부품)
+static/app/   화면 (index.html · app.js · style.css) · ondevice/ (AI 부품)
 static/vendor 브라우저 라이브러리 (LiteRT-LM · PDF.js · Tesseract)
 tests/        node --test 자동 테스트          notes/  내 기록 (시간 · 실험 · 결정 · AI 사용)
-samples/      시험용 단어장 PDF 2개 + 샘플 단어 20개    eval/  v1 실험 자료 (40문항, 결과)
+samples/      시험용 단어장 PDF 2개 + 샘플 단어 20개
 tools/        model/ (모델 받기 · 이름표 · 서버 업로드) · vendor/ (라이브러리 받기) · samples/
 docs/         AI 사용 보고
 ```

@@ -761,20 +761,6 @@
         </div>
     </div>
 
-    <!-- 시험지 문제 미리보기 -->
-    <div id="preview-modal" class="modal-overlay hidden" onclick="closePreview(event)">
-        <div class="modal-card modal-wide qpv-card" onclick="event.stopPropagation()">
-            <div class="modal-head">
-                <h2 id="preview-title">문제 미리보기</h2>
-                <div class="pv-head-btns">
-                    <button class="btn-mini" id="pv-toggle" onclick="togglePreviewAnswers()">정답 숨기기</button>
-                    <button class="btn-close" onclick="closePreview()">×</button>
-                </div>
-            </div>
-            <div id="preview-body" class="preview-body"></div>
-        </div>
-    </div>
-
     <!-- 공용 확인/알림 팝업 (브라우저 기본 alert/confirm 대체) -->
     <div id="app-modal" class="modal-overlay hidden">
         <div class="modal-card modal-sm app-modal-card" onclick="event.stopPropagation()">
@@ -915,19 +901,6 @@
     <div class="modal-card modal-sm" onclick="event.stopPropagation()">
         <div class="modal-head"><h2>어떤 단어장을 학습할까요?</h2><button class="btn-close" onclick="closeStudyPick()">×</button></div>
         <div id="study-pick-list" class="pick-list"></div>
-    </div>
-</div>
-
-<!-- 재사용 입력 모달 (반 만들기 등) -->
-<div id="input-modal" class="modal-overlay hidden" onclick="closeInputModal(event)">
-    <div class="modal-card modal-sm" onclick="event.stopPropagation()">
-        <div class="modal-head"><h2 id="im-title">입력</h2><button class="btn-close" onclick="closeInputModal()">×</button></div>
-        <p id="im-desc" class="muted" style="margin:-6px 0 12px"></p>
-        <input type="text" id="im-input" onkeydown="if(event.key==='Enter')submitInputModal()">
-        <div style="display:flex; gap:10px; margin-top:16px; justify-content:flex-end">
-            <button class="btn-ghost" onclick="closeInputModal()">취소</button>
-            <button class="btn-primary" style="width:auto" onclick="submitInputModal()" id="im-ok">확인</button>
-        </div>
     </div>
 </div>
 

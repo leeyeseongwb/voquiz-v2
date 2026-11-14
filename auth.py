@@ -255,20 +255,12 @@ def get_user_full(user_id: int):
     )
 
 
-def set_explain_lang(user_id: int, lang: str):
-    db.execute("UPDATE users SET explain_lang=? WHERE id=?", (lang, user_id), commit=True)
-
-
 def update_profile(user_id: int, nickname: str = None, avatar: str = None):
     """닉네임/아바타 갱신 (None 인 항목은 건드리지 않음)."""
     if nickname is not None:
         db.execute("UPDATE users SET nickname=? WHERE id=?", (nickname, user_id), commit=True)
     if avatar is not None:
         db.execute("UPDATE users SET avatar=? WHERE id=?", (avatar, user_id), commit=True)
-
-
-def set_tier(user_id: int, tier: str):
-    db.execute("UPDATE users SET tier=? WHERE id=?", (tier, user_id), commit=True)
 
 
 def update_password(user_id: int, new_password: str):

@@ -97,10 +97,6 @@ ul,ol{list-style:none}
 .hero-sub{font-size:1.1rem;color:#aeb4c3;line-height:1.75;margin-bottom:34px;max-width:540px}
 .hero-sub b{color:#fff}
 .hero-cta{display:flex;gap:26px;align-items:center;flex-wrap:wrap;margin-bottom:34px}
-.hero-badges{display:flex;flex-wrap:wrap;gap:8px}
-.hero-badges li{display:inline-flex;align-items:center;gap:7px;font-size:.84rem;color:#cdd2dc;padding:7px 12px;border-radius:10px;
-    background:rgba(255,255,255,.05);border:1px solid var(--nline)}
-.hero-badges .ic{color:var(--sky)}
 
 /* ---- 온디바이스 장면 ---- */
 .od-visual{position:relative;padding-top:4px}
