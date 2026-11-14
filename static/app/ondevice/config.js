@@ -20,7 +20,7 @@ export const MODEL_PARTS_URL = '/model/parts/{key}/{i}.bin';
 
 // 모델을 조각으로 나눠 동시에 받기 (parallelFetch.js). 받은 조각은 MODEL_PARTS_CACHE_NAME 에 두고 이어 받는다
 export const MODEL_PART_SIZE = 32 * 1024 * 1024; // 조각 하나 32MB (약 89조각)
-export const MODEL_PARALLEL = 6;                 // 동시에 받을 조각 수 (먼 곳은 연결 하나가 느려서, 여러 개를 합쳐 회선 속도를 채운다)
+export const MODEL_PARALLEL = 10;                // 동시에 받을 조각 수 (먼 곳은 연결 하나가 느려서, 여러 개를 합쳐 회선 속도를 채운다. 중국 측정: 연결 하나 약 130~700KB/s)
 export const MODEL_PARTS_CACHE_NAME = 'voquiz-model-parts-v1';
 
 // Cache Storage 이름. 저장 방식을 바꾸면 v2 로 올려서 옛 캐시와 안 섞이게 한다.
