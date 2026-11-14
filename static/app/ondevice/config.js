@@ -3,11 +3,21 @@
 // 서버가 주는 모델 이름표 { file, version, size_bytes, sha256 }. app.py 의 /api/model/manifest (= model/manifest.json)
 export const MANIFEST_URL = '/api/model/manifest';
 
-// 모델 파일을 받을 주소 후보. 앞에서부터 차례로 시도한다. {file} 에 manifest 의 file 이 들어간다.
-// 1순위는 우리 서버라서 HuggingFace 가 막힌 곳(중국)에서도 받을 수 있다.
+// 모델 파일을 받을 주소 후보. 앞에서부터 차례로 시도하고, 실패하면 다음 주소로 바꾼다. {file} 에 manifest 의 file 이 들어간다.
+// 전부 우리 서버라서 HuggingFace 가 막힌 곳(중국)에서도 받을 수 있다.
+//   1) model.voquiz.com : Cloudflare 를 거치지 않고 서버(한국)로 바로 (DNS only). 중국에서 Cloudflare 해외 거점을 돌아가지 않게
+//   2) /model/...        : 원래 주소 (Cloudflare 경유). 1) 이 안 되면(설정 전 · 막힘) 여기로
+// 로컬 개발(127.0.0.1)에서는 2) 만 쓴다.
+const ON_PROD = typeof location !== 'undefined' && /(^|\.)voquiz\.com$/.test(location.hostname);
 export const MODEL_SOURCES = [
+  ...(ON_PROD ? ['https://model.voquiz.com/model/{file}'] : []),
   '/model/{file}',
 ];
+
+// 모델을 조각으로 나눠 동시에 받기 (parallelFetch.js). 받은 조각은 MODEL_PARTS_CACHE_NAME 에 두고 이어 받는다
+export const MODEL_PART_SIZE = 32 * 1024 * 1024; // 조각 하나 32MB (약 89조각)
+export const MODEL_PARALLEL = 4;                 // 동시에 받을 조각 수
+export const MODEL_PARTS_CACHE_NAME = 'voquiz-model-parts-v1';
 
 // Cache Storage 이름. 저장 방식을 바꾸면 v2 로 올려서 옛 캐시와 안 섞이게 한다.
 export const MODEL_CACHE_NAME = 'voquiz-model-v1';

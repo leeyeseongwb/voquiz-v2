@@ -1093,7 +1093,28 @@ def download_model(filename: str):
     resp = FileResponse(path, media_type="application/octet-stream")
     # 브라우저 HTTP 캐시에는 넣지 않는다. 저장은 modelLoader.js 가 Cache Storage 에 한 벌만 (이중 저장 방지)
     resp.headers["Cache-Control"] = "no-store"
+    resp.headers.update(_MODEL_CORS)
     return resp
+
+
+# 모델 파일은 model.voquiz.com(Cloudflare 를 거치지 않는 주소)에서도 받는다. 화면은 voquiz.com 이라 다른 출처 →
+# CORS 허용이 필요하다. 모델은 누구나 받는 공개 파일이라 * 로 연다. 조각 받기(Range)를 위해 Range 를 허용하고
+# Content-Range 등을 읽을 수 있게 내보낸다.
+_MODEL_CORS = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Expose-Headers": "Content-Range, Content-Length, Accept-Ranges",
+}
+
+
+@app.options("/model/{filename}")
+def download_model_preflight(filename: str):
+    """브라우저가 Range 요청 전에 보내는 확인 요청(preflight)에 답한다."""
+    return Response(status_code=204, headers={
+        **_MODEL_CORS,
+        "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+        "Access-Control-Allow-Headers": "Range",
+        "Access-Control-Max-Age": "86400",
+    })
 
 
 # ==================================================================
