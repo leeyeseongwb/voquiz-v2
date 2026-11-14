@@ -5,18 +5,18 @@ export const MANIFEST_URL = '/api/model/manifest';
 
 // 모델 파일을 받을 주소 후보. 앞에서부터 차례로 시도하고, 실패하면 다음 주소로 바꾼다. {file} 에 manifest 의 file 이 들어간다.
 // 전부 우리 서버라서 HuggingFace 가 막힌 곳(중국)에서도 받을 수 있다.
-//   1) model.voquiz.com : Cloudflare 를 거치지 않고 서버(한국)로 바로 (DNS only). 중국에서 Cloudflare 해외 거점을 돌아가지 않게
-//   2) /model/...        : 원래 주소 (Cloudflare 경유). 1) 이 안 되면(설정 전 · 막힘) 여기로
-// 로컬 개발(127.0.0.1)에서는 2) 만 쓴다.
+//   1) /model/...        : Cloudflare 경유. 중국에서 직접보다 훨씬 빠르다 (2026-11-14 측정: Cloudflare 130KB/s vs 직접 9KB/s)
+//   2) model.voquiz.com : Cloudflare 를 거치지 않고 서버(한국)로 바로 (DNS only). 1) 이 실패할 때만 쓰는 예비 주소
+// 로컬 개발(127.0.0.1)에서는 1) 만 쓴다.
 const ON_PROD = typeof location !== 'undefined' && /(^|\.)voquiz\.com$/.test(location.hostname);
 export const MODEL_SOURCES = [
-  ...(ON_PROD ? ['https://model.voquiz.com/model/{file}'] : []),
   '/model/{file}',
+  ...(ON_PROD ? ['https://model.voquiz.com/model/{file}'] : []),
 ];
 
 // 모델을 조각으로 나눠 동시에 받기 (parallelFetch.js). 받은 조각은 MODEL_PARTS_CACHE_NAME 에 두고 이어 받는다
 export const MODEL_PART_SIZE = 32 * 1024 * 1024; // 조각 하나 32MB (약 89조각)
-export const MODEL_PARALLEL = 4;                 // 동시에 받을 조각 수
+export const MODEL_PARALLEL = 6;                 // 동시에 받을 조각 수 (먼 곳은 연결 하나가 느려서, 여러 개를 합쳐 회선 속도를 채운다)
 export const MODEL_PARTS_CACHE_NAME = 'voquiz-model-parts-v1';
 
 // Cache Storage 이름. 저장 방식을 바꾸면 v2 로 올려서 옛 캐시와 안 섞이게 한다.
