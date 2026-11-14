@@ -1823,6 +1823,12 @@ body.tutor-full .bg-tray { right: 22px; bottom: auto; top: 16px; }
 .ann-preview-label { font-size: 12px; margin-top: 4px; }
 .ann-form .dash-notices { margin: 0; }
 .ann-md-help { font-size: 12px; margin-top: -2px; }
+.ann-tr { border: 1px solid var(--border); border-radius: 10px; background: var(--card); padding: 10px 12px; }
+.ann-tr summary { cursor: pointer; font-weight: 700; font-size: .9rem; }
+.ann-tr summary .muted { font-weight: 400; font-size: 12px; }
+.ann-tr-lang { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.ann-tr-name { font-size: .82rem; color: var(--muted); }
+.ann-tr-acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .ann-md-help b { font-weight: 700; margin-right: 4px; }
 .ann-preview-body { padding: 12px 14px; border: 1px dashed var(--border); border-radius: 10px; background: var(--card); max-height: 260px; overflow-y: auto; }
 .ann-list { display: flex; flex-direction: column; gap: 8px; }
@@ -1841,7 +1847,19 @@ body.tutor-full .bg-tray { right: 22px; bottom: auto; top: 16px; }
 .lang-select select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: inherit;
     font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; padding: 0 2px; outline: none; }
 .lang-select:focus-within { border-color: var(--primary); }
+/* 앱: 세 언어를 한 줄 버튼으로 (static/i18n/i18n.js 의 segHTML) */
+.lang-seg { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--border); border-radius: 11px; background: var(--card); }
+.lang-seg-btn { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: .86rem; font-weight: 600;
+    padding: 0 12px; height: 30px; border-radius: 8px; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
+.lang-seg-btn:hover { color: var(--text); background: var(--bg); }
+.lang-seg-btn.on { background: var(--primary); color: #fff; cursor: default; }
+.lang-seg-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .auth-lang { position: fixed; top: 20px; right: 72px; z-index: 5; }
+.auth-lang .lang-seg-btn { height: 32px; }
+@media (max-width: 480px) {
+    .auth-lang { top: 16px; right: 64px; }
+    .lang-seg-btn { padding: 0 9px; font-size: .8rem; }
+}
 .auth-lang .lang-select { height: 40px; }
 /* 영어 · 중국어 화면: 단계 이름이 길어서 좁은 화면에서는 번호를 글자 위로 (한국어 화면은 그대로) */
 @media (max-width: 520px) {

@@ -271,6 +271,7 @@ CREATE TABLE IF NOT EXISTS announcements (
     peek_mode  TEXT NOT NULL DEFAULT 'first',  -- 접힌 줄에 보일 것: title(제목만) / first(제목+본문 첫 줄) / custom(제목+직접 쓴 한 줄)
     peek       TEXT DEFAULT '',                -- peek_mode='custom' 일 때 보일 한 줄
     active     INTEGER NOT NULL DEFAULT 1,      -- 1 이면 대시보드에 게시
+    i18n       TEXT DEFAULT '',                -- 번역 JSON {"en": {title, peek, body}, "zh": {...}} (관리자 기기 AI 가 저장 때 번역)
     created_by INTEGER,
     created_at TEXT NOT NULL,
     updated_at TEXT
@@ -349,6 +350,11 @@ def _migrate():
         rs_cols = {row["name"] for row in conn.execute("PRAGMA table_info(roster_students)")}
         if "sid" not in rs_cols:
             conn.execute("ALTER TABLE roster_students ADD COLUMN sid TEXT DEFAULT ''")
+
+        # 공지 번역 (en · zh)
+        an_cols = {row["name"] for row in conn.execute("PRAGMA table_info(announcements)")}
+        if an_cols and "i18n" not in an_cols:
+            conn.execute("ALTER TABLE announcements ADD COLUMN i18n TEXT DEFAULT ''")
 
         # 공지: 접힌 줄에 보일 것 (관리자가 선택)
         an_cols = {row["name"] for row in conn.execute("PRAGMA table_info(announcements)")}

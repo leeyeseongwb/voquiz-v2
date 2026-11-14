@@ -2467,9 +2467,16 @@ async function loadNotices() {
     let list = [];
     try { list = (await api("/api/announcements")).announcements || []; } catch (e) {}
     const hidden = new Set(_dismissedNotices());
-    list = list.filter(n => !hidden.has(n.id));
+    list = list.filter(n => !hidden.has(n.id)).map(noticeInLang);
     box.classList.toggle("hidden", !list.length);
     box.innerHTML = list.map(n => noticeRowHTML(n)).join("");
+}
+
+// 화면 언어의 번역이 있으면 제목 · 접힌 줄 · 본문을 번역으로 바꾼다 (없으면 한국어 원문 그대로)
+function noticeInLang(n) {
+    const tr = (n.i18n || {})[I18N.lang];
+    if (I18N.lang === "ko" || !tr || !tr.title) return n;
+    return { ...n, title: tr.title, body: tr.body || n.body, peek: tr.peek || n.peek };
 }
 
 // 마크다운 → 일반 글자 (접힌 줄용)
@@ -2779,7 +2786,7 @@ function renderAdminNotices() {
     const rows = _adminNotices.map(a => `<div class="ann-item${a.active ? "" : " off"}">
             <div class="ann-main">${noticeRowHTML(a, true)}</div>
             <div class="ann-acts">
-                <span class="ann-state">${a.active ? "게시 중" : "숨김"}</span>
+                <span class="ann-state">${a.active ? "게시 중" : "숨김"} · ${["en", "zh"].filter(l => (a.i18n || {})[l]).map(l => l.toUpperCase()).join(" ") || "번역 없음"}</span>
                 <button class="btn-mini" onclick="adminToggleNotice(${a.id}, ${a.active ? "false" : "true"})">${a.active ? "숨기기" : "게시하기"}</button>
                 <button class="btn-mini" onclick="adminEditNotice(${a.id})">수정</button>
                 <button class="btn-mini danger" onclick="adminDeleteNotice(${a.id})">삭제</button>
@@ -2800,9 +2807,25 @@ function renderAdminNotices() {
                 <label class="pdf-check"><input type="checkbox" id="ann-active" ${n.active ? "checked" : ""}> 바로 게시</label>
                 <span class="ann-btns">
                     ${editing ? `<button class="btn-ghost" onclick="adminEditNotice(null)">취소</button>` : ""}
-                    <button class="btn-primary" style="width:auto" onclick="adminSaveNotice()">${editing ? "수정 저장" : "공지 올리기"}</button>
+                    <button class="btn-primary" id="ann-save-btn" style="width:auto" onclick="adminSaveNotice()">${editing ? "수정 저장" : "공지 올리기"}</button>
                 </span>
             </div>
+            <details class="ann-tr" id="ann-tr"${n.i18n && (n.i18n.en || n.i18n.zh) ? " open" : ""}>
+                <summary>번역 (영어 · 중국어) <span class="muted">· 비워 두면 저장할 때 AI가 채워요 · 틀렸으면 여기서 직접 고치세요</span></summary>
+                ${["en", "zh"].map(l => {
+                    const t = (n.i18n || {})[l] || {};
+                    return `<div class="ann-tr-lang">
+                        <b class="ann-tr-name">${l === "en" ? "English" : "中文"}</b>
+                        <input type="text" class="settings-input" id="ann-tr-${l}-title" maxlength="200" placeholder="제목" value="${esc(t.title || "")}" oninput="_annTrTouched = true">
+                        <input type="text" class="settings-input${peekMode === "custom" ? "" : " hidden"}" id="ann-tr-${l}-peek" maxlength="300" placeholder="접힌 줄 한 줄" value="${esc(t.peek || "")}" oninput="_annTrTouched = true">
+                        <textarea class="settings-input" id="ann-tr-${l}-body" rows="4" maxlength="10000" placeholder="내용" oninput="_annTrTouched = true">${esc(t.body || "")}</textarea>
+                    </div>`;
+                }).join("")}
+                <div class="ann-tr-acts">
+                    <button type="button" class="btn-ghost" id="ann-tr-btn" onclick="adminTranslateNotice()">AI로 다시 번역</button>
+                    <button type="button" class="btn-ghost" onclick="adminClearNoticeTr()">번역 비우기</button>
+                </div>
+            </details>
             <div class="ann-preview-label muted">대시보드 미리보기 · 접힌 줄 (누르면 팝업으로 열려요)</div>
             <div id="ann-preview" class="dash-notices"></div>
             <div class="ann-preview-label muted">팝업 본문 미리보기</div>
@@ -2810,7 +2833,61 @@ function renderAdminNotices() {
         </div>
         <h4 class="admin-h">올린 공지 <span class="muted" style="font-weight:400">· 대시보드에는 게시 중인 최신 3개만 보여요 · 줄을 누르면 팝업으로 보여요</span></h4>
         <div class="ann-list">${rows || `<p class="muted">아직 공지가 없어요</p>`}</div>`;
+    // 번역이 어떤 한국어에서 나왔는지 기억해 둔다 → 한국어를 고쳤는데 번역은 안 건드렸으면 저장할 때 다시 번역
+    _annTrSource = JSON.stringify(_noticeKo());
+    _annTrTouched = false;
     adminNoticePreview();
+}
+
+// ---- 공지 번역 칸 (영어 · 중국어) ----
+let _annTrSource = "";     // 번역 칸이 채워질 때의 한국어 (제목 · 본문 · 접힌 줄)
+let _annTrTouched = false; // 관리자가 번역 칸을 직접 고쳤는지
+function _noticeKo() {
+    const f = _adminNoticeForm();
+    return { title: f.title, body: f.body, peek: f.peek_mode === "custom" ? f.peek : "" };
+}
+function _readNoticeTr() {
+    const out = {};
+    for (const l of ["en", "zh"]) {
+        const v = (k) => (document.getElementById(`ann-tr-${l}-${k}`)?.value || "").trim();
+        if (v("title")) out[l] = { title: v("title"), peek: v("peek"), body: v("body") };
+    }
+    return out;
+}
+function _fillNoticeTr(tr) {
+    for (const l of ["en", "zh"]) for (const k of ["title", "peek", "body"]) {
+        const el = document.getElementById(`ann-tr-${l}-${k}`);
+        if (el) el.value = ((tr || {})[l] || {})[k] || "";
+    }
+}
+function adminClearNoticeTr() {
+    _fillNoticeTr({});
+    _annTrTouched = true;  // 비운 채로 저장하면 그때 AI 가 다시 채운다
+}
+// 이 기기의 AI 로 번역해서 칸을 채운다. 성공하면 true
+async function adminTranslateNotice() {
+    if (!isOnDeviceReady()) { toastErr("이 기기에 온디바이스 AI가 없어요. 설정에서 모델을 받거나, 번역 칸에 직접 써 주세요."); return false; }
+    const ko = _noticeKo();
+    if (!ko.title) { toastErr("제목을 먼저 입력하세요."); return false; }
+    const btns = [document.getElementById("ann-tr-btn"), document.getElementById("ann-save-btn")];
+    const labels = btns.map(b => b && b.textContent);
+    btns.forEach(b => { if (b) { b.disabled = true; b.textContent = "영어 · 중국어로 번역 중…"; } });
+    try {
+        const tr = await window.OnDevice.translateNotice(ko);
+        _fillNoticeTr(tr);
+        document.getElementById("ann-tr").open = true;
+        _annTrSource = JSON.stringify(ko);
+        _annTrTouched = false;
+        const miss = ["en", "zh"].filter(l => !tr[l]);
+        if (miss.length) toastErr(`번역 실패: ${miss.join(", ")} · 칸에 직접 써 주세요`);
+        return !miss.length;
+    } catch (e) {
+        console.error("공지 번역 실패:", e);
+        toastErr("번역에 실패했어요. 번역 칸에 직접 써 주세요.");
+        return false;
+    } finally {
+        btns.forEach((b, i) => { if (b) { b.disabled = false; b.textContent = labels[i]; } });
+    }
 }
 function _adminNoticeForm() {
     return {
@@ -2827,6 +2904,7 @@ function adminNoticePreview() {
     if (!box) return;
     const f = _adminNoticeForm();
     document.getElementById("ann-peek").classList.toggle("hidden", f.peek_mode !== "custom");
+    ["en", "zh"].forEach(l => document.getElementById(`ann-tr-${l}-peek`)?.classList.toggle("hidden", f.peek_mode !== "custom"));
     box.innerHTML = noticeRowHTML({ ...f, title: f.title || "제목을 입력하세요", created_at: new Date().toISOString() }, true);
     const pb = document.getElementById("ann-preview-body");
     pb.innerHTML = f.body ? noticeMdToHtml(f.body) : `<p class="muted">내용 없음 (팝업에는 제목만 보여요)</p>`;
@@ -2835,6 +2913,16 @@ async function adminSaveNotice() {
     const f = _adminNoticeForm();
     if (!f.title) return toastErr("제목을 입력하세요.");
     if (f.peek_mode === "custom" && !f.peek) return toastErr("접힌 줄에 보일 한 줄을 입력하세요.");
+    // 영어 · 중국어 번역: 번역 칸에 있는 그대로 저장한다 (관리자가 고친 번역 우선).
+    // 칸이 비었거나, 한국어를 고쳤는데 번역 칸은 안 건드렸으면 → 이 기기의 AI 로 다시 번역해서 채운 뒤 저장
+    const stale = JSON.stringify(_noticeKo()) !== _annTrSource && !_annTrTouched;
+    const empty = !Object.keys(_readNoticeTr()).length;
+    if (empty || stale) {
+        if (isOnDeviceReady()) await adminTranslateNotice();
+        else if (stale) { _fillNoticeTr({}); toast("한국어가 바뀌어서 예전 번역은 지웠어요. 이 기기에 AI가 없어 번역 없이 저장해요."); }
+        else toast("이 기기에 온디바이스 AI가 없어서 번역 없이 저장해요. (번역 칸에 직접 쓸 수도 있어요)");
+    }
+    f.i18n = _readNoticeTr();   // 빈 언어는 빠진다 → 그 언어 화면엔 한국어 원문
     try {
         if (_adminEditingNotice) await api(`/api/admin/announcements/${_adminEditingNotice}`, { method: "PATCH", body: f });
         else await api("/api/admin/announcements", { method: "POST", body: f });
@@ -3259,7 +3347,7 @@ function defaultMeaningLang() { return ["ko", "en", "zh"].includes(I18N.lang) ? 
 document.addEventListener("DOMContentLoaded", () => {
     // 화면 언어: 글자 번역은 아이콘을 채우기 전에 (data-i18n-html 키가 원본 HTML 과 같아야 한다)
     I18N.translateDom(document.body);
-    document.querySelectorAll("[data-lang-menu]").forEach(el => { el.innerHTML = I18N.menuHTML(); });
+    document.querySelectorAll("[data-lang-menu]").forEach(el => { el.innerHTML = I18N.segHTML(); });
     applyIcons();
     initTheme();
     updateModeStatus();

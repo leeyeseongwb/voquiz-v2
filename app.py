@@ -724,12 +724,25 @@ ANNOUNCE_LEVELS = ("info", "update", "important")
 ANNOUNCE_PEEK_MODES = ("title", "first", "custom")   # 접힌 줄: 제목만 / 제목+본문 첫 줄 / 제목+직접 쓴 한 줄
 
 
+def _with_i18n(rows):
+    """공지 행의 i18n 칸(JSON 글) → dict. 비었거나 깨졌으면 {} (그 언어 화면엔 한국어 원문이 보인다)."""
+    out = []
+    for r in rows:
+        r = dict(r)
+        try:
+            r["i18n"] = json.loads(r.get("i18n") or "{}")
+        except ValueError:
+            r["i18n"] = {}
+        out.append(r)
+    return out
+
+
 @app.get("/api/announcements")
 def list_announcements(user=Depends(current_user)):
-    """대시보드용: 게시 중인 공지 최신 3개."""
-    return {"announcements": db.query_all(
-        "SELECT id, title, body, level, peek_mode, peek, created_at FROM announcements "
-        "WHERE active=1 ORDER BY created_at DESC LIMIT 3")}
+    """대시보드용: 게시 중인 공지 최신 3개 (번역 포함)."""
+    return {"announcements": _with_i18n(db.query_all(
+        "SELECT id, title, body, level, peek_mode, peek, i18n, created_at FROM announcements "
+        "WHERE active=1 ORDER BY created_at DESC LIMIT 3"))}
 
 
 class AnnouncementBody(BaseModel):
@@ -739,6 +752,7 @@ class AnnouncementBody(BaseModel):
     peek_mode: str | None = None
     peek: str | None = None
     active: bool | None = None
+    i18n: dict | None = None   # {"en": {"title", "peek", "body"}, "zh": {...}}. {} 이면 번역 지우기
 
 
 def _clean_announcement(body: AnnouncementBody):
@@ -769,14 +783,27 @@ def _clean_announcement(body: AnnouncementBody):
         out["peek"] = p
     if body.active is not None:
         out["active"] = 1 if body.active else 0
+    if body.i18n is not None:
+        clean = {}
+        for lang, tr in body.i18n.items():
+            if lang not in ("en", "zh") or not isinstance(tr, dict):
+                raise HTTPException(400, "번역 형식이 잘못되었습니다.")
+            fields = {k: str(tr.get(k) or "").strip() for k in ("title", "peek", "body")}
+            if not fields["title"]:
+                continue   # 제목 없는 번역은 버린다
+            fields["title"] = fields["title"][:200]
+            fields["peek"] = " ".join(fields["peek"].split())[:300]
+            fields["body"] = fields["body"][:10000]
+            clean[lang] = fields
+        out["i18n"] = json.dumps(clean, ensure_ascii=False)
     return out
 
 
 @app.get("/api/admin/announcements")
 def admin_list_announcements(user=Depends(admin_user)):
-    return {"announcements": db.query_all(
-        "SELECT id, title, body, level, peek_mode, peek, active, created_at, updated_at FROM announcements "
-        "ORDER BY created_at DESC")}
+    return {"announcements": _with_i18n(db.query_all(
+        "SELECT id, title, body, level, peek_mode, peek, i18n, active, created_at, updated_at FROM announcements "
+        "ORDER BY created_at DESC"))}
 
 
 @app.post("/api/admin/announcements")
@@ -785,10 +812,10 @@ def admin_create_announcement(body: AnnouncementBody, user=Depends(admin_user)):
     if "title" not in f:
         raise HTTPException(400, "제목을 입력해주세요.")
     new_id = db.execute(
-        "INSERT INTO announcements (title, body, level, peek_mode, peek, active, created_by, created_at) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO announcements (title, body, level, peek_mode, peek, i18n, active, created_by, created_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (f["title"], f.get("body", ""), f.get("level", "info"), f.get("peek_mode", "first"), f.get("peek", ""),
-         f.get("active", 1), user["id"], _now()),
+         f.get("i18n", ""), f.get("active", 1), user["id"], _now()),
         commit=True)
     return {"status": "success", "id": new_id}
 

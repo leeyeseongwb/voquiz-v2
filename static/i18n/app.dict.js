@@ -428,6 +428,7 @@ I18N.addAll({
     "접힌 줄 문구는 120자 이하여야 합니다.": ["The collapsed line must be 120 characters or fewer.", "折叠行文字须在 120 字以内。"],
     "제목을 입력해주세요.": ["Please enter a title.", "请输入标题。"],
     "공지를 찾을 수 없습니다.": ["Notice not found.", "找不到该公告。"],
+    "번역 형식이 잘못되었습니다.": ["Invalid translation format.", "翻译格式不正确。"],
     "모델 이름표가 없습니다. model/ 폴더에 모델과 manifest.json 을 넣어주세요.": ["Model manifest missing. Put the model and manifest.json in the model/ folder.", "缺少模型清单。请将模型和 manifest.json 放入 model/ 文件夹。"],
     "모델 파일을 찾을 수 없습니다.": ["Model file not found.", "找不到模型文件。"],
 

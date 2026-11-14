@@ -66,14 +66,44 @@
 
         // 번역만 (자리표시 채우기 전). 사전에 없으면 null
         lookup(src) {
+            return I18N.lookupIn(I18N.lang, src);
+        },
+
+        // 언어를 정해서 번역 찾기 (관리자 번역 패널이 화면 언어와 상관없이 en · zh 를 본다)
+        lookupIn(lang, src) {
             const key = String(src).trim();
-            const d = dicts[I18N.lang];
+            const d = dicts[lang];
             if (!d || !key) return null;
             if (Object.prototype.hasOwnProperty.call(d, key)) return d[key];
-            for (const [re, out] of patterns[I18N.lang]) {
+            for (const [re, out] of patterns[lang]) {
                 if (re.test(key)) return key.replace(re, out);
             }
             return null;
+        },
+
+        // translateDom 이 사전에서 찾을 한국어 문구를 모은다 (관리자 번역 패널: 빠진 번역 찾기)
+        //   skipSel: 더 건너뛸 곳 (관리자 도구 · 소식 카드처럼 따로 모으는 곳)
+        collect(root, skipSel) {
+            if (typeof document === "undefined") return [];
+            root = root || document.body;
+            const sel = "script, style, [data-no-i18n], [data-clone]" + (skipSel ? ", " + skipSel : "");
+            const skip = (el) => el && el.closest && el.closest(sel);
+            const norm = (v) => String(v || "").replace(/\s+/g, " ").trim();
+            const out = new Set();
+            root.querySelectorAll("[data-i18n-html]").forEach(el => { if (!skip(el)) out.add(norm(el.innerHTML)); });
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+            while (walker.nextNode()) {
+                const n = walker.currentNode, el = n.parentElement;
+                if (!HANGUL.test(n.nodeValue) || skip(el) || (el && el.closest("[data-i18n-html]"))) continue;
+                out.add(norm(n.nodeValue));
+            }
+            ["placeholder", "title", "aria-label", "data-tip", "alt"].forEach(a => {
+                root.querySelectorAll(`[${a}]`).forEach(el => { if (!skip(el)) out.add(norm(el.getAttribute(a))); });
+            });
+            out.add(norm(document.title));
+            const desc = document.querySelector('meta[name="description"]');
+            if (desc) out.add(norm(desc.content));
+            return [...out].filter(s => HANGUL.test(s));
         },
 
         t(src, vars) {
@@ -104,6 +134,56 @@
             const opts = LANGS.map(l => `<option value="${l}"${l === I18N.lang ? " selected" : ""}>${LABELS[l]}</option>`).join("");
             return `<label class="lang-select ${cls || ""}" data-no-i18n><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>`
                 + `<select aria-label="Language" onchange="I18N.setLang(this.value)">${opts}</select></label>`;
+        },
+
+        // 언어 고르기 팝업 (랜딩): 지구본 버튼을 누르면 세 언어 목록이 카드로 펼쳐진다
+        popHTML(cls) {
+            const check = `<svg class="lp-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+            const items = LANGS.map(l => {
+                const on = l === I18N.lang;
+                return `<li role="none"><button type="button" role="menuitemradio" aria-checked="${on}" class="lp-item${on ? " on" : ""}" lang="${HTML_LANG[l]}"`
+                    + ` onclick="${on ? "I18N.closePops()" : `I18N.setLang('${l}')`}"><span class="lp-name">${LABELS[l]}</span>`
+                    + `<span class="lp-code">${l.toUpperCase()}</span>${check}</button></li>`;
+            }).join("");
+            return `<div class="lang-pop ${cls || ""}" data-no-i18n>`
+                + `<button type="button" class="lang-pop-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Language" onclick="I18N.togglePop(this)">`
+                + `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>`
+                + `<span class="lp-cur">${LABELS[I18N.lang]}</span>`
+                + `<svg class="lp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`
+                + `<ul class="lang-pop-menu" role="menu">${items}</ul></div>`;
+        },
+        togglePop(btn) {
+            const box = btn.closest(".lang-pop");
+            const open = !box.classList.contains("open");
+            I18N.closePops();
+            box.classList.toggle("open", open);
+            btn.setAttribute("aria-expanded", String(open));
+            if (open) box.querySelector(".lp-item.on")?.focus();
+            if (!I18N._popBound) {   // 바깥을 누르거나 Esc 면 닫는다 (한 번만 등록)
+                I18N._popBound = true;
+                document.addEventListener("click", (e) => { if (!e.target.closest(".lang-pop")) I18N.closePops(); });
+                document.addEventListener("keydown", (e) => {
+                    if (e.key !== "Escape" || !document.querySelector(".lang-pop.open")) return;
+                    const b = document.querySelector(".lang-pop.open .lang-pop-btn");
+                    I18N.closePops(); b?.focus();
+                });
+            }
+        },
+        closePops() {
+            document.querySelectorAll(".lang-pop.open").forEach(el => {
+                el.classList.remove("open");
+                el.querySelector(".lang-pop-btn")?.setAttribute("aria-expanded", "false");
+            });
+        },
+
+        // 언어 고르기 버튼 (앱): 세 언어가 한 줄로 다 보이고 눌러서 바로 고른다
+        segHTML(cls) {
+            const btns = LANGS.map(l => {
+                const on = l === I18N.lang;
+                return `<button type="button" role="radio" aria-checked="${on}" class="lang-seg-btn${on ? " on" : ""}"`
+                    + ` lang="${HTML_LANG[l]}"${on ? "" : ` onclick="I18N.setLang('${l}')"`}>${LABELS[l]}</button>`;
+            }).join("");
+            return `<div class="lang-seg ${cls || ""}" role="radiogroup" aria-label="Language" data-no-i18n>${btns}</div>`;
         },
 
         // 정적 HTML 번역. 이미 번역된 글자는 사전에 없으니 여러 번 불러도 안전하다.

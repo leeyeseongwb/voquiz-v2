@@ -17,6 +17,7 @@ const ADMIN_PW = "voquiz2026";
 const LS_NEWS = "vs_news";      // 소식 배열(override)
 const LS_TEXT = "vs_text";      // 문구 override {key: html}
 const SS_AUTH = "vs_admin";     // 로그인 세션 플래그
+const LS_I18N = "vs_i18n";      // 관리자가 고치거나 AI 로 채운 번역 {한국어: [English, 中文]}
 
 /* ---------- 기본 소식(현재 사이트에 실린 카드들) ---------- */
 const DEFAULT_NEWS = [
@@ -142,6 +143,29 @@ function hasNewsOverride() { return localStorage.getItem(LS_NEWS) != null; }
 function getText() { try { return JSON.parse(localStorage.getItem(LS_TEXT)) || {}; } catch (e) { return {}; } }
 function saveText(o) { localStorage.setItem(LS_TEXT, JSON.stringify(o)); }
 
+/* ---------- 번역 (영어 · 중국어) ----------
+   사전(i18n/landing.dict.js)은 한국어 문구를 키로 쓴다. 문구를 고치면 키가 바뀌어 번역이 빠지므로,
+   관리자가 "🌐 번역" 패널에서 AI 로 채우거나 직접 고친 번역을 여기 모았다가 내보내기 파일에 같이 심는다. */
+function embeddedI18n() {
+    const el = document.getElementById("vs-i18n-data");
+    if (el) { try { const v = JSON.parse(el.textContent); if (v && typeof v === "object") return v; } catch (e) {} }
+    return {};
+}
+function getLocalI18n() { try { return JSON.parse(localStorage.getItem(LS_I18N)) || {}; } catch (e) { return {}; } }
+function saveLocalI18n(o) { localStorage.setItem(LS_I18N, JSON.stringify(o)); }
+function getI18nMap() { return { ...embeddedI18n(), ...getLocalI18n() }; }
+// 사전에 넣는다 (빈 칸은 넣지 않는다 → 그 언어는 원래 사전 · 한국어 원문으로)
+function applyI18nMap(map = getI18nMap()) {
+    if (!window.I18N) return;
+    const en = {}, zh = {};
+    for (const [ko, [e, z] = []] of Object.entries(map)) {
+        if (e && e.trim()) en[ko] = e.trim();
+        if (z && z.trim()) zh[ko] = z.trim();
+    }
+    I18N.add("en", en);
+    I18N.add("zh", zh);
+}
+
 /* ---------- 소식 렌더 ---------- */
 function newsCardHTML(n, live) {
     const imgCls = n.image ? " has-img" : "";
@@ -221,9 +245,16 @@ function editableEls() {
     });
     return els;
 }
+// 고친 문구에 굵게 · 기울임 같은 글자 서식이 섞였으면 문장 통째로 번역하게 표시한다 (조각조각 번역되지 않게).
+// 아이콘(svg) 같은 다른 태그가 있으면 표시하지 않는다 (번역이 태그를 망가뜨리지 않게)
+const INLINE_ONLY = /^(?:[^<]|<\/?(?:b|strong|em|i|u|br|small|span|a)\b[^>]*>)*$/i;
+function markWholeSentence(el) {
+    const h = el.innerHTML;
+    if (/<[a-z]/i.test(h) && /[가-힣]/.test(h) && INLINE_ONLY.test(h)) el.setAttribute("data-i18n-html", "");
+}
 function applyTextOverrides() {
     const o = getText();
-    editableEls().forEach(el => { const k = el.dataset.edit; if (o[k] != null) el.innerHTML = o[k]; });
+    editableEls().forEach(el => { const k = el.dataset.edit; if (o[k] != null) { el.innerHTML = o[k]; markWholeSentence(el); } });
 }
 
 /* ---------- 토스트 ---------- */
@@ -284,6 +315,7 @@ function enterAdmin() {
         bar.innerHTML = `<span class="abar-badge">관리자 모드</span>
             <button class="abar-btn" id="abar-news">📰 소식 관리</button>
             <button class="abar-btn" id="abar-text">✏️ 문구 편집</button>
+            <button class="abar-btn" id="abar-i18n">🌐 번역</button>
             <button class="abar-btn fmt" id="abar-bold" title="굵게 (⌘B / Ctrl+B) · 한 번 더 누르면 해제"><b>B</b> 굵게</button>
             <button class="abar-btn fmt" id="abar-italic" title="기울임 (⌘I / Ctrl+I) · 한 번 더 누르면 해제"><em>I</em> 기울임</button>
             <button class="abar-btn export" id="abar-export">⬇ 내보내기</button>
@@ -291,6 +323,7 @@ function enterAdmin() {
         document.body.appendChild(bar);
         bar.querySelector("#abar-news").addEventListener("click", openNewsManager);
         bar.querySelector("#abar-text").addEventListener("click", toggleTextEdit);
+        bar.querySelector("#abar-i18n").addEventListener("click", openI18nPanel);
         // 서식 버튼: mousedown 기본 동작을 막아야 문구의 선택(드래그한 글자)이 풀리지 않는다
         [["#abar-bold", "b"], ["#abar-italic", "em"]].forEach(([sel, tag]) => {
             const btn = bar.querySelector(sel);
@@ -340,6 +373,7 @@ function toggleTextEdit() {
 
 function saveEditable(el) {
     const o = getText(); o[el.dataset.edit] = el.innerHTML.trim(); saveText(o);
+    markWholeSentence(el);
 }
 
 /* ---------- 굵게 · 기울임 (선택한 글자를 <b>/<em> 으로 감싸기 · 다시 누르면 해제) ---------- */
@@ -535,6 +569,126 @@ function openNewsEditor(idx) {
     setTimeout(() => m.querySelector("#ne-title").focus(), 60);
 }
 
+/* ---------- 🌐 번역 패널 ---------- */
+// 번역이 필요한 한국어 문구: 화면 글자(관리자 도구 · 소식 카드 빼고) + 소식의 글 칸
+function i18nSources() {
+    const dom = I18N.collect(document.body, "#admin-bar, .admin-overlay, #admin-toast, #news-rail");
+    const news = [];
+    getNews().forEach(n => ["title", "body", "label", "sublabel", "tag"].forEach(k => { if (n[k] && /[가-힣]/.test(n[k])) news.push(String(n[k]).trim()); }));
+    return [...new Set([...news, ...dom])];
+}
+function i18nRow(src) {
+    const local = getLocalI18n()[src];
+    const cur = (lang, i) => (local && local[i]) || I18N.lookupIn(lang, src) || "";
+    return { src, en: cur("en", 0), zh: cur("zh", 1), edited: !!local };
+}
+let i18nFilter = "missing";
+function openI18nPanel() {
+    let m = document.getElementById("i18n-panel");
+    if (!m) {
+        m = document.createElement("div");
+        m.id = "i18n-panel"; m.className = "admin-overlay";
+        m.innerHTML = `<div class="admin-box xl">
+            <div class="nm-head"><h3>🌐 번역 (영어 · 中文)</h3><button class="ab-btn ghost sm" data-close>닫기</button></div>
+            <p class="ab-sub">문구 · 소식을 고치면 그 문장의 번역이 빠져요. 'AI로 채우기'를 누르면 이 기기의 AI가 번역하고, 틀린 곳은 칸에서 바로 고치면 돼요. 고친 번역은 자동 저장되고 <b>⬇ 내보내기</b> 파일에 같이 들어가요.</p>
+            <div class="tr-tools">
+                <div class="tr-tabs">
+                    <button type="button" data-f="missing">빠진 번역</button>
+                    <button type="button" data-f="edited">고친 번역</button>
+                    <button type="button" data-f="all">전체</button>
+                </div>
+                <input type="search" id="tr-q" placeholder="검색 (한국어 · 영어 · 中文)">
+                <button class="ab-btn" id="tr-ai">✨ 빠진 번역 AI로 채우기</button>
+            </div>
+            <div class="tr-status" id="tr-status"></div>
+            <div class="tr-list" id="tr-list"></div>
+        </div>`;
+        document.body.appendChild(m);
+        m.addEventListener("click", e => { if (e.target === m || e.target.hasAttribute("data-close")) m.classList.remove("show"); });
+        m.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { i18nFilter = b.dataset.f; renderI18nList(); });
+        m.querySelector("#tr-q").addEventListener("input", renderI18nList);
+        m.querySelector("#tr-ai").addEventListener("click", aiFillI18n);
+        // 칸을 고치면 바로 저장 (위임)
+        m.querySelector("#tr-list").addEventListener("input", e => {
+            const ta = e.target.closest("textarea[data-i]");
+            if (!ta) return;
+            const row = ta.closest(".tr-row");
+            const src = _trRows[+row.dataset.r].src;
+            const o = getLocalI18n();
+            const prev = o[src] || [I18N.lookupIn("en", src) || "", I18N.lookupIn("zh", src) || ""];
+            prev[+ta.dataset.i] = ta.value;
+            o[src] = prev; saveLocalI18n(o); applyI18nMap(o);
+            row.classList.add("edited");
+            row.classList.toggle("missing", !prev[0].trim() || !prev[1].trim());
+        });
+    }
+    renderI18nList();
+    m.classList.add("show");
+}
+let _trRows = [];
+function renderI18nList() {
+    const m = document.getElementById("i18n-panel");
+    if (!m) return;
+    const all = i18nSources().map(i18nRow);
+    const missing = all.filter(r => !r.en || !r.zh);
+    const edited = all.filter(r => r.edited);
+    const q = (m.querySelector("#tr-q").value || "").trim().toLowerCase();
+    let rows = i18nFilter === "missing" ? missing : i18nFilter === "edited" ? edited : all;
+    if (q) rows = rows.filter(r => [r.src, r.en, r.zh].some(v => v.toLowerCase().includes(q)));
+    _trRows = rows;
+    m.querySelectorAll("[data-f]").forEach(b => {
+        b.classList.toggle("on", b.dataset.f === i18nFilter);
+        const n = { missing: missing.length, edited: edited.length, all: all.length }[b.dataset.f];
+        b.textContent = { missing: "빠진 번역", edited: "고친 번역", all: "전체" }[b.dataset.f] + ` ${n}`;
+    });
+    m.querySelector("#tr-ai").disabled = !missing.length;
+    const rowsFor = (s) => Math.min(8, Math.max(1, Math.ceil(s.length / 46), s.split("\n").length));
+    m.querySelector("#tr-list").innerHTML = rows.length ? rows.map((r, i) => `<div class="tr-row${r.edited ? " edited" : ""}${!r.en || !r.zh ? " missing" : ""}" data-r="${i}">
+            <div class="tr-ko">${esc(r.src)}</div>
+            <label><span>EN</span><textarea data-i="0" rows="${rowsFor(r.src)}" placeholder="English">${esc(r.en)}</textarea></label>
+            <label><span>中文</span><textarea data-i="1" rows="${rowsFor(r.src)}" placeholder="中文">${esc(r.zh)}</textarea></label>
+        </div>`).join("") : `<p class="tr-empty">${i18nFilter === "missing" ? "빠진 번역이 없어요 🎉" : "해당하는 문구가 없어요"}</p>`;
+}
+async function aiFillI18n() {
+    const btn = document.getElementById("tr-ai"), status = document.getElementById("tr-status");
+    const rows = i18nSources().map(i18nRow).filter(r => !r.en || !r.zh);
+    if (!rows.length) return;
+    if (!navigator.gpu) { alert("이 브라우저는 WebGPU를 지원하지 않아 AI 번역을 쓸 수 없어요. 최신 Chrome에서 열거나, 칸에 직접 써 주세요."); return; }
+    btn.disabled = true;
+    const say = (t) => { status.textContent = t; };
+    try {
+        const { isModelCached } = await import("/app/ondevice/modelLoader.js");
+        if (!(await isModelCached())) {
+            alert("이 기기에 온디바이스 AI 모델이 없어요.\n앱(/app) → 설정에서 모델을 먼저 받은 뒤 다시 눌러 주세요.");
+            return;
+        }
+        say("AI 모델을 올리는 중… (처음 한 번, 수십 초)");
+        const { getEngine } = await import("/app/ondevice/engine.js");
+        await getEngine();
+        const { translateStrings } = await import("/app/ondevice/translateStrings.js");
+        const o = getLocalI18n();
+        for (const [lang, idx, name] of [["en", 0, "영어"], ["zh", 1, "中文"]]) {
+            const need = rows.filter(r => !r[lang]).map(r => r.src);
+            if (!need.length) continue;
+            const got = await translateStrings(need, lang, { onProgress: (d, t) => say(`${name} 번역 중… ${d}/${t}`) });
+            for (const [src, tr] of got) {
+                const prev = o[src] || [I18N.lookupIn("en", src) || "", I18N.lookupIn("zh", src) || ""];
+                prev[idx] = tr; o[src] = prev;
+            }
+            saveLocalI18n(o); applyI18nMap(o);
+        }
+        const left = i18nSources().map(i18nRow).filter(r => !r.en || !r.zh).length;
+        say(left ? `완료 · 아직 ${left}개가 비어 있어요 (칸에 직접 쓰거나 다시 눌러 주세요)` : "완료 · 틀린 곳은 칸에서 바로 고치세요. 다 되면 ⬇ 내보내기");
+        i18nFilter = "edited";
+        renderI18nList();
+    } catch (e) {
+        console.error("[번역] 실패:", e);
+        say("번역 중 오류가 났어요: " + (e && e.message || e));
+    } finally {
+        btn.disabled = false;
+    }
+}
+
 /* ---------- 소식 상세 팝업(방문자용) ---------- */
 function openNewsDetail(idx) {
     const n = getNews()[idx];
@@ -573,7 +727,7 @@ function exportSite() {
 
     const clone = document.documentElement.cloneNode(true);
     // 관리자 런타임 UI 제거
-    clone.querySelectorAll("#admin-bar, #admin-login, #news-mgr, #news-editor, #news-detail, #admin-toast, [data-clone]").forEach(n => n.remove());
+    clone.querySelectorAll("#admin-bar, #admin-login, #news-mgr, #news-editor, #news-detail, #i18n-panel, #admin-toast, [data-clone]").forEach(n => n.remove());
     // 편집 상태 정리
     clone.querySelectorAll("[contenteditable]").forEach(n => n.removeAttribute("contenteditable"));
     clone.querySelectorAll(".editing").forEach(n => n.classList.remove("editing"));
@@ -589,6 +743,15 @@ function exportSite() {
     const adminScript = clone.querySelector('script[src^="admin.js"]');
     if (adminScript) adminScript.parentNode.insertBefore(dataEl, adminScript);
     else if (body) body.appendChild(dataEl);
+
+    // 번역도 파일에 심는다 (지금 화면 · 소식에 있는 문구 것만 → 지운 문구의 번역이 쌓이지 않게)
+    clone.querySelectorAll("#vs-i18n-data").forEach(n => n.remove());
+    const map = getI18nMap(), keep = {};
+    i18nSources().forEach(src => { if (map[src]) keep[src] = map[src]; });
+    const trEl = document.createElement("script");
+    trEl.id = "vs-i18n-data"; trEl.type = "application/json";
+    trEl.textContent = JSON.stringify(keep).replace(/</g, "\\u003c");
+    dataEl.parentNode ? dataEl.parentNode.insertBefore(trEl, dataEl) : body && body.appendChild(trEl);
 
     const html = "<!DOCTYPE html>\n" + clone.outerHTML;
     const blob = new Blob([html], { type: "text/html;charset=utf-8" });
@@ -608,8 +771,12 @@ function exportSite() {
         if (changed) saveText(o);
     })();
 
+    // 파일에 심어 둔 번역 + 이 브라우저에서 고친 번역을 사전에 넣는다 (아래 translateDom 보다 먼저)
+    applyI18nMap();
+
     // 저장된 소식/문구가 있으면 반영(공개 방문자는 override 없으면 기본 그대로)
-    if (hasNewsOverride()) renderNews(true);
+    // 다른 언어 화면이면 소식 카드를 소식 데이터로 다시 그린다 (파일 속 카드 글은 잘린 요약이라 사전 키와 안 맞을 수 있다)
+    if (hasNewsOverride() || (window.I18N && I18N.lang !== "ko")) renderNews(true);
     applyTextOverrides();
 
     const trig = document.getElementById("admin-trigger");

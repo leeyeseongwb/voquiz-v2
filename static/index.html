@@ -8,14 +8,14 @@
 <link rel="icon" href="assets/favicon.png?v=2">
 <script>document.documentElement.classList.add("js")</script>
 <!-- 화면 언어 (한국어 · English · 中文). 관리자 편집 중에는 한국어로만 (편집 키가 한국어 글자로 만들어짐) -->
-<script src="i18n/i18n.js?v=2"></script>
+<script src="i18n/i18n.js?v=3"></script>
 <script src="i18n/landing.dict.js?v=1"></script>
 <script>try { if (sessionStorage.getItem("vs_admin") === "1") I18N.lang = "ko"; } catch (e) {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
 
@@ -594,11 +594,11 @@
 </footer>
 
 <script src="script.js?v=9"></script>
-<script src="admin.js?v=24"></script>
+<script src="admin.js?v=25"></script>
 <script>
 // 번역은 admin.js 가 저장된 문구 · 소식을 적용한 뒤에, script.js 의 단어 띠 복제(load) 전에
 I18N.translateDom(document.body);
-document.querySelectorAll("[data-lang-menu]").forEach(el => { el.innerHTML = I18N.menuHTML("dark"); });
+document.querySelectorAll("[data-lang-menu]").forEach(el => { el.innerHTML = I18N.popHTML("dark"); });
 </script>
 </body>
 </html>

@@ -14,6 +14,7 @@ import { generateQuiz } from './generateQuiz.js';
 import { gradeExam } from './gradeExam.js';
 import { checkSentence } from './checkSentence.js';
 import { chatOnDevice, chatStreamOnDevice } from './tutor.js';
+import { translateNoticeAll } from './translateNotice.js';
 import { sha256OfBlob, verifyModelBlob } from './hashCheck.js';
 
 // ===== 로딩 오버레이 (index.html 의 #llm-loading) =====
@@ -138,6 +139,7 @@ window.OnDevice = {
   checkSentence,
   chat: chatOnDevice,
   chatStream: chatStreamOnDevice,
+  translateNotice: translateNoticeAll, // 공지 번역 (관리자 저장 때)
 };
 
 // 개발용: 콘솔에서 부품을 바로 불러 보기 (예: await VoDev.ocr(파일))

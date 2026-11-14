@@ -10,7 +10,7 @@
 //   reading 은 중국어 병음 같은 발음 (영어는 ""), page 는 원본 쪽 번호, seq 는 1부터 순번
 
 import { extractTextFromFile } from './ocr.js';
-import { runPromptExpectingJson } from './jsonUtil.js';
+import { parseModelJson } from './jsonUtil.js';
 
 
 // 언어 코드 → 프롬프트에 넣을 언어 이름 (AI 는 'ko' 같은 코드보다 이름을 잘 알아듣는다)
@@ -27,28 +27,30 @@ function buildExtractSystem(language, meaningLang) {
   const src = LANG_NAMES[language] || 'English';
   const mean = LANG_NAMES[meaningLang] || 'Korean';
   // 속도: 시간은 AI 가 쓰는 글자(출력 토큰) 수에 거의 비례한다.
-  // 그래서 reading 은 중국어일 때만 쓰게 하고 (그 밖은 toText 가 "" 로 채움), 정의 · 예문은 짧게 쓰게 한다.
+  // 그래서 JSON 대신 "단어 | 뜻 | 정의 | 예문" 한 줄 형식으로 받는다. 단어마다 "word": "meaning": 같은 키 이름 ·
+  // 따옴표 · 중괄호를 안 써도 돼서 출력이 크게 준다. reading 은 중국어일 때만 쓰게 하고, 정의 · 예문은 짧게 쓰게 한다.
   const withReading = language === 'zh';
-  const readingField = withReading ? '\n- "reading": Pinyin with tone marks (e.g. "xué xí").' : '';
+  const columns = lineColumns(language);
   const example = [
-    { word: 'bank', meaning: '둑', definition: 'sloping land beside a river', example: 'We sat on the river bank.' },
-    { word: 'abandon', meaning: '버리다', definition: 'to leave something forever', example: 'They abandoned the car.' },
-  ].map(({ word, ...rest }) => JSON.stringify(withReading ? { word, reading: '', ...rest } : { word, ...rest }));
+    { word: 'bank', reading: '', meaning: '둑', definition: 'sloping land beside a river', example: 'We sat on the river bank.' },
+    { word: 'abandon', reading: '', meaning: '버리다', definition: 'to leave something forever', example: 'They abandoned the car.' },
+  ].map(w => columns.map(c => w[c]).join(' | '));
 
-  return `You are a dictionary editor. You turn the text of one vocabulary-list page into a JSON array.
+  return `You are a dictionary editor. You turn the text of one vocabulary-list page into lines, one line per entry.
 
 [RULES]
 1. Keep EVERY vocabulary entry on the page, in the original order. Do not skip, merge, or add words.
 2. Only headwords are entries. Titles (e.g. "Day 1 Vocabulary"), page numbers, and list numbers ("1.", "2)") are NOT words. Words inside definitions or example sentences are NOT entries.
-3. If the page already has a meaning, definition or example for a word, copy it as is. Only fill in the fields that are missing.
-4. "meaning" must fit the definition on the page. Example: word "bank", definition "sloping land beside a river" -> meaning "둑" (not "은행").
-5. Keep generated text SHORT. Output ONLY a JSON array. No explanation, no markdown. If there are no words, output [].
+3. If the page already has a meaning, definition or example for a word, copy it as is. Only fill in the parts that are missing.
+4. The meaning must fit the definition on the page. Example: word "bank", definition "sloping land beside a river" -> meaning "둑" (not "은행").
+5. Keep generated text SHORT. Output ONLY the lines. No header, no numbering, no explanation, no markdown. If there are no words, output NONE.
 
-[FIELDS] (use exactly these names)
-- "word": the headword as written (${src}).${readingField}
-- "meaning": a short meaning in ${mean}.
-- "definition": a short definition in ${src} (at most 8 words).
-- "example": one short example sentence in ${src} (at most 10 words).
+[LINE FORMAT] (${columns.length} parts separated by " | ", never use "|" inside a part)
+${columns.join(' | ')}
+- word: the headword as written (${src}).${withReading ? '\n- reading: Pinyin with tone marks (e.g. xué xí).' : ''}
+- meaning: a short meaning in ${mean}.
+- definition: a short definition in ${src} (at most 8 words).
+- example: one short example sentence in ${src} (at most 10 words).
 
 [EXAMPLE]
 Input:
@@ -56,7 +58,43 @@ Day 1 Vocabulary
 1. bank - sloping land beside a river
 2. abandon
 Output:
-[${example.join(',\n ')}]`;
+${example.join('\n')}`;
+}
+
+/** 한 줄 형식의 칸 순서. 중국어만 reading(병음) 칸이 있다 */
+function lineColumns(language) {
+  return language === 'zh'
+    ? ['word', 'reading', 'meaning', 'definition', 'example']
+    : ['word', 'meaning', 'definition', 'example'];
+}
+
+/**
+ * AI 의 한 줄 형식 답 → 단어 객체 배열. 한 줄이 깨져도 그 줄만 버리고 나머지는 살린다.
+ *   "abandon | 버리다 | to leave something forever | They abandoned the car."
+ * 표 모양(| a | b |) · 머리줄(word | meaning …) · 구분줄(|---|) · ``` 은 건너뛴다.
+ * 칸이 모자라면 뒤 칸은 "", 넘치면(예문 안에 | 가 들어감) 넘친 칸은 마지막 칸에 붙인다.
+ * @param {string} raw
+ * @param {string} language
+ * @returns {object[]}
+ */
+export function parseWordLines(raw, language) {
+  const columns = lineColumns(language);
+  const out = [];
+  for (let line of String(raw || '').split('\n')) {
+    line = line.trim();
+    if (!line.includes('|') || line.startsWith('```')) continue;
+    line = line.replace(/^\|/, '').replace(/\|$/, '');            // 표 모양의 양 끝 | 떼기
+    if (/^[\s|:\-]+$/.test(line)) continue;                        // |---|---| 구분줄
+    let cells = line.split('|').map(c => c.trim());
+    if (cells[0].toLowerCase() === 'word' && (cells[1] || '').toLowerCase() === columns[1]) continue; // 머리줄
+    if (cells.length > columns.length) {
+      cells = [...cells.slice(0, columns.length - 1), cells.slice(columns.length - 1).join(' | ')];
+    }
+    const item = {};
+    columns.forEach((c, i) => { item[c] = /^[-–—]$/.test(cells[i] || '') ? '' : (cells[i] || ''); }); // "-" 는 빈 칸
+    out.push(item);
+  }
+  return out;
 }
 
 /** 단어 추출 질문(user): 한 쪽의 OCR 글자 */
@@ -118,21 +156,24 @@ export async function extractWordsFromFile(file, opts, report = () => {}) {
  * @returns {Promise<object[]>}  단어 객체 배열 (page 는 채워서, seq 는 아직 안 붙여도 됨)
  */
 export async function extractWordsFromText(text, opts) {
-  // 프롬프트 가지고 AI 호출. 몇 번 물었는지 센다 (JSON 이 깨져 다시 물으면 그만큼 느려진다)
-  // opts.ask 로 가짜 AI 를 넣으면 node 테스트도 된다 (generateQuiz 와 같은 방식)
-  let calls = 0;
-  const ask = async (system, user, o) => {
-    calls++;
-    const askFn = opts.ask ?? (await import('./engine.js')).runPrompt;
-    return askFn(system, user, { ...o, signal: opts.signal }); // 취소 신호를 AI 질문까지 넘긴다
-  };
-  const out = await runPromptExpectingJson(buildExtractSystem(opts.language, opts.meaningLang), buildExtractUser(text), { temperature: 0, ask });
-  if (calls > 1) console.warn(`extractWordsFromText: ${opts.page}쪽은 JSON 이 깨져서 ${calls}번 물었음 (느려지는 원인)`);
+  // 프롬프트 가지고 AI 호출. opts.ask 로 가짜 AI 를 넣으면 node 테스트도 된다 (generateQuiz 와 같은 방식)
+  const askFn = opts.ask ?? (await import('./engine.js')).runPrompt;
+  const system = buildExtractSystem(opts.language, opts.meaningLang);
+  const user = buildExtractUser(text);
 
-  // 배열인지 아닌지 체크 - 배열 아니면 []
-  if (!Array.isArray(out)) {
-    console.error('extractWordsFromText: AI 출력이 배열이 아님', out);
-    return [];
+  // 한 줄 형식은 한 줄이 깨져도 그 줄만 버리면 돼서, 쪽 전체를 다시 묻는 일은 "한 줄도 못 읽었을 때" 1번뿐이다.
+  // (예전 JSON 방식은 괄호 하나만 틀려도 쪽 전체를 최대 2번 더 물어서 그만큼 느려졌다)
+  let out = [];
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const raw = await askFn(system, attempt === 0 ? user : `${user}\n\nYour last answer was not in the line format. Output ONLY the lines.`,
+      { temperature: 0, signal: opts.signal }); // 취소 신호를 AI 질문까지 넘긴다
+    out = parseWordLines(raw, opts.language);
+    if (!out.length) {
+      const json = parseModelJson(raw);                   // 혹시 AI 가 예전처럼 JSON 배열로 답했으면 그것도 받아 준다
+      if (Array.isArray(json)) out = json;
+    }
+    if (out.length || /^\s*(NONE|\[\s*\])\s*$/i.test(raw || '')) break; // 단어가 없는 쪽이면 다시 묻지 않는다
+    console.warn(`extractWordsFromText: ${opts.page}쪽 답을 못 읽어서 다시 물음 (느려지는 원인)`, raw);
   }
 
   // 항목마다 6개 칸을 글자로 (글자가 아니면 "", 앞뒤 공백 정리). null · 글자처럼 객체가 아닌 항목은 버림
