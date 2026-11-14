@@ -1001,19 +1001,47 @@ input[type="radio"]:focus-visible { box-shadow: 0 0 0 3px rgba(41,121,255,.2); }
    캘린더: 키 키우기 + 플랜 재생 칩
    ============================================================ */
 
-/* ===== 온디바이스 LLM 로딩 오버레이 ===== */
-.llm-spinner {
-    width: 44px; height: 44px; margin: 6px auto 0;
-    border: 4px solid var(--border);
-    border-top-color: var(--accent);
-    border-radius: 50%;
-    animation: llm-spin 0.9s linear infinite;
+/* ===== 온디바이스 AI 백그라운드 다운로드 진행 카드 (#ai-dock) ===== */
+.ai-dock {
+    position: fixed; right: 20px; bottom: 96px; z-index: 90; width: 300px; /* 모달(100) 아래: 설정 창이 열리면 그 안에서 진행률을 보여 준다 */
+    padding: 14px 16px 12px; border: 1px solid var(--border); border-radius: 16px;
+    background: var(--card); color: var(--text);
+    box-shadow: 0 18px 40px -16px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.08);
+    animation: aiDockIn .3s cubic-bezier(.16,1,.3,1);
 }
-@keyframes llm-spin { to { transform: rotate(360deg); } }
-.llm-loading-status {
-    display: flex; justify-content: space-between;
-    font-size: 13px; color: var(--muted);
+@keyframes aiDockIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.ai-dock [data-st] { display: none; }
+.ai-dock[data-state="downloading"] [data-st="downloading"],
+.ai-dock[data-state="preparing"] [data-st="preparing"],
+.ai-dock[data-state="error"] [data-st="error"] { display: revert; }
+.ai-dock-head { display: flex; align-items: center; gap: 10px; }
+.ai-dock-ico { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 9px;
+    background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); }
+.ai-dock-ico svg { width: 17px; height: 17px; }
+.ai-dock[data-state="preparing"] .ai-dock-ico { animation: aiDockPulse 1.4s ease-in-out infinite; }
+@keyframes aiDockPulse { 50% { opacity: .45; } }
+.ai-dock-title { flex: 1; font-size: .9rem; }
+.ai-dock-pct { font-size: .9rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--primary); }
+.ai-dock-track { height: 6px; margin: 12px 0 8px; }
+.ai-dock[data-state="preparing"] .progress-bar { animation: aiDockPulse 1.4s ease-in-out infinite; }
+.ai-dock[data-state="error"] .ai-dock-ico { background: color-mix(in srgb, var(--red) 14%, transparent); color: var(--red); }
+.ai-dock[data-state="error"] .ai-dock-track { display: none; }
+.ai-dock[data-state="error"] .ai-dock-head { margin-bottom: 8px; }
+.ai-dock-foot { display: flex; align-items: center; gap: 10px; }
+.ai-dock-msg { flex: 1; min-width: 0; font-size: .8rem; color: var(--muted); line-height: 1.45; font-variant-numeric: tabular-nums; }
+.ai-dock-foot .btn-mini { flex: none; }
+.ai-dock-note { margin: 8px 0 0; font-size: .74rem; color: var(--muted); }
+body.exam-full .ai-dock, body.tutor-full .ai-dock { bottom: 20px; }
+@media (max-width: 600px) {
+    .ai-dock { left: 12px; right: 12px; width: auto; bottom: 84px; }
 }
+@media (prefers-reduced-motion: reduce) { .ai-dock, .ai-dock-ico, .ai-dock .progress-bar { animation: none !important; } }
+
+/* 설정 · 상단 배지: 받는 중 */
+.set-dl-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: .9rem; }
+.set-dl-top span { font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; }
+.set-dl .progress-track { height: 8px; }
+.mode-status.downloading .ms-label { color: var(--primary); font-variant-numeric: tabular-nums; }
 
 /* ===== 시험 범위 설정 ===== */
 

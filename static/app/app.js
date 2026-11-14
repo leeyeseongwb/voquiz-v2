@@ -98,19 +98,33 @@ function maybeShowLLMBanner() {
     const banner = document.getElementById("llm-banner");
     if (!banner) return;
     const supported = !!navigator.gpu;     // WebGPU 되는 기기만
-    const show = supported && !isOnDeviceReady() && !_llmBannerDismissed;
+    const show = supported && !isOnDeviceReady() && !_llmBannerDismissed && !window.OnDevice?.isDownloading?.();
     banner.classList.toggle("hidden", !show);
 }
+// 모델을 뒤에서 받는다. 진행률은 오른쪽 아래 카드 · 상단 배지 · 설정에 보이고, 받는 동안 앱을 계속 쓸 수 있다.
 async function downloadLLM() {
-    const ok = await window.OnDevice.prepare(); // 로딩 오버레이 뜨고 모델 다운로드
-    if (ok) {
-        toast(_t("온디바이스 AI 준비 완료! 🎉"), "success");
-        document.getElementById("llm-banner")?.classList.add("hidden");
-    } // 취소/실패 안내는 오버레이가 이미 보여줌
+    if (window.OnDevice.isDownloading()) {
+        toast(_t("이미 받는 중이에요. 오른쪽 아래에서 진행률을 볼 수 있어요."));
+        return false;
+    }
+    document.getElementById("llm-banner")?.classList.add("hidden");
+    toast(_t("온디바이스 AI를 뒤에서 받기 시작했어요. 그동안 앱을 계속 써도 돼요."));
+    const done = window.OnDevice.prepare();
+    updateModeStatus();
+    renderOnDeviceSettings();
+    const ok = await done;
+    if (ok) toast(_t("온디바이스 AI 준비 완료! 🎉"), "success");
+    // 취소 · 실패 안내는 진행 카드가 보여 준다. 실패하거나 취소하면 배너를 다시 띄운다
+    maybeShowLLMBanner();
     updateModeStatus();       // 배지 갱신
     renderOnDeviceSettings(); // 설정 버튼 갱신 (다운로드 → 삭제)
     return ok;
 }
+// 진행률이 바뀔 때마다 배지 · 설정을 다시 그린다 (ondevice/index.js 가 0.2초에 한 번까지만 알린다)
+window.addEventListener("ondevice-download", () => {
+    updateModeStatus();
+    if (!document.getElementById("profile-modal")?.classList.contains("hidden")) renderOnDeviceSettings();
+});
 function dismissLLMBanner() {
     _llmBannerDismissed = true; // 이번 세션 동안만 숨김
     document.getElementById("llm-banner")?.classList.add("hidden");
@@ -125,10 +139,19 @@ async function ensureOnDeviceAI(featureName) {
         return false;
     }
     if (isOnDeviceReady()) return true;
+    if (window.OnDevice?.isDownloading()) {
+        // 뒤에서 받는 중: 기다리게 막지 않고 안내만 한다
+        toast(_t("온디바이스 AI를 받는 중이에요 ({pct}%). 다 받은 뒤 {feature}을(를) 다시 눌러 주세요.",
+            { pct: window.OnDevice.downloadState().percent, feature: _t(featureName) }));
+        return false;
+    }
     const ok = await appConfirm(_t("{feature}에는 온디바이스 AI({size})가 필요해요.\n지금 내려받을까요? 처음 한 번만 받으면 돼요.", { feature: _t(featureName), size: _t(window.OnDevice.sizeLabel) }),
         { title: _t("온디바이스 AI 다운로드"), okText: _t("다운로드") });
     if (!ok) return false;
-    return await downloadLLM();
+    // 받는 동안 기다리게 하지 않는다: 뒤에서 받기 시작하고, 다 받으면 다시 누르라고 안내
+    downloadLLM();
+    toast(_t("다 받으면 {feature}을(를) 다시 눌러 주세요.", { feature: _t(featureName) }));
+    return false;
 }
 
 // ===== AI 상태 배지 — 우측 상단 (읽기 전용) =====
@@ -136,7 +159,15 @@ function updateModeStatus() {
     const el = document.getElementById("mode-status");
     if (!el) return;
     el.removeAttribute("title"); // 네이티브 툴팁 대신 커스텀 인앱 팝업 사용
-    if (isOnDeviceReady()) {
+    if (window.OnDevice?.isDownloading?.()) {
+        const st = window.OnDevice.downloadState();
+        el.className = "mode-status downloading";
+        el.innerHTML = `<span class="ms-label"><span class="ico">${ICONS.download}</span> ${st.state === "preparing" ? _t("AI 준비 중") : _t("AI 받는 중 {pct}%", { pct: st.percent })}</span>
+            <div class="mode-tip">
+                <b><span class="ico">${ICONS.download}</span> ${_t("온디바이스 AI 받는 중")}</b>
+                <ul><li>${_t("받는 동안 앱을 계속 써도 돼요. 이 탭은 닫지 마세요.")}</li></ul>
+            </div>`;
+    } else if (isOnDeviceReady()) {
         el.className = "mode-status ondevice";
         el.innerHTML = `<span class="ms-label"><span class="ico">${ICONS.chip}</span> ${_t("온디바이스 AI")}</span>
             <div class="mode-tip">
@@ -162,7 +193,16 @@ function renderOnDeviceSettings() {
     const box = document.getElementById("ondevice-settings-body");
     if (!box) return;
     const size = _t(window.OnDevice?.sizeLabel || "");
-    if (isOnDeviceReady()) {
+    if (window.OnDevice?.isDownloading?.()) {
+        const st = window.OnDevice.downloadState();
+        const pct = st.state === "preparing" ? 100 : st.percent;
+        box.innerHTML = `<div class="set-dl">
+                <div class="set-dl-top"><b>${st.state === "preparing" ? _t("AI 준비 중") : _t("온디바이스 AI 받는 중")}</b><span>${st.state === "preparing" ? "" : pct + "%"}</span></div>
+                <div class="progress-track"><div class="progress-bar" style="width:${pct}%"></div></div>
+            </div>
+            ${st.state === "downloading" ? `<button class="btn-ghost" style="width:100%;margin-top:10px" onclick="cancelLLMLoad()">${_t("다운로드 취소")}</button>` : ""}
+            <p class="muted set-note">${_t("받는 동안 앱을 계속 써도 돼요. 이 탭은 닫지 마세요.")}</p>`;
+    } else if (isOnDeviceReady()) {
         box.innerHTML = `<button class="btn-ghost danger" style="width:100%" onclick="clearOnDeviceAI()"><span class="ico">${ICONS.trash}</span> ${_t("온디바이스 AI 모델 캐시 삭제 ({size})", { size })}</button>
             <p class="muted set-note">${_t("브라우저에 저장된 모델을 삭제해 저장 공간을 비워요. 삭제하면 AI 기능을 다시 쓰려면 모델을 새로 받아야 해요.")}</p>`;
     } else if (navigator.gpu) {

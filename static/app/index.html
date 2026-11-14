@@ -1031,28 +1031,24 @@
 <div id="bg-tray" class="bg-tray hidden" aria-live="polite"></div>
 
 <!-- 온디바이스 LLM 로딩 오버레이 -->
-<div id="llm-loading" class="modal-overlay hidden">
-    <div class="modal-card" style="max-width:420px; text-align:center">
-        <div id="llm-loading-progress">
-            <div class="llm-spinner"></div>
-            <h2 style="margin:10px 0 2px"><span class="ico" data-icon="chip"></span> 온디바이스 AI 준비 중</h2>
-            <p class="sub" style="margin:0">온디바이스 LLM을 불러오는 중입니다</p>
-            <div class="progress-track" style="margin:16px 0 6px"><div id="llm-loading-bar" class="progress-bar"></div></div>
-            <div class="llm-loading-status">
-                <span id="llm-loading-msg">시작하는 중…</span><span id="llm-loading-pct">0%</span>
-            </div>
-            <p class="muted" style="margin-top:14px; font-size:12px; line-height:1.5">
-                처음 한 번만 모델(<span data-model-size>약 3GB</span>)을 우리 서버에서 내려받아요. 다음부터는 훨씬 빨라져요.<br>문제 생성과 채점은 이 기기 안에서 이뤄져요.
-            </p>
-            <button class="btn-mini" style="margin-top:12px" onclick="cancelLLMLoad()">취소</button>
-        </div>
-        <div id="llm-loading-error" class="hidden">
-            <div style="font-size:40px"><span class="ico" data-icon="alert"></span></div>
-            <h2 style="margin:10px 0 6px">온디바이스 AI 로딩 실패</h2>
-            <p class="sub" id="llm-error-msg" style="margin:0 0 16px; line-height:1.5"></p>
-            <button class="btn-primary" style="width:auto" onclick="document.getElementById('llm-loading').classList.add('hidden')">닫기</button>
-        </div>
+<!-- 온디바이스 AI 백그라운드 다운로드 진행 카드 (ondevice/index.js 가 그린다). 화면을 막지 않는다 -->
+<div id="ai-dock" class="ai-dock hidden" data-state="idle" role="status" aria-live="polite">
+    <div class="ai-dock-head">
+        <span class="ai-dock-ico"><span class="ico" data-icon="chip"></span></span>
+        <b class="ai-dock-title">
+            <span data-st="downloading">온디바이스 AI 받는 중</span>
+            <span data-st="preparing">AI 준비 중</span>
+            <span data-st="error">온디바이스 AI 받기 실패</span>
+        </b>
+        <span id="ai-dock-pct" class="ai-dock-pct"></span>
     </div>
+    <div class="progress-track ai-dock-track"><div id="ai-dock-bar" class="progress-bar"></div></div>
+    <div class="ai-dock-foot">
+        <span id="ai-dock-msg" class="ai-dock-msg"></span>
+        <button class="btn-mini" data-st="downloading" onclick="cancelLLMLoad()">취소</button>
+        <button class="btn-mini" data-st="error" onclick="OnDevice.dismissError()">닫기</button>
+    </div>
+    <p class="ai-dock-note" data-st="downloading">받는 동안 앱을 계속 써도 돼요. 이 탭은 닫지 마세요.</p>
 </div>
 
 <!-- 시험 범위 설정 모달 -->

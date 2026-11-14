@@ -17,36 +17,42 @@ import { chatOnDevice, chatStreamOnDevice } from './tutor.js';
 import { translateNoticeAll } from './translateNotice.js';
 import { sha256OfBlob, verifyModelBlob } from './hashCheck.js';
 
-// ===== 로딩 오버레이 (index.html 의 #llm-loading) =====
+// ===== 백그라운드 다운로드 진행 카드 (index.html 의 #ai-dock) =====
+// 모델을 받는 동안 화면을 막지 않는다. 오른쪽 아래 작은 카드에 진행률만 보여 주고, 앱은 계속 쓸 수 있다.
 const $ = (id) => document.getElementById(id);
 // 화면 언어 (static/i18n/i18n.js 의 전역 _t). 문구는 한국어 원문 그대로 두고 그릴 때 바꾼다
 const tr = (s) => (globalThis._t ? globalThis._t(s) : s);
 
-function overlayShow() {
-  $('llm-loading-progress')?.classList.remove('hidden');
-  $('llm-loading-error')?.classList.add('hidden');
-  $('llm-loading')?.classList.remove('hidden');
-  overlayUpdate('시작하는 중…', 0);
+// state: idle(안 받는 중) · downloading(받는 중) · preparing(지문 검사 · 엔진 올리기) · error(실패)
+const dl = { state: 'idle', loaded: 0, total: 0, msg: '' };
+let lastPaint = 0;
+function dlSet(patch, force = false) {
+  const changed = patch.state && patch.state !== dl.state;
+  Object.assign(dl, patch);
+  // 조각마다 부르면 수만 번이라, 상태가 바뀔 때가 아니면 0.2초에 한 번만 그린다
+  const now = performance.now();
+  if (!force && !changed && now - lastPaint < 200) return;
+  lastPaint = now;
+  dockRender();
+  window.dispatchEvent(new CustomEvent('ondevice-download', { detail: downloadState() }));
 }
-function overlayUpdate(text, ratio) {
-  const pct = Math.round((ratio || 0) * 100);
-  const bar = $('llm-loading-bar');
-  if (bar) bar.style.width = pct + '%';
-  const pctEl = $('llm-loading-pct');
-  if (pctEl) pctEl.textContent = pct + '%';
-  const msg = $('llm-loading-msg');
-  if (msg && text) msg.textContent = tr(text);
+function downloadState() {
+  return { ...dl, percent: dl.total ? Math.min(100, Math.round((dl.loaded / dl.total) * 100)) : 0 };
 }
-function overlayHide() {
-  $('llm-loading')?.classList.add('hidden');
+function dockRender() {
+  const dock = $('ai-dock');
+  if (!dock) return;
+  const st = downloadState();
+  dock.dataset.state = st.state;
+  dock.classList.toggle('hidden', st.state === 'idle');
+  const bar = $('ai-dock-bar');
+  if (bar) bar.style.width = (st.state === 'preparing' ? 100 : st.percent) + '%';
+  const pct = $('ai-dock-pct');
+  if (pct) pct.textContent = st.state === 'downloading' && st.total ? st.percent + '%' : '';
+  const msg = $('ai-dock-msg');
+  if (msg) msg.textContent = tr(st.msg || '');
 }
-function overlayError(message) {
-  const el = $('llm-error-msg');
-  if (el) el.textContent = tr(message);
-  $('llm-loading-progress')?.classList.add('hidden');
-  $('llm-loading-error')?.classList.remove('hidden');
-  $('llm-loading')?.classList.remove('hidden');
-}
+function warnLeave(e) { e.preventDefault(); e.returnValue = ''; } // 받는 중에 탭을 닫으려 하면 브라우저가 한 번 묻는다
 
 // 에러 종류를 보고 사람이 읽을 안내 문구로 바꾼다
 function friendlyError(err) {
@@ -82,36 +88,46 @@ function setReady(v) {
   try { v ? localStorage.setItem(READY_FLAG_KEY, '1') : localStorage.removeItem(READY_FLAG_KEY); } catch (_) {}
 }
 
-/** 모델을 내려받아 엔진까지 올린다. 오버레이로 진행률 표시. 성공 여부 반환. */
-async function prepare() {
-  overlayShow();
-  cancelCtl = new AbortController();
-  const t0 = performance.now();
-  try {
-    let downloadDone = false;
-    await getEngine((loaded, total) => {
-      const ratio = total ? loaded / total : 0;
-      if (total && loaded >= total) {
-        // 다 받았다. 이 뒤로는 지문 검사와 엔진 준비가 이어지므로 한 번만 안내한다.
-        if (!downloadDone) { downloadDone = true; window.toast?.(tr('모델 다운로드가 완료되었습니다.'), 'success'); }
-        overlayUpdate('다운로드가 완료되었습니다. AI를 준비하는 중…', 1);
-        return;
-      }
-      overlayUpdate(total ? `${mb(loaded)}MB / ${mb(total)}MB` : `${mb(loaded)}MB 받는 중…`, ratio);
-    }, cancelCtl.signal);
-    overlayHide();
-    setReady(true);
-    reportDevice({ model_loaded: true, load_ms: Math.round(performance.now() - t0) });
-    return true;
-  } catch (err) {
-    if (cancelCtl?.signal.aborted) { overlayHide(); return false; } // 사용자가 취소
-    console.error('[온디바이스] 로딩 실패:', err);
-    overlayError(friendlyError(err));
-    reportDevice({ model_loaded: false });
-    return false;
-  } finally {
-    cancelCtl = null;
-  }
+/**
+ * 모델을 뒤에서 내려받아 엔진까지 올린다. 진행률은 오른쪽 아래 카드(#ai-dock)에. 성공 여부 반환.
+ * 이미 받는 중이면 새로 시작하지 않고 그 결과를 같이 기다린다.
+ */
+let preparing = null;
+function prepare() {
+  if (preparing) return preparing;
+  preparing = (async () => {
+    cancelCtl = new AbortController();
+    const t0 = performance.now();
+    dlSet({ state: 'downloading', loaded: 0, total: 0, msg: '시작하는 중…' }, true);
+    window.addEventListener('beforeunload', warnLeave);
+    try {
+      let downloadDone = false;
+      await getEngine((loaded, total) => {
+        if (total && loaded >= total) {
+          // 다 받았다. 이 뒤로는 지문 검사와 엔진 준비가 이어지므로 한 번만 안내한다.
+          if (!downloadDone) { downloadDone = true; window.toast?.(tr('모델 다운로드가 완료되었습니다.'), 'success'); }
+          dlSet({ state: 'preparing', loaded: total, total, msg: '다운로드가 완료되었습니다. AI를 준비하는 중…' });
+          return;
+        }
+        dlSet({ state: 'downloading', loaded, total, msg: total ? `${mb(loaded)}MB / ${mb(total)}MB` : `${mb(loaded)}MB 받는 중…` });
+      }, cancelCtl.signal);
+      setReady(true);
+      dlSet({ state: 'idle', msg: '' }, true);
+      reportDevice({ model_loaded: true, load_ms: Math.round(performance.now() - t0) });
+      return true;
+    } catch (err) {
+      if (cancelCtl?.signal.aborted) { dlSet({ state: 'idle', msg: '' }, true); return false; } // 사용자가 취소
+      console.error('[온디바이스] 로딩 실패:', err);
+      dlSet({ state: 'error', msg: friendlyError(err) }, true);
+      reportDevice({ model_loaded: false });
+      return false;
+    } finally {
+      cancelCtl = null;
+      preparing = null;
+      window.removeEventListener('beforeunload', warnLeave);
+    }
+  })();
+  return preparing;
 }
 
 /** 저장된 모델과 메모리의 엔진을 모두 지운다. */
@@ -126,6 +142,10 @@ window.OnDevice = {
   hasWebGPU: () => !!navigator.gpu,
   isReady,
   prepare,
+  // 백그라운드 다운로드 상태: { state, loaded, total, percent, msg }. 바뀔 때마다 window 에 'ondevice-download' 이벤트
+  isDownloading: () => dl.state === 'downloading' || dl.state === 'preparing',
+  downloadState,
+  dismissError: () => { if (dl.state === 'error') dlSet({ state: 'idle', msg: '' }, true); },
   clearModel,
   cancelLoad: () => cancelCtl && cancelCtl.abort(),
   // 이번 접속에서 엔진이 올라와 있는지 · 미리 올려 두기 (백그라운드 작업이 시작할 때 부른다. 실패는 실제 질문 때 다시 드러남)
