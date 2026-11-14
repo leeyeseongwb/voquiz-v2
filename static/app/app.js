@@ -164,10 +164,10 @@ function renderOnDeviceSettings() {
     const size = _t(window.OnDevice?.sizeLabel || "");
     if (isOnDeviceReady()) {
         box.innerHTML = `<button class="btn-ghost danger" style="width:100%" onclick="clearOnDeviceAI()"><span class="ico">${ICONS.trash}</span> ${_t("온디바이스 AI 모델 캐시 삭제 ({size})", { size })}</button>
-            <p class="muted" style="margin-top:8px">${_t("브라우저에 저장된 모델을 삭제해 저장 공간을 비워요. 삭제하면 AI 기능을 다시 쓰려면 모델을 새로 받아야 해요.")}</p>`;
+            <p class="muted set-note">${_t("브라우저에 저장된 모델을 삭제해 저장 공간을 비워요. 삭제하면 AI 기능을 다시 쓰려면 모델을 새로 받아야 해요.")}</p>`;
     } else if (navigator.gpu) {
         box.innerHTML = `<button class="btn-primary" style="width:100%" onclick="downloadLLM()"><span class="ico">${ICONS.download}</span> ${_t("온디바이스 AI 다운로드 ({size})", { size })}</button>
-            <p class="muted" style="margin-top:8px">${_t("받아 두면 단어 추출·문제 생성·채점을 이 기기 안에서 처리해요 (무료·무제한·비공개). 처음 한 번만 내려받으면 돼요.")}</p>`;
+            <p class="muted set-note">${_t("받아 두면 단어 추출·문제 생성·채점을 이 기기 안에서 처리해요 (무료·무제한·비공개). 처음 한 번만 내려받으면 돼요.")}</p>`;
     } else {
         box.innerHTML = `<p class="muted">${_t("이 기기는 온디바이스 AI(WebGPU)를 지원하지 않아 AI 기능을 쓸 수 없어요. 최신 Chrome/Edge 등 지원 브라우저에서 사용해 주세요.")}</p>`;
     }

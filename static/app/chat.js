@@ -315,8 +315,12 @@ function renderTutorSettings() {   // app.js openProfile 이 부른다
     if (!box) return;
     tutorEnsureLoaded();
     const n = tutorChats.length;
-    box.innerHTML = `<button class="btn-ghost danger" style="width:100%" onclick="clearTutorHistory()"${n ? "" : " disabled"}><span class="ico">${ICONS.trash}</span> ${_t("대화 기록 모두 삭제 ({n}개)", { n })}</button>
-        <p class="muted" style="margin-top:8px">${_t("AI 튜터 대화는 이 브라우저에만 저장돼요. 삭제하면 되돌릴 수 없어요.")}</p>`;
+    // 설정 '데이터 관리' 칸의 한 줄 (설명 왼쪽 · 버튼 오른쪽)
+    box.innerHTML = `<div class="set-row-txt">
+            <b><span class="ico">${ICONS.chat}</span> ${_t("AI 튜터 대화 기록")}</b>
+            <span class="muted">${_t("AI 튜터 대화는 이 브라우저에만 저장돼요. 삭제하면 되돌릴 수 없어요.")}</span>
+        </div>
+        <button class="btn-ghost danger set-row-btn" onclick="clearTutorHistory()"${n ? "" : " disabled"}>${_t("삭제 ({n}개)", { n })}</button>`;
 }
 async function clearTutorHistory() {
     tutorEnsureLoaded();

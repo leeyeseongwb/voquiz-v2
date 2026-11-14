@@ -1101,10 +1101,23 @@ input[type="radio"]:focus-visible { box-shadow: 0 0 0 3px rgba(41,121,255,.2); }
 .mode-tip ul { margin: 0; padding-left: 16px; }
 .mode-tip li { margin: 2px 0; }
 
-/* 설정: 데이터관리 + 온디바이스AI 를 한 칸에 세로로 (비밀번호 칸과 동일 높이) */
-.settings-stack { display: flex; flex-direction: column; gap: 16px; height: 100%; }
+/* 설정: 왼쪽(비밀번호 · 언어) · 오른쪽(온디바이스 AI · 데이터 관리) 두 칸씩. 마지막 칸이 늘어나 두 줄의 아래 끝이 맞는다 */
+.settings-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .settings-stack > .settings-block:last-child { flex: 1; }
 .settings-block.compact { padding: 14px 16px 16px; }
+.set-note { margin: 10px 0 0; font-size: .84rem; line-height: 1.5; }
+/* 데이터 관리: 한 줄에 설명(왼쪽) + 버튼(오른쪽) */
+.set-rows { display: flex; flex-direction: column; }
+.set-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; }
+.set-row + .set-row { border-top: 1px solid var(--border); }
+.set-row:first-child { padding-top: 2px; }
+.set-row:last-child { padding-bottom: 0; }
+.set-row-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.set-row-txt b { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; }
+.set-row-txt b .ico svg { width: 15px; height: 15px; }
+.set-row-txt .muted { font-size: .8rem; line-height: 1.45; }
+.set-row-btn { flex-shrink: 0; white-space: nowrap; padding: 8px 14px; font-size: .84rem; }
+.set-row-btn:disabled { opacity: .45; cursor: default; }
 
 /* 관리자 콘솔 */
 .admin-stats { display: flex; gap: 12px; flex-wrap: wrap; }

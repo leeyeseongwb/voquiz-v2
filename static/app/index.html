@@ -816,38 +816,46 @@
                         <button class="btn-ghost danger" onclick="doLogout()"><span class="ico" data-icon="logout"></span> 로그아웃</button>
                     </div>
                 </section>
-                <section class="settings-block">
-                    <h3><span class="ico" data-icon="key"></span> 비밀번호 변경</h3>
-                    <input type="password" class="settings-input" id="pw-current" placeholder="현재 비밀번호" autocomplete="current-password">
-                    <input type="password" class="settings-input" id="pw-new" placeholder="새 비밀번호 (6~15자, 영문+숫자+특수문자)" autocomplete="new-password" oninput="checkPwChangeRules()">
-                    <ul id="pw-change-rules" class="pw-rules" style="margin:8px 0">
-                        <li data-rule="len">6~15자</li>
-                        <li data-rule="alpha">영문자 포함</li>
-                        <li data-rule="num">숫자 포함</li>
-                        <li data-rule="special">특수문자 포함</li>
-                    </ul>
-                    <input type="password" class="settings-input" id="pw-confirm" placeholder="새 비밀번호 확인" autocomplete="new-password">
-                    <button class="btn-primary" style="margin-top:10px" onclick="changePassword()">비밀번호 변경</button>
-                </section>
-
+                <!-- 왼쪽: 내 계정 관련 (비밀번호 · 언어) -->
                 <div class="settings-stack">
-                    <section class="settings-block compact">
+                    <section class="settings-block">
+                        <h3><span class="ico" data-icon="key"></span> 비밀번호 변경</h3>
+                        <input type="password" class="settings-input" id="pw-current" placeholder="현재 비밀번호" autocomplete="current-password">
+                        <input type="password" class="settings-input" id="pw-new" placeholder="새 비밀번호 (6~15자, 영문+숫자+특수문자)" autocomplete="new-password" oninput="checkPwChangeRules()">
+                        <ul id="pw-change-rules" class="pw-rules" style="margin:8px 0">
+                            <li data-rule="len">6~15자</li>
+                            <li data-rule="alpha">영문자 포함</li>
+                            <li data-rule="num">숫자 포함</li>
+                            <li data-rule="special">특수문자 포함</li>
+                        </ul>
+                        <input type="password" class="settings-input" id="pw-confirm" placeholder="새 비밀번호 확인" autocomplete="new-password">
+                        <button class="btn-primary" style="margin-top:10px" onclick="changePassword()">비밀번호 변경</button>
+                    </section>
+                    <section class="settings-block">
                         <h3><span class="ico" data-icon="globe"></span> 언어</h3>
                         <div data-lang-menu></div>
-                        <p class="muted" style="margin-top:8px">화면 글자와 AI가 쓰는 뜻 · 해설 · 피드백의 언어예요.</p>
+                        <p class="muted set-note">화면 글자와 AI가 쓰는 뜻 · 해설 · 피드백의 언어예요.</p>
                     </section>
-                    <section class="settings-block compact">
-                        <h3><span class="ico" data-icon="folder"></span> 데이터 관리</h3>
-                        <button class="btn-ghost danger" style="width:100%" onclick="resetStats()"><span class="ico" data-icon="chart"></span> 통계 초기화 (응시 기록·숙련도 삭제)</button>
-                        <p class="muted" style="margin-top:8px">단어장·시험지는 유지되고 점수·응시 기록만 초기화돼요.</p>
-                    </section>
-                    <section class="settings-block compact">
-                        <h3><span class="ico" data-icon="chat"></span> AI 튜터 대화 기록</h3>
-                        <div id="tutor-settings-body"></div>
-                    </section>
+                </div>
+
+                <!-- 오른쪽: 기기 · 데이터 (온디바이스 AI · 기록 지우기) -->
+                <div class="settings-stack">
                     <section class="settings-block" id="ondevice-settings">
                         <h3><span class="ico" data-icon="chip"></span> 온디바이스 AI</h3>
                         <div id="ondevice-settings-body"></div>
+                    </section>
+                    <section class="settings-block">
+                        <h3><span class="ico" data-icon="folder"></span> 데이터 관리</h3>
+                        <div class="set-rows">
+                            <div class="set-row">
+                                <div class="set-row-txt">
+                                    <b><span class="ico" data-icon="chart"></span> 학습 통계</b>
+                                    <span class="muted">단어장·시험지는 유지되고 점수·응시 기록만 초기화돼요.</span>
+                                </div>
+                                <button class="btn-ghost danger set-row-btn" onclick="resetStats()">통계 초기화</button>
+                            </div>
+                            <div class="set-row" id="tutor-settings-body"></div>
+                        </div>
                     </section>
                 </div>
             </div>
