@@ -12,12 +12,13 @@ VoQuiz 백엔드 (FastAPI).
 """
 
 import os
+import re
 import json
 import secrets
 from datetime import datetime, timezone, timedelta as _timedelta
 
 from fastapi import FastAPI, Request, Response, HTTPException, Depends
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -1067,9 +1068,14 @@ MODEL_DIR = os.getenv("MODEL_DIR") or os.path.join(BASE_DIR, "model")
 os.makedirs(MODEL_DIR, exist_ok=True)
 
 
-@app.get("/api/model/manifest")
-def model_manifest():
-    """지금 배달 중인 모델 정보 (파일명 · 버전 · 크기 · sha256). model/manifest.json 을 그대로 준다."""
+# 모델을 32MB 조각 파일로도 내준다 (/model/parts/{지문16자}/{번호}.bin).
+# 조각 하나가 512MB 보다 작아서 Cloudflare 가 사용자 가까운 거점에 캐시한다 → 먼 곳(중국)에서도 한국까지 오지 않고 받는다.
+# 파일을 실제로 나누지 않고, 큰 파일에서 그 부분만 잘라 보낸다. 주소에 지문이 들어가서 모델이 바뀌면 주소도 바뀐다 (캐시 섞임 없음).
+MODEL_PART_SIZE = 32 * 1024 * 1024
+
+
+def _model_manifest():
+    """model/manifest.json + 모델 파일이 다 올라왔는지 확인. (manifest, 모델 파일 경로)"""
     path = os.path.join(MODEL_DIR, "manifest.json")
     if not os.path.exists(path):
         raise HTTPException(404, "모델 이름표가 없습니다. model/ 폴더에 모델과 manifest.json 을 넣어주세요.")
@@ -1080,7 +1086,49 @@ def model_manifest():
     model_path = os.path.join(MODEL_DIR, os.path.basename(manifest.get("file", "")))
     if not os.path.isfile(model_path) or os.path.getsize(model_path) != manifest.get("size_bytes"):
         raise HTTPException(503, "서버에 AI 모델 파일을 준비하는 중이에요. 잠시 후 다시 시도해 주세요.")
+    return manifest, model_path
+
+
+@app.get("/api/model/manifest")
+def model_manifest():
+    """지금 배달 중인 모델 정보 (파일명 · 버전 · 크기 · sha256) + 조각 받기 정보 (part_size · parts_key)."""
+    manifest, _ = _model_manifest()
+    sha = str(manifest.get("sha256") or "")
+    if len(sha) >= 16:
+        manifest = {**manifest, "part_size": MODEL_PART_SIZE, "parts_key": sha[:16]}
     return manifest
+
+
+@app.get("/model/parts/{key}/{name}")
+def download_model_part(key: str, name: str):
+    """모델 조각 하나 (32MB, 마지막 조각은 더 작음). Cloudflare 가 캐시하도록 1년 · immutable."""
+    manifest, model_path = _model_manifest()
+    m = re.fullmatch(r"(\d{1,5})\.bin", name)
+    if not m or key != str(manifest.get("sha256") or "")[:16]:
+        raise HTTPException(404, "모델 파일을 찾을 수 없습니다.")
+    size = manifest["size_bytes"]
+    index = int(m.group(1))
+    start = index * MODEL_PART_SIZE
+    if start >= size:
+        raise HTTPException(404, "모델 파일을 찾을 수 없습니다.")
+    length = min(MODEL_PART_SIZE, size - start)
+
+    def body():
+        with open(model_path, "rb") as f:
+            f.seek(start)
+            left = length
+            while left > 0:
+                chunk = f.read(min(1024 * 1024, left))
+                if not chunk:
+                    break
+                left -= len(chunk)
+                yield chunk
+
+    return StreamingResponse(body(), media_type="application/octet-stream", headers={
+        "Content-Length": str(length),
+        "Cache-Control": "public, max-age=31536000, immutable",
+        **_MODEL_CORS,
+    })
 
 
 @app.get("/model/{filename}")

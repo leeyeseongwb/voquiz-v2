@@ -14,6 +14,10 @@ export const MODEL_SOURCES = [
   ...(ON_PROD ? ['https://model.voquiz.com/model/{file}'] : []),
 ];
 
+// 모델 조각 파일 주소 (app.py 의 /model/parts). 조각 하나가 32MB 라 Cloudflare 가 사용자 가까운 거점에 캐시한다.
+// manifest 에 parts_key(지문 앞 16자) · part_size 가 있을 때만 쓰고, 맨 먼저 시도한다. 안 되면 MODEL_SOURCES 로.
+export const MODEL_PARTS_URL = '/model/parts/{key}/{i}.bin';
+
 // 모델을 조각으로 나눠 동시에 받기 (parallelFetch.js). 받은 조각은 MODEL_PARTS_CACHE_NAME 에 두고 이어 받는다
 export const MODEL_PART_SIZE = 32 * 1024 * 1024; // 조각 하나 32MB (약 89조각)
 export const MODEL_PARALLEL = 6;                 // 동시에 받을 조각 수 (먼 곳은 연결 하나가 느려서, 여러 개를 합쳐 회선 속도를 채운다)

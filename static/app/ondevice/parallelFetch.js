@@ -6,8 +6,11 @@
 //       · 조각 하나가 실패하면 그 조각(32MB)만 다시 받고
 //       · 다 받은 조각은 store(Cache Storage)에 남아서, 새로고침 · 취소 뒤에도 이어 받는다.
 //
-// 주소가 여러 개면(urls) 앞에서부터 쓰다가, 실패하면 다음 주소로 바꿔서 계속 받는다.
-// 서버가 Range 를 지원하지 않으면(206 대신 200) RangeUnsupportedError 를 던진다 → 부르는 쪽이 한 번에 받기로 돌아간다.
+// 받는 곳(sources)은 두 종류다. 앞에서부터 쓰다가, 실패하면 다음 곳으로 바꿔서 계속 받는다.
+//   · { url: '/model/x', range: true }           큰 파일 하나에 Range 로 조각을 요청 (206)
+//   · { url: (i) => `/parts/${i}.bin`, range: false }  조각마다 따로 있는 파일 (200). Cloudflare 가 캐시할 수 있다
+// (urls: ['/a', '/b'] 로 주면 전부 Range 방식)
+// Range 방식인데 서버가 Range 를 지원하지 않으면(206 대신 200) RangeUnsupportedError → 부르는 쪽이 한 번에 받기로 돌아간다.
 
 export class RangeUnsupportedError extends Error {
   constructor(msg) { super(msg); this.name = 'RangeUnsupportedError'; }
@@ -21,7 +24,8 @@ const sleep = (ms, signal) => new Promise((resolve, reject) => {
 
 /**
  * @param {object} o
- * @param {string[]} o.urls            받을 주소 후보 (앞에서부터)
+ * @param {string[]} [o.urls]          받을 주소 후보 (앞에서부터, Range 방식)
+ * @param {{url:string|((i:number)=>string), range:boolean}[]} [o.sources]  받는 곳 후보 (urls 대신)
  * @param {number}   o.total           파일 전체 크기 (바이트)
  * @param {number}   [o.partSize]      조각 크기 (기본 32MB)
  * @param {number}   [o.concurrency]   동시에 받을 조각 수 (기본 4)
@@ -38,7 +42,8 @@ export async function fetchInParts(o) {
     urls, total, partSize = 32 * 1024 * 1024, concurrency = 4, maxRetries = 8,
     store = null, onProgress = () => {}, signal, fetchFn = fetch, backoffMs = 1000,
   } = o;
-  if (!urls?.length) throw new Error('받을 주소가 없어요');
+  const sources = (o.sources ?? (urls || []).map(url => ({ url, range: true }))).map(x => ({ ...x, bad: false }));
+  if (!sources.length) throw new Error('받을 주소가 없어요');
   if (!(total > 0)) throw new RangeUnsupportedError('전체 크기를 몰라서 조각으로 받을 수 없어요');
 
   const count = Math.ceil(total / partSize);
@@ -64,7 +69,14 @@ export async function fetchInParts(o) {
 
   // 2) 주소 고르기: 지금 잘 되는 주소(prefer)를 모두가 같이 쓴다. 그 주소가 실패하면 다음 주소로 바꾼다.
   let prefer = 0;
-  const demote = (idx) => { if (idx === prefer) prefer = (prefer + 1) % urls.length; };
+  // 다음 곳으로 (Range 를 못 쓰는 곳(bad)은 건너뛴다)
+  const demote = (idx) => {
+    if (idx !== prefer) return;
+    for (let k = 1; k <= sources.length; k++) {
+      const n = (prefer + k) % sources.length;
+      if (!sources[n].bad) { prefer = n; return; }
+    }
+  };
 
   async function fetchPart(i) {
     const start = i * partSize, end = start + sizeOf(i) - 1;
@@ -72,15 +84,24 @@ export async function fetchInParts(o) {
     for (let attempt = 0; ; attempt++) {
       signal?.throwIfAborted();
       const idx = prefer;
+      const src = sources[idx];
+      const url = typeof src.url === 'function' ? src.url(i) : src.url;
       inflight.set(i, 0);
       try {
-        const r = await fetchFn(urls[idx], { headers: { Range: `bytes=${start}-${end}` }, signal, cache: 'no-store' });
-        if (r.status === 200) throw new RangeUnsupportedError(`${urls[idx]} 가 조각 받기(Range)를 지원하지 않아요`);
-        if (r.status !== 206) throw new Error(`${urls[idx]} → ${r.status}`);
-        const cr = r.headers.get('Content-Range') || '';
-        const m = cr.match(/bytes (\d+)-(\d+)\/(\d+|\*)/);
-        if (!m || +m[1] !== start || +m[2] !== end || (m[3] !== '*' && +m[3] !== total)) {
-          throw new Error(`조각 범위가 달라요: ${cr || '(없음)'} (기대 ${start}-${end}/${total})`);
+        let r;
+        if (src.range) {
+          r = await fetchFn(url, { headers: { Range: `bytes=${start}-${end}` }, signal, cache: 'no-store' });
+          if (r.status === 200) throw new RangeUnsupportedError(`${url} 가 조각 받기(Range)를 지원하지 않아요`);
+          if (r.status !== 206) throw new Error(`${url} → ${r.status}`);
+          const cr = r.headers.get('Content-Range') || '';
+          const m = cr.match(/bytes (\d+)-(\d+)\/(\d+|\*)/);
+          if (!m || +m[1] !== start || +m[2] !== end || (m[3] !== '*' && +m[3] !== total)) {
+            throw new Error(`조각 범위가 달라요: ${cr || '(없음)'} (기대 ${start}-${end}/${total})`);
+          }
+        } else {
+          // 조각 파일: 브라우저 HTTP 캐시는 쓰지 않지만(이중 저장 방지) Cloudflare 캐시는 그대로 쓴다
+          r = await fetchFn(url, { signal, cache: 'no-store' });
+          if (r.status !== 200) throw new Error(`${url} → ${r.status}`);
         }
         const reader = r.body.getReader();
         const chunks = [];
@@ -105,9 +126,11 @@ export async function fetchInParts(o) {
         inflight.delete(i);
         report();
         if (signal?.aborted || err?.name === 'AbortError') throw err;
-        if (err instanceof RangeUnsupportedError) throw err;
+        // Range 를 못 쓰는 곳: 다른 곳이 남아 있으면 그쪽으로, 없으면 부르는 쪽이 한 번에 받기로
+        if (err instanceof RangeUnsupportedError && !sources.some((x, k) => k !== idx && !x.bad)) throw err;
+        if (err instanceof RangeUnsupportedError) { src.bad = true; }
         if (attempt >= maxRetries) throw new Error(`조각 ${i + 1}/${count} 을(를) 받지 못했어요: ${err.message}`);
-        const switched = urls.length > 1 && idx === prefer;
+        const switched = sources.length > 1 && idx === prefer;
         demote(idx);
         console.warn(`[조각 받기] 조각 ${i + 1}/${count} 실패 (${err.message}) → ${switched ? '다른 주소로 바로' : `${wait / 1000}초 뒤`} 다시`);
         if (!switched) { await sleep(wait, signal); wait = Math.min(wait * 2, 15000); }

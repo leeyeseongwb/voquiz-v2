@@ -76,3 +76,41 @@ test('취소하면 AbortError 로 바로 멈춘다', async () => {
   const { fetchFn } = fakeServer({ fail: () => { ctl.abort(); return true; } });
   await assert.rejects(fetchInParts({ urls: ['/m'], total: FILE.length, partSize: 300, fetchFn, signal: ctl.signal, backoffMs: 1 }), { name: 'AbortError' });
 });
+
+// ---- 조각 파일 방식 (Cloudflare 가 캐시하는 /parts/{i}.bin) ----
+function partServer(opts = {}) {
+  const log = [];
+  const fetchFn = async (url, init) => {
+    log.push(url);
+    const m = url.match(/\/parts\/(\d+)\.bin$/);
+    if (m) {
+      if (opts.partsDown) return new Response('nope', { status: 404 });
+      const i = +m[1];
+      return new Response(FILE.slice(i * 300, Math.min(1000, i * 300 + 300)), { status: 200 });
+    }
+    const [, s, e] = init.headers.Range.match(/bytes=(\d+)-(\d+)/);
+    return new Response(FILE.slice(+s, +e + 1), { status: 206, headers: { 'Content-Range': `bytes ${s}-${e}/${FILE.length}` } });
+  };
+  return { fetchFn, log };
+}
+
+test('조각 파일 주소가 있으면 조각마다 그 파일을 받는다 (Range 없이)', async () => {
+  const { fetchFn, log } = partServer();
+  const blob = await fetchInParts({ sources: [{ url: (i) => `/parts/${i}.bin`, range: false }, { url: '/m', range: true }], total: FILE.length, partSize: 300, fetchFn });
+  assert.deepEqual(await bytes(blob), FILE);
+  assert.deepEqual(log.sort(), ['/parts/0.bin', '/parts/1.bin', '/parts/2.bin', '/parts/3.bin']);
+});
+
+test('조각 파일 주소가 없으면(404) Range 방식으로 넘어간다', async () => {
+  const { fetchFn, log } = partServer({ partsDown: true });
+  const blob = await fetchInParts({ sources: [{ url: (i) => `/parts/${i}.bin`, range: false }, { url: '/m', range: true }], total: FILE.length, partSize: 300, concurrency: 1, fetchFn, backoffMs: 1 });
+  assert.deepEqual(await bytes(blob), FILE);
+  assert.equal(log.filter(u => u.includes('/parts/')).length, 1);
+});
+
+test('Range 를 못 쓰는 곳은 건너뛰고 다른 곳에서 계속 받는다', async () => {
+  const ok = partServer().fetchFn;
+  const fetchFn = async (url, init) => (url === '/norange' ? new Response(FILE, { status: 200 }) : ok(url, init));
+  const blob = await fetchInParts({ sources: [{ url: '/norange', range: true }, { url: (i) => `/parts/${i}.bin`, range: false }], total: FILE.length, partSize: 300, concurrency: 2, fetchFn, backoffMs: 1 });
+  assert.deepEqual(await bytes(blob), FILE);
+});

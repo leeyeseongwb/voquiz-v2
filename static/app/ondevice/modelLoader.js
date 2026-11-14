@@ -9,7 +9,7 @@
 //   hashCheck.js  verifyModelBlob(blob, manifest) — 다 받은 뒤 지문(sha256) 검사. 완성된 함수라 부르기만 하면 됨
 //   engine.js     getEngine 이 downloadModel 이 준 Blob 으로 엔진을 만든다
 
-import { MANIFEST_URL, MODEL_SOURCES, MODEL_CACHE_NAME, MODEL_PART_SIZE, MODEL_PARALLEL, MODEL_PARTS_CACHE_NAME } from './config.js';
+import { MANIFEST_URL, MODEL_SOURCES, MODEL_PARTS_URL, MODEL_CACHE_NAME, MODEL_PART_SIZE, MODEL_PARALLEL, MODEL_PARTS_CACHE_NAME } from './config.js';
 import { verifyModelBlob } from './hashCheck.js';
 import { fetchInParts, RangeUnsupportedError } from './parallelFetch.js';
 
@@ -118,12 +118,19 @@ export async function downloadModel(onProgress = () => {}, signal) {
   // 3~4. 없으면 받는다. 32MB 조각으로 나눠 4개씩 동시에 받고(parallelFetch.js), 받은 조각은 저장해 두어
   //      끊기거나 새로고침해도 이어 받는다. 주소는 MODEL_SOURCES 앞에서부터, 실패하면 다음 주소로.
   //      서버가 조각 받기(Range)를 지원하지 않으면 예전처럼 한 번에 받는다.
-  const urls = MODEL_SOURCES.map(source => source.replace('{file}', manifest.file));
+  //      1순위: 서버가 조각 파일(/model/parts/…/N.bin)을 주면 그걸로 → Cloudflare 캐시에서 받는다 (먼 곳에서 빠름)
+  //      그다음: 큰 파일에 Range 요청 (MODEL_SOURCES 순서대로)
+  const sources = MODEL_SOURCES.map(source => ({ url: source.replace('{file}', manifest.file), range: true }));
+  const partSize = manifest.part_size || MODEL_PART_SIZE;
+  if (manifest.parts_key && manifest.part_size) {
+    const key = encodeURIComponent(manifest.parts_key);
+    sources.unshift({ url: (i) => MODEL_PARTS_URL.replace('{key}', key).replace('{i}', String(i)), range: false });
+  }
   const parts = await openPartsStore(manifest);
   let blob;
   try {
     blob = await fetchInParts({
-      urls, total: manifest.size_bytes, partSize: MODEL_PART_SIZE, concurrency: MODEL_PARALLEL,
+      sources, total: manifest.size_bytes, partSize, concurrency: MODEL_PARALLEL,
       store: parts, onProgress, signal,
     });
   } catch (err) {
