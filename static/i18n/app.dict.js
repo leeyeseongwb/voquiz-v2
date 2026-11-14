@@ -429,6 +429,7 @@ I18N.addAll({
     "제목을 입력해주세요.": ["Please enter a title.", "请输入标题。"],
     "공지를 찾을 수 없습니다.": ["Notice not found.", "找不到该公告。"],
     "번역 형식이 잘못되었습니다.": ["Invalid translation format.", "翻译格式不正确。"],
+    "서버에 AI 모델 파일을 준비하는 중이에요. 잠시 후 다시 시도해 주세요.": ["The AI model file is still being prepared on the server. Please try again later.", "服务器正在准备 AI 模型文件，请稍后再试。"],
     "모델 이름표가 없습니다. model/ 폴더에 모델과 manifest.json 을 넣어주세요.": ["Model manifest missing. Put the model and manifest.json in the model/ folder.", "缺少模型清单。请将模型和 manifest.json 放入 model/ 文件夹。"],
     "모델 파일을 찾을 수 없습니다.": ["Model file not found.", "找不到模型文件。"],
 
@@ -654,6 +655,8 @@ I18N.addAll({
     "공유를 중단할까요?\n기존 링크는 더 이상 열리지 않습니다.": ["Stop sharing?\nThe current link will stop working.", "要停止分享吗？\n现有链接将无法再打开。"],
     "링크를 복사했어요!": ["Link copied!", "链接已复制！"],
     "통계 초기화": ["Reset stats", "重置统计"],
+    "학습 통계": ["Study stats", "学习统计"],
+    "삭제 ({n}개)": ["Delete ({n})", "删除（{n}条）"],
     "정말 통계를 초기화할까요?\n응시 기록과 복습 숙련도가 모두 삭제됩니다.\n(단어장·시험지는 유지)": ["Really reset your stats?\nAll attempts and review mastery will be deleted.\n(Wordbooks and tests are kept.)", "确定要重置统计吗？\n所有答题记录和复习熟练度都会被删除。\n（单词本和试卷会保留）"],
     "초기화": ["Reset", "重置"],
     "통계가 초기화되었습니다.": ["Stats reset.", "统计已重置。"],

@@ -1074,7 +1074,13 @@ def model_manifest():
     if not os.path.exists(path):
         raise HTTPException(404, "모델 이름표가 없습니다. model/ 폴더에 모델과 manifest.json 을 넣어주세요.")
     with open(path, encoding="utf-8") as f:
-        return json.load(f)
+        manifest = json.load(f)
+    # 모델 파일이 덜 올라왔으면(업로드가 끊겨 크기가 다르면) 이름표를 주지 않는다.
+    # 그래야 브라우저가 잘린 파일을 받아 "손상" 오류를 내는 대신, 아직 준비 중이라고 안내한다.
+    model_path = os.path.join(MODEL_DIR, os.path.basename(manifest.get("file", "")))
+    if not os.path.isfile(model_path) or os.path.getsize(model_path) != manifest.get("size_bytes"):
+        raise HTTPException(503, "서버에 AI 모델 파일을 준비하는 중이에요. 잠시 후 다시 시도해 주세요.")
+    return manifest
 
 
 @app.get("/model/{filename}")

@@ -16,6 +16,7 @@ import { verifyModelBlob } from './hashCheck.js';
 async function fetchManifest(signal) {
   const r = await fetch(MANIFEST_URL, { signal });
   // fetch 는 404 같은 에러도 "성공"으로 친다. 직접 확인한다.
+  if (r.status === 503) throw new Error('서버에 AI 모델 파일을 준비하는 중이에요. 잠시 후 다시 시도해 주세요.'); // 서버의 모델 파일이 덜 올라옴
   if (!r.ok) throw new Error(`모델 이름표를 받지 못했습니다: ${r.status} ${r.statusText}`);
   return r.json();
 }

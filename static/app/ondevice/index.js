@@ -52,6 +52,7 @@ function overlayError(message) {
 function friendlyError(err) {
   const m = (err && (err.message || String(err))) || '';
   if (/아직 구현되지 않았습니다/.test(m)) return m; // 개발 중: 어떤 함수가 비었는지 그대로 보여 줌
+  if (/준비하는 중/.test(m)) return m; // 서버 모델 파일이 아직 덜 올라옴 (app.py 의 /api/model/manifest 503)
   if (/sha256|손상/i.test(m)) return '받은 모델 파일이 손상됐어요. 캐시를 지우고 다시 받아 주세요.';
   if (/device lost|webgpu|adapter|gpu/i.test(m)) return 'GPU 상태 문제로 로딩에 실패했어요. 페이지를 새로고침한 뒤 다시 시도해 주세요.';
   if (/quota|storage|space/i.test(m)) return '브라우저 저장 공간이 부족해요. 공간을 비운 뒤 다시 시도해 주세요.';
