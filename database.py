@@ -262,6 +262,20 @@ CREATE TABLE IF NOT EXISTS plan_done (
     FOREIGN KEY (plan_id) REFERENCES study_plans(id) ON DELETE CASCADE
 );
 
+-- 공지 (관리자가 작성 → 대시보드 위쪽에 작게 표시)
+CREATE TABLE IF NOT EXISTS announcements (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    title      TEXT NOT NULL,
+    body       TEXT DEFAULT '',
+    level      TEXT NOT NULL DEFAULT 'info',   -- info(공지) / update(업데이트) / important(중요)
+    peek_mode  TEXT NOT NULL DEFAULT 'first',  -- 접힌 줄에 보일 것: title(제목만) / first(제목+본문 첫 줄) / custom(제목+직접 쓴 한 줄)
+    peek       TEXT DEFAULT '',                -- peek_mode='custom' 일 때 보일 한 줄
+    active     INTEGER NOT NULL DEFAULT 1,      -- 1 이면 대시보드에 게시
+    created_by INTEGER,
+    created_at TEXT NOT NULL,
+    updated_at TEXT
+);
+
 -- AI 사용량 (월별 카운트). 무료 등급의 AI 사용 제한/예산 관리용.
 CREATE TABLE IF NOT EXISTS ai_usage (
     user_id  INTEGER NOT NULL,
@@ -335,6 +349,13 @@ def _migrate():
         rs_cols = {row["name"] for row in conn.execute("PRAGMA table_info(roster_students)")}
         if "sid" not in rs_cols:
             conn.execute("ALTER TABLE roster_students ADD COLUMN sid TEXT DEFAULT ''")
+
+        # 공지: 접힌 줄에 보일 것 (관리자가 선택)
+        an_cols = {row["name"] for row in conn.execute("PRAGMA table_info(announcements)")}
+        if an_cols and "peek_mode" not in an_cols:
+            conn.execute("ALTER TABLE announcements ADD COLUMN peek_mode TEXT NOT NULL DEFAULT 'first'")
+        if an_cols and "peek" not in an_cols:
+            conn.execute("ALTER TABLE announcements ADD COLUMN peek TEXT DEFAULT ''")
 
         # 애드온(일회성 구매): 추가 크레딧 · 반 슬롯 · 학생 슬롯
         for col in ("addon_credits", "addon_classes", "addon_students"):

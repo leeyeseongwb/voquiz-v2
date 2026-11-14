@@ -34,7 +34,7 @@ function fmtDate(iso) {
 
 function renderTrendChart(trend) {
     if (!trend || !trend.length)
-        return `<div class="trend-empty">아직 응시 기록이 없어요.</div>`;
+        return `<div class="trend-empty">${_t("아직 응시 기록이 없어요.")}</div>`;
     const W = 500, H = 180, padL = 34, padR = 12, padT = 14, padB = 26;
     const iw = W - padL - padR, ih = H - padT - padB, n = trend.length;
     const xAt = i => padL + (n === 1 ? iw / 2 : iw * i / (n - 1));
@@ -54,7 +54,7 @@ function renderTrendChart(trend) {
         `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" class="tc-dot"/>` +
         `<text x="${p[0].toFixed(1)}" y="${(p[1] - 8).toFixed(1)}" class="tc-val" text-anchor="middle">${trend[i].score}</text>`
     ).join("");
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="점수 추이">
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${_t("점수 추이")}">
         <defs><linearGradient id="tcArea" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="var(--primary)" stop-opacity="0.28"/>
             <stop offset="100%" stop-color="var(--primary)" stop-opacity="0"/>
@@ -68,29 +68,29 @@ function render(d) {
 
     const recent = d.recent.length ? d.recent.map(r => {
         const cls = r.score >= 80 ? "hi" : (r.score >= 50 ? "mid" : "lo");
-        const click = r.id ? ` recent-clickable" onclick="openAttempt(${r.id})" title="문항별 결과 보기"` : `"`;
+        const click = r.id ? ` recent-clickable" onclick="openAttempt(${r.id})" title="${_t("문항별 결과 보기")}"` : `"`;
         return `<div class="recent-item${click}>
             <div style="min-width:0"><div class="ri-name">${esc(r.exam_name)}</div>
             <div class="ri-date">${fmtDate(r.created_at)} · ${r.correct}/${r.total}</div></div>
             <span class="ri-score ${cls}">${r.score}%</span></div>`;
-    }).join("") : `<div class="recent-empty">최근 응시한 시험이 없어요.</div>`;
+    }).join("") : `<div class="recent-empty">${_t("최근 응시한 시험이 없어요.")}</div>`;
 
     document.getElementById("report-body").innerHTML = `
         <div class="report-title-card">
-            <h1>📊 ${esc(d.nickname)}님의 학습 리포트</h1>
-            <p class="muted">생성일 ${fmtDate(d.generated_at)}</p>
+            <h1>📊 ${_t("{name}님의 학습 리포트", { name: esc(d.nickname) })}</h1>
+            <p class="muted">${_t("생성일 {d}", { d: fmtDate(d.generated_at) })}</p>
         </div>
         <div class="kpi-row">
-            ${kpi(d.totals.wordbooks, "📚 단어장")}
-            ${kpi(d.totals.words, "🔤 총 단어")}
-            ${kpi(d.totals.exams, "📝 시험지")}
-            ${kpi(d.totals.attempts, "✍️ 응시 횟수")}
-            ${kpi(d.avg_score + '<span class="unit">%</span>', "평균 점수", true)}
-            ${kpi(d.best_score + '<span class="unit">%</span>', "최고 점수", true)}
+            ${kpi(d.totals.wordbooks, _t("📚 단어장"))}
+            ${kpi(d.totals.words, _t("🔤 총 단어"))}
+            ${kpi(d.totals.exams, _t("📝 시험지"))}
+            ${kpi(d.totals.attempts, _t("✍️ 응시 횟수"))}
+            ${kpi(d.avg_score + '<span class="unit">%</span>', _t("평균 점수"), true)}
+            ${kpi(d.best_score + '<span class="unit">%</span>', _t("최고 점수"), true)}
         </div>
         <div class="stats-lower">
-            <div class="chart-card"><h3>📈 점수 추이</h3><div class="trend-chart">${renderTrendChart(d.trend)}</div></div>
-            <div class="recent-card"><h3>🕑 최근 응시</h3><div class="recent-list">${recent}</div></div>
+            <div class="chart-card"><h3>${_t("📈 점수 추이")}</h3><div class="trend-chart">${renderTrendChart(d.trend)}</div></div>
+            <div class="recent-card"><h3>${_t("🕑 최근 응시")}</h3><div class="recent-list">${recent}</div></div>
         </div>`;
 }
 
@@ -101,7 +101,7 @@ async function openAttempt(attemptId) {
     if (!_reportToken) return;
     const modal = document.getElementById("attempt-modal");
     const body = document.getElementById("attempt-modal-body");
-    body.innerHTML = `<div class="report-loading">불러오는 중…</div>`;
+    body.innerHTML = `<div class="report-loading">${_t("불러오는 중…")}</div>`;
     modal.classList.remove("hidden");
     try {
         const res = await fetch(
@@ -111,18 +111,18 @@ async function openAttempt(attemptId) {
         const detail = (a.results || []).map(r => `
             <div class="rep-q ${r.correct ? "" : "wrong"}">
                 <div class="rq-title">Q${r.idx}. ${esc(r.question)}</div>
-                <div class="rq-you ${r.correct ? "ok" : "no"}">내 답: ${esc(r.user_ans)} ${r.correct ? "✅" : "❌"}</div>
-                ${r.correct ? "" : `<div class="rq-ans">정답: ${esc(r.correct_ans)}</div>`}
-                ${r.feedback ? `<div class="rq-fb">💡 ${esc(r.feedback)}</div>` : ""}
+                <div class="rq-you ${r.correct ? "ok" : "no"}">${_t("내 답:")} ${esc(_t(r.user_ans))} ${r.correct ? "✅" : "❌"}</div>
+                ${r.correct ? "" : `<div class="rq-ans">${_t("정답:")} ${esc(r.correct_ans)}</div>`}
+                ${r.feedback ? `<div class="rq-fb">💡 ${esc(_t(r.feedback))}</div>` : ""}
             </div>`).join("");
         body.innerHTML = `
             <div class="am-head">
                 <div><h2>📊 ${esc(a.exam_name)}</h2>
                 <p class="muted">${fmtDate(a.created_at)} · ${a.correct}/${a.total} · ${a.score}%</p></div>
             </div>
-            <div class="am-detail">${detail || `<div class="recent-empty">문항 정보가 없어요.</div>`}</div>`;
+            <div class="am-detail">${detail || `<div class="recent-empty">${_t("문항 정보가 없어요.")}</div>`}</div>`;
     } catch (e) {
-        body.innerHTML = `<div class="report-loading">결과를 불러오지 못했어요.</div>`;
+        body.innerHTML = `<div class="report-loading">${_t("결과를 불러오지 못했어요.")}</div>`;
     }
 }
 function closeAttempt(e) {
@@ -138,7 +138,7 @@ async function load() {
     _reportToken = token;
     if (!token) {
         document.getElementById("report-body").innerHTML =
-            `<div class="report-loading">잘못된 링크입니다.</div>`;
+            `<div class="report-loading">${_t("잘못된 링크입니다.")}</div>`;
         return;
     }
     try {
@@ -147,7 +147,7 @@ async function load() {
         render(await res.json());
     } catch (e) {
         document.getElementById("report-body").innerHTML =
-            `<div class="report-loading">리포트를 찾을 수 없습니다.<br>링크가 만료되었거나 취소되었을 수 있어요.</div>`;
+            `<div class="report-loading">${_t("리포트를 찾을 수 없습니다.<br>링크가 만료되었거나 취소되었을 수 있어요.")}</div>`;
     }
 }
 

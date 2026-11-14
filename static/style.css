@@ -58,6 +58,7 @@ ul,ol{list-style:none}
 .topfix>*{pointer-events:auto}
 .beta-bar{background:var(--brand);color:#fff;font-size:12.5px;font-weight:600;padding:7px 16px;text-align:center;line-height:1.4}
 .beta-bar b{font-weight:800;white-space:nowrap}
+.beta-bar a{color:#fff;font-weight:800;text-decoration:underline;text-underline-offset:2px;white-space:nowrap;margin-left:4px}
 #nav{max-width:calc(var(--maxw) - 32px);margin:12px auto 0;height:60px;border-radius:16px;
     background:rgba(14,16,22,.78);backdrop-filter:saturate(160%) blur(16px);-webkit-backdrop-filter:saturate(160%) blur(16px);
     border:1px solid var(--nline);box-shadow:0 10px 30px -12px rgba(0,0,0,.35);transition:transform .4s var(--ease),background .3s}
@@ -613,6 +614,10 @@ footer{background:var(--night);color:var(--ntext);padding:56px 0 28px}
 .abar-btn.export{background:var(--blue);border-color:var(--blue)}
 .abar-btn.export:hover{background:#0077ed}
 .abar-btn.ghost{background:transparent;color:#a1a1a6}
+.abar-btn.fmt{display:none}
+body.admin-editing .abar-btn.fmt{display:inline-block}
+.abar-btn.fmt b{font-weight:900}
+.abar-btn.fmt em{font-style:italic;font-family:Georgia,serif}
 
 /* 인라인 문구 편집 */
 /* 배경을 쓰면 그라디언트 텍스트(background-clip:text)를 덮어 글자가 사라지므로 아웃라인만 사용 */
@@ -738,4 +743,19 @@ html:has(#news-detail.show){overflow:hidden}            /* 팝업 열린 동안 
 @media (max-width:520px){
     .ne-row3{grid-template-columns:1fr 1fr}
     .ne-check{padding-top:0;grid-column:1/-1}
+}
+
+/* ===== 화면 언어 고르기 (static/i18n/i18n.js 의 menuHTML) ===== */
+.nav-lang{flex-shrink:0}
+.lang-select{display:inline-flex;align-items:center;gap:5px;height:38px;padding:0 10px;border-radius:11px;cursor:pointer;
+    border:1px solid var(--nline);color:#b8bdca;transition:background .2s,color .2s}
+.lang-select:hover,.lang-select:focus-within{color:#fff;background:rgba(255,255,255,.06)}
+.lang-select svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;flex:none}
+.lang-select select{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:inherit;font:inherit;
+    font-size:.84rem;font-weight:600;cursor:pointer;outline:none;padding:0}
+.lang-select select option{color:var(--ink)}
+@media (max-width:600px){
+    .lang-select{height:34px;padding:0 7px}
+    .lang-select svg{display:none}
+    .lang-select select{font-size:.78rem}
 }

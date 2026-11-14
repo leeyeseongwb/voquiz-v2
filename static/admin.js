@@ -20,29 +20,39 @@ const SS_AUTH = "vs_admin";     // 로그인 세션 플래그
 
 /* ---------- 기본 소식(현재 사이트에 실린 카드들) ---------- */
 const DEFAULT_NEWS = [
-    { emoji: "🎮", label: "학습", sublabel: "8가지 모드", visual: "v7", tag: "신규", hot: true,
+    { emoji: "🔓", label: "가입", sublabel: "누구나", visual: "v6", tag: "업데이트", hot: true,
+      title: "이제 누구나 가입할 수 있어요",
+      body: "비공개 베타를 마치고 가입 키 없이 누구나 가입할 수 있게 됐어요. 이메일로 받은 인증 코드 6자리만 입력하면 바로 시작해요.",
+      date: "2026.11.06" },
+    { emoji: "✍️", label: "예문", sublabel: "AI 첨삭", visual: "v1", tag: "신규", hot: true,
+      title: "AI 예문 첨삭, 이제 기기 안에서",
+      body: "플래시카드를 뒤집고 예문을 쓰면 기기 안의 AI가 용법이 맞는지 짚어주고 자연스러운 문장으로 고쳐줘요. 시험지 PDF도 최대 4단 표 레이아웃으로 촘촘하게 뽑을 수 있어요.",
+      date: "2026.11.06" },
+    { emoji: "🎯", label: "시험", sublabel: "TOEFL · SAT", visual: "v2", tag: "신규", hot: true,
+      title: "TOEFL·SAT 실전 형식이 나왔어요",
+      body: "2026 개정 TOEFL 'Complete the Words'(난이도 3단계)와 Digital SAT 'Words in Context'(빈칸·밑줄) 형식을 내 단어로 만들어요. AI가 쓴 문단을 코드가 검사해 믿을 수 있는 문항만 남겨요.",
+      date: "2026.11.05" },
+    { emoji: "✅", label: "채점", sublabel: "뜻으로 채점", visual: "v4", tag: "업데이트", hot: false,
+      title: "주관식을 뜻으로 채점해요",
+      body: "객관식과 빈 답은 코드가 바로, 주관식은 기기 안의 AI가 뜻을 보고 채점해요. AI를 쓸 수 없을 땐 글자 비교로 먼저 채점하고, 나중에 'AI로 다시 채점'할 수 있어요.",
+      date: "2026.10.29" },
+    { emoji: "🧠", label: "v2", sublabel: "온디바이스", visual: "v3", tag: "업데이트", hot: false,
+      title: "VoQuiz v2 — 모든 AI가 기기 안으로",
+      body: "단어 추출·문제 생성·채점·튜터를 브라우저 안의 Gemma 4가 맡아요. 단어장은 영어·중국어·일본어·스페인어·프랑스어·독일어 6개 언어, AI 튜터는 새 전체 화면과 생각 모드를 갖췄어요.",
+      date: "2026.10.26" },
+    { emoji: "🎮", label: "학습", sublabel: "8가지 모드", visual: "v7", tag: "신규", hot: false,
       title: "학습 모드가 8가지로",
       body: "가리고 외우기·받아쓰기·스피드 퀴즈·스펠링·예문 채우기까지. 단어를 여러 각도로 손에 익히세요.",
       date: "2026.07.22" },
-    { emoji: "✍️", label: "예문", sublabel: "AI 첨삭", visual: "v1", tag: "업데이트", hot: false,
-      title: "AI 예문 첨삭이 도착했습니다",
-      body: "플래시카드를 뒤집고 예문을 쓰면, AI가 용법이 맞는지 짚어주고 자연스러운 문장으로 고쳐줍니다.",
-      date: "2026.07.15" },
-    { emoji: "🇨🇳", label: "中文", sublabel: "병음 지원", visual: "v3", tag: "언어", hot: false,
-      title: "중국어 단어장을 지원합니다",
-      body: "한자와 병음(pinyin)까지 추출해 단어 목록과 플래시카드에 함께 보여줍니다. 문제도 언어에 맞춰 출제됩니다.",
-      date: "2026.07.08" },
     { emoji: "👪", label: "리포트", sublabel: "링크 공유", visual: "v4", tag: "업데이트", hot: false,
       title: "학부모 리포트 공유 링크",
-      body: "읽기전용 링크 하나로 진도·점수 추이·취약 단어를 공유하세요. 로그인 없이 열립니다.",
+      body: "읽기전용 링크 하나로 진도·점수 추이를 공유하세요. 로그인 없이 열립니다.",
       date: "2026.07.02" },
-    { emoji: "🎴", label: "학습", sublabel: "카드 · 게임", visual: "v5", tag: "신규", hot: true,
-      title: "플래시카드와 단어 맞추기 게임",
-      body: "시험 말고도 외울 방법이 필요하니까요. 뒤집고, 짝 맞추고, 잊을 때쯤 다시 만납니다.",
-      date: "2026.06.24" },
 ];
 
 const VISUALS = ["v1", "v2", "v3", "v4", "v5", "v6", "v7"];
+// 화면 언어: 방문자에게 보이는 소식 글자를 사전으로 바꾼다 (static/i18n). 관리자 편집 중에는 한국어라 그대로
+const tx = (s) => (window.I18N && s ? I18N.t(String(s)) : s);
 const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /* ---------- 간단한 마크다운 → HTML ----------
@@ -137,12 +147,12 @@ function newsCardHTML(n, live) {
     const imgCls = n.image ? " has-img" : "";
     return `<article class="news-card reveal${live ? " in" : ""}">
     <div class="nc-visual ${esc(n.visual || "v1")}${imgCls}"${cssUrl(n.image)}>
-        <div class="nc-mini">${esc(n.emoji || "📰")} <b>${esc(n.label)}</b><span>${esc(n.sublabel)}</span></div>
+        <div class="nc-mini">${esc(n.emoji || "📰")} <b>${esc(tx(n.label))}</b><span>${esc(tx(n.sublabel))}</span></div>
     </div>
     <div class="nc-body">
-        <span class="nc-tag${n.hot ? " new" : ""}">${esc(n.tag || "소식")}</span>
-        <h3>${esc(n.title)}</h3>
-        <p>${esc(snippet(n.body))}</p>
+        <span class="nc-tag${n.hot ? " new" : ""}">${esc(tx(n.tag || "소식"))}</span>
+        <h3>${esc(tx(n.title))}</h3>
+        <p>${esc(snippet(tx(n.body)))}</p>
         <time>${esc(n.date)}</time>
     </div>
 </article>`;
@@ -200,7 +210,8 @@ function sectionKey(el) {
     return s ? (s.id || (s.className || "").trim().split(/\s+/)[0] || s.tagName.toLowerCase()) : "doc";
 }
 function editableEls() {
-    const els = [...document.querySelectorAll(EDIT_SELECTOR)];
+    // 관리자 도구 모음·창(예: 'B 굵게' 버튼 안의 <b>)은 편집 대상이 아니다
+    const els = [...document.querySelectorAll(EDIT_SELECTOR)].filter(el => !el.closest("#admin-bar, .admin-overlay, #admin-toast"));
     const seen = {};
     els.forEach(el => {
         if (el.dataset.edit) return;
@@ -273,11 +284,19 @@ function enterAdmin() {
         bar.innerHTML = `<span class="abar-badge">관리자 모드</span>
             <button class="abar-btn" id="abar-news">📰 소식 관리</button>
             <button class="abar-btn" id="abar-text">✏️ 문구 편집</button>
+            <button class="abar-btn fmt" id="abar-bold" title="굵게 (⌘B / Ctrl+B) · 한 번 더 누르면 해제"><b>B</b> 굵게</button>
+            <button class="abar-btn fmt" id="abar-italic" title="기울임 (⌘I / Ctrl+I) · 한 번 더 누르면 해제"><em>I</em> 기울임</button>
             <button class="abar-btn export" id="abar-export">⬇ 내보내기</button>
             <button class="abar-btn ghost" id="abar-out">로그아웃</button>`;
         document.body.appendChild(bar);
         bar.querySelector("#abar-news").addEventListener("click", openNewsManager);
         bar.querySelector("#abar-text").addEventListener("click", toggleTextEdit);
+        // 서식 버튼: mousedown 기본 동작을 막아야 문구의 선택(드래그한 글자)이 풀리지 않는다
+        [["#abar-bold", "b"], ["#abar-italic", "em"]].forEach(([sel, tag]) => {
+            const btn = bar.querySelector(sel);
+            btn.addEventListener("mousedown", e => e.preventDefault());
+            btn.addEventListener("click", () => toggleFormat(tag));
+        });
         bar.querySelector("#abar-export").addEventListener("click", exportSite);
         bar.querySelector("#abar-out").addEventListener("click", logoutAdmin);
     }
@@ -303,14 +322,61 @@ function toggleTextEdit() {
         el.classList.toggle("editing", editMode);
         if (editMode && !el._bound) {
             el._bound = true;
-            el.addEventListener("blur", () => {
-                const o = getText(); o[el.dataset.edit] = el.innerHTML.trim(); saveText(o);
+            el.addEventListener("blur", () => saveEditable(el));
+            // ⌘B / ⌘I 를 브라우저 기본 동작(execCommand) 대신 직접 처리 — 기본 동작은 브라우저마다 안 먹거나
+            // 이미 굵은 문구에서 오히려 굵기를 빼는 등 들쭉날쭉하다
+            el.addEventListener("keydown", e => {
+                if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+                const k = e.key.toLowerCase();
+                if (k === "b" || k === "i") { e.preventDefault(); toggleFormat(k === "b" ? "b" : "em"); }
             });
         }
     });
+    document.body.classList.toggle("admin-editing", editMode);   // 서식 버튼(굵게·기울임)은 편집 중에만 보인다
     if (btn) { btn.classList.toggle("active", editMode); btn.textContent = editMode ? "✅ 편집 끝내기" : "✏️ 문구 편집"; }
-    adminToast(editMode ? "문구를 클릭해 바로 수정하세요. 다 되면 '편집 끝내기'." : "문구 편집을 저장했습니다.");
+    adminToast(editMode ? "문구를 클릭해 수정하세요. 글자를 드래그하고 'B 굵게'(⌘B)를 누르면 굵게 돼요." : "문구 편집을 저장했습니다.");
     if (editMode) els[0]?.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function saveEditable(el) {
+    const o = getText(); o[el.dataset.edit] = el.innerHTML.trim(); saveText(o);
+}
+
+/* ---------- 굵게 · 기울임 (선택한 글자를 <b>/<em> 으로 감싸기 · 다시 누르면 해제) ---------- */
+function unwrapEl(el) {
+    const p = el.parentNode;
+    while (el.firstChild) p.insertBefore(el.firstChild, el);
+    p.removeChild(el);
+}
+function toggleFormat(tag) {
+    if (!editMode) { adminToast("먼저 '✏️ 문구 편집'을 누르세요."); return; }
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount) { adminToast("서식을 바꿀 글자를 먼저 드래그하세요."); return; }
+    const r = sel.getRangeAt(0);
+    const startEl = r.commonAncestorContainer.nodeType === 1 ? r.commonAncestorContainer : r.commonAncestorContainer.parentElement;
+    const host = startEl && startEl.closest('[contenteditable="true"]');
+    if (!host) { adminToast("편집 중인 문구 안에서 글자를 드래그하세요."); return; }
+    const TAG = tag.toUpperCase();
+    const within = (n) => {   // n 을 감싸는 같은 서식 요소 (편집 문구 안에서만)
+        let e = n.nodeType === 1 ? n : n.parentElement;
+        while (e && e !== host) { if (e.tagName === TAG) return e; e = e.parentElement; }
+        return null;
+    };
+    const a = within(r.startContainer), b = within(r.endContainer);
+    if (a && a === b) {
+        unwrapEl(a);                                   // 이미 굵은 곳 안을 골랐으면 → 해제
+    } else {
+        if (r.collapsed) { adminToast("서식을 바꿀 글자를 먼저 드래그하세요."); return; }
+        const frag = r.extractContents();
+        frag.querySelectorAll(tag).forEach(unwrapEl);  // 안쪽에 겹친 같은 서식은 하나로 합친다
+        const w = document.createElement(tag);
+        w.appendChild(frag);
+        r.insertNode(w);
+        const nr = document.createRange(); nr.selectNodeContents(w);
+        sel.removeAllRanges(); sel.addRange(nr);       // 방금 감싼 글자를 계속 선택해 둔다 (바로 다시 누르면 해제)
+    }
+    host.normalize();
+    saveEditable(host);
 }
 
 /* ---------- 소식 관리 모달 ---------- */
@@ -481,18 +547,18 @@ function openNewsDetail(idx) {
         document.addEventListener("keydown", e => { if (e.key === "Escape") m.classList.remove("show"); });
     }
     m.innerHTML = `<div class="nd-box">
-        <button class="nd-close" data-close aria-label="닫기">×</button>
+        <button class="nd-close" data-close aria-label="${esc(tx("닫기"))}">×</button>
         <div class="nd-hero ${esc(n.visual || "v1")}${n.image ? " has-img" : ""}"${cssUrl(n.image)}>
             <span class="nd-emoji-bg">${esc(n.emoji || "📰")}</span>
             <div class="nd-hero-txt">
-                <b class="nd-hero-label">${esc(n.label)}</b>
-                <span class="nd-hero-sub">${esc(n.sublabel)}</span>
+                <b class="nd-hero-label">${esc(tx(n.label))}</b>
+                <span class="nd-hero-sub">${esc(tx(n.sublabel))}</span>
             </div>
         </div>
         <div class="nd-content">
-            <div class="nd-meta"><span class="nc-tag${n.hot ? " new" : ""}">${esc(n.tag || "소식")}</span><time class="nd-date">${esc(n.date)}</time></div>
-            <h2 class="nd-title">${esc(n.title)}</h2>
-            <div class="md-body">${mdToHtml(n.body)}</div>
+            <div class="nd-meta"><span class="nc-tag${n.hot ? " new" : ""}">${esc(tx(n.tag || "소식"))}</span><time class="nd-date">${esc(n.date)}</time></div>
+            <h2 class="nd-title">${esc(tx(n.title))}</h2>
+            <div class="md-body">${mdToHtml(tx(n.body))}</div>
         </div>
     </div>`;
     m.classList.add("show");
@@ -547,7 +613,19 @@ function exportSite() {
     applyTextOverrides();
 
     const trig = document.getElementById("admin-trigger");
-    if (trig) trig.addEventListener("click", e => { e.preventDefault(); openLogin(); });
+    if (trig) trig.addEventListener("click", e => {
+        e.preventDefault();
+        // 편집 키가 한국어 글자로 만들어지므로 관리자 편집은 한국어 화면에서만. 다른 언어면 한국어로 바꾸고 다시 열어서 로그인 창
+        if (window.I18N && I18N.lang !== "ko") {
+            try { sessionStorage.setItem("vs_open_login", "1"); } catch (_) {}
+            I18N.setLang("ko");
+            return;
+        }
+        openLogin();
+    });
+    try {
+        if (sessionStorage.getItem("vs_open_login") === "1") { sessionStorage.removeItem("vs_open_login"); openLogin(); }
+    } catch (_) {}
 
     // 소식 카드 클릭 → 상세 팝업(방문자 모두). 재렌더에도 살아남도록 위임.
     const rail = document.getElementById("news-rail");

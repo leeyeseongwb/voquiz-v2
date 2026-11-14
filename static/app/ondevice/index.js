@@ -18,6 +18,8 @@ import { sha256OfBlob, verifyModelBlob } from './hashCheck.js';
 
 // ===== 로딩 오버레이 (index.html 의 #llm-loading) =====
 const $ = (id) => document.getElementById(id);
+// 화면 언어 (static/i18n/i18n.js 의 전역 _t). 문구는 한국어 원문 그대로 두고 그릴 때 바꾼다
+const tr = (s) => (globalThis._t ? globalThis._t(s) : s);
 
 function overlayShow() {
   $('llm-loading-progress')?.classList.remove('hidden');
@@ -32,14 +34,14 @@ function overlayUpdate(text, ratio) {
   const pctEl = $('llm-loading-pct');
   if (pctEl) pctEl.textContent = pct + '%';
   const msg = $('llm-loading-msg');
-  if (msg && text) msg.textContent = text;
+  if (msg && text) msg.textContent = tr(text);
 }
 function overlayHide() {
   $('llm-loading')?.classList.add('hidden');
 }
 function overlayError(message) {
   const el = $('llm-error-msg');
-  if (el) el.textContent = message;
+  if (el) el.textContent = tr(message);
   $('llm-loading-progress')?.classList.add('hidden');
   $('llm-loading-error')?.classList.remove('hidden');
   $('llm-loading')?.classList.remove('hidden');
@@ -66,7 +68,7 @@ function reportDevice(data) {
 const mb = (n) => (n / 1024 / 1024).toFixed(0);
 
 // 화면에 적힌 모델 크기 문구를 config.js 의 값(MODEL_SIZE_LABEL)으로 맞춘다 (HTML 에 숫자를 따로 적지 않기 위해)
-document.querySelectorAll('[data-model-size]').forEach((el) => { el.textContent = MODEL_SIZE_LABEL; });
+document.querySelectorAll('[data-model-size]').forEach((el) => { el.textContent = tr(MODEL_SIZE_LABEL); });
 
 // ===== 모델 준비 상태 =====
 let cancelCtl = null;
@@ -89,7 +91,7 @@ async function prepare() {
       const ratio = total ? loaded / total : 0;
       if (total && loaded >= total) {
         // 다 받았다. 이 뒤로는 지문 검사와 엔진 준비가 이어지므로 한 번만 안내한다.
-        if (!downloadDone) { downloadDone = true; window.toast?.('모델 다운로드가 완료되었습니다.', 'success'); }
+        if (!downloadDone) { downloadDone = true; window.toast?.(tr('모델 다운로드가 완료되었습니다.'), 'success'); }
         overlayUpdate('다운로드가 완료되었습니다. AI를 준비하는 중…', 1);
         return;
       }

@@ -14,11 +14,16 @@
 
 import { runPromptExpectingJson } from './jsonUtil.js';
 
+// 피드백 언어 (화면 언어 ko | en | zh). 없는 값이면 한국어
+const FEEDBACK_LANGS = { ko: 'Korean', en: 'English', zh: 'Chinese (Simplified)' };
+
 // ---- v1(VoQuiz/static/app/ai_grade.js)에서 그대로 가져온 코드 ----
 // payload: [{ word, correct_ans, user_ans }, ...]  → 주관식 채점용 프롬프트
-export function buildPrompt(payload) {
+// (v2: feedbackLang 추가 — 한국어면 v1 글과 같다)
+export function buildPrompt(payload, feedbackLang = 'ko') {
     /* 주관식 답안을 Gemini 로 채점. 실패 시 단순 문자열 비교로 폴백 */
-    const prompt = `You are a STRICT but fair English teacher grading a Korean student's vocabulary answers.
+    const fl = FEEDBACK_LANGS[feedbackLang] || 'Korean';
+    const prompt = `You are a STRICT but fair English teacher grading a ${fl === 'Korean' ? 'Korean ' : ''}student's vocabulary answers.
 Grade ONLY on whether 'user_ans' actually means the same as 'correct_ans'. Do not be lenient just to be kind.
 [Data] ${JSON.stringify(payload)}
 
@@ -27,7 +32,7 @@ Grade ONLY on whether 'user_ans' actually means the same as 'correct_ans'. Do no
 2. correct=true ONLY if 'user_ans' expresses essentially the same meaning as 'correct_ans' (synonyms or different wording are fine).
 3. correct=false if the answer is wrong, unrelated, empty, or random/nonsense characters (e.g. "asdf", "ㄴㅇㄹ", "..."). Never mark gibberish as correct.
 4. When unsure, mark correct=false.
-5. 'feedback' must be short and in Korean.
+5. 'feedback' must be short and in ${fl}.
 
 [Examples]
 correct_ans "현실주의자", user_ans "현실적인 사람" -> correct=true
@@ -134,7 +139,7 @@ export async function gradeExam(quiz, answers, report = () => {}, opts = { useMo
             // AI 에게는 비교에 필요한 것만 (idx 는 결과를 제자리에 넣을 때 내가 씀)
             const payload = batch.map(({ question, correct_ans, user_ans }) => ({ question, correct_ans, user_ans }));
             try {
-                aiResults = await runPromptExpectingJson(GRADE_SYSTEM, buildPrompt(payload), { temperature: 0, ask: opts.ask });
+                aiResults = await runPromptExpectingJson(GRADE_SYSTEM, buildPrompt(payload, opts.feedbackLang), { temperature: 0, ask: opts.ask });
             } catch (error) { // 엔진 에러 (모델 못 올림 등) → 이 묶음은 글자 비교
                 console.error('[채점] AI 요청 중 에러, 글자 비교로 대신함', error);
             }

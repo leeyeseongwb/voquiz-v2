@@ -27,7 +27,13 @@ async function api(path, { method = "GET", body = null, isForm = false } = {}) {
     const res = await fetch(path, opts);
     let data = {};
     try { data = await res.json(); } catch (e) {}
-    if (!res.ok) throw new Error(data.detail || "요청 실패");
+    if (!res.ok) {
+        // 서버 문구는 한국어 → 화면 언어로 바꿔서 보여 주고, 원문은 raw 에 남긴다 (원문으로 분기하는 곳이 있다)
+        const raw = typeof data.detail === "string" ? data.detail : "요청 실패";   // i18n-ok: 아래에서 _t(raw)
+        const err = new Error(_t(raw));
+        err.raw = raw;
+        throw err;
+    }
     return data;
 }
 
@@ -59,7 +65,7 @@ async function _confirmLeaveExam() {
     const q = document.getElementById("take-questions");
     const taking = view && !view.classList.contains("hidden") && q && !q.classList.contains("hidden");
     if (!taking) return true;
-    return appConfirm("지금까지 입력한 답은 저장되지 않습니다.", { title: "시험을 중단하고 나갈까요?", okText: "나가기" });
+    return appConfirm(_t("지금까지 입력한 답은 저장되지 않습니다."), { title: _t("시험을 중단하고 나갈까요?"), okText: _t("나가기") });
 }
 
 // 사이드바 내비게이션: dashboard(개요) | wordbooks | exams | tutor
@@ -98,7 +104,7 @@ function maybeShowLLMBanner() {
 async function downloadLLM() {
     const ok = await window.OnDevice.prepare(); // 로딩 오버레이 뜨고 모델 다운로드
     if (ok) {
-        toast("온디바이스 AI 준비 완료! 🎉", "success");
+        toast(_t("온디바이스 AI 준비 완료! 🎉"), "success");
         document.getElementById("llm-banner")?.classList.add("hidden");
     } // 취소/실패 안내는 오버레이가 이미 보여줌
     updateModeStatus();       // 배지 갱신
@@ -114,13 +120,13 @@ function dismissLLMBanner() {
 // 반환: AI를 쓸 수 있으면 true
 async function ensureOnDeviceAI(featureName) {
     if (!navigator.gpu) {
-        await appAlert(`${featureName}은(는) 기기 안의 AI(WebGPU)로 작동해요.\n이 브라우저는 WebGPU를 지원하지 않아요. 최신 Chrome/Edge에서 사용해 주세요.`,
-            { title: "지원하지 않는 기기예요" });
+        await appAlert(_t("{feature}은(는) 기기 안의 AI(WebGPU)로 작동해요.\n이 브라우저는 WebGPU를 지원하지 않아요. 최신 Chrome/Edge에서 사용해 주세요.", { feature: featureName }),
+            { title: _t("지원하지 않는 기기예요") });
         return false;
     }
     if (isOnDeviceReady()) return true;
-    const ok = await appConfirm(`${featureName}에는 온디바이스 AI(${window.OnDevice.sizeLabel})가 필요해요.\n지금 내려받을까요? 처음 한 번만 받으면 돼요.`,
-        { title: "온디바이스 AI 다운로드", okText: "다운로드" });
+    const ok = await appConfirm(_t("{feature}에는 온디바이스 AI({size})가 필요해요.\n지금 내려받을까요? 처음 한 번만 받으면 돼요.", { feature: _t(featureName), size: _t(window.OnDevice.sizeLabel) }),
+        { title: _t("온디바이스 AI 다운로드"), okText: _t("다운로드") });
     if (!ok) return false;
     return await downloadLLM();
 }
@@ -132,21 +138,21 @@ function updateModeStatus() {
     el.removeAttribute("title"); // 네이티브 툴팁 대신 커스텀 인앱 팝업 사용
     if (isOnDeviceReady()) {
         el.className = "mode-status ondevice";
-        el.innerHTML = `<span class="ms-label"><span class="ico">${ICONS.chip}</span> 온디바이스 AI</span>
+        el.innerHTML = `<span class="ms-label"><span class="ico">${ICONS.chip}</span> ${_t("온디바이스 AI")}</span>
             <div class="mode-tip">
-                <b><span class="ico">${ICONS.chip}</span> 온디바이스 AI</b>
-                <ul><li>문제 생성·채점이 이 기기 안에서 이뤄져요 (비공개)</li>
-                    <li>무료이고 사용 제한이 없어요</li></ul>
+                <b><span class="ico">${ICONS.chip}</span> ${_t("온디바이스 AI")}</b>
+                <ul><li>${_t("문제 생성·채점이 이 기기 안에서 이뤄져요 (비공개)")}</li>
+                    <li>${_t("무료이고 사용 제한이 없어요")}</li></ul>
             </div>`;
     } else {
         el.className = "mode-status gemini";
         const rec = navigator.gpu
-            ? "온디바이스 AI를 <b>다운로드</b>하면 AI 기능을 쓸 수 있어요 (설정 또는 상단 배너)"
-            : "이 기기는 온디바이스 AI(WebGPU)를 지원하지 않아요";
-        el.innerHTML = `<span class="ms-label"><span class="ico">${ICONS.cloud}</span> AI 준비 안 됨</span>
+            ? _t("온디바이스 AI를 <b>다운로드</b>하면 AI 기능을 쓸 수 있어요 (설정 또는 상단 배너)")
+            : _t("이 기기는 온디바이스 AI(WebGPU)를 지원하지 않아요");
+        el.innerHTML = `<span class="ms-label"><span class="ico">${ICONS.cloud}</span> ${_t("AI 준비 안 됨")}</span>
             <div class="mode-tip">
-                <b><span class="ico">${ICONS.cloud}</span> AI 기능 꺼짐</b>
-                <ul><li>단어 추출·문제 생성·주관식 채점에 온디바이스 AI가 필요해요</li>
+                <b><span class="ico">${ICONS.cloud}</span> ${_t("AI 기능 꺼짐")}</b>
+                <ul><li>${_t("단어 추출·문제 생성·주관식 채점에 온디바이스 AI가 필요해요")}</li>
                     <li>${rec}</li></ul>
             </div>`;
     }
@@ -155,30 +161,30 @@ function updateModeStatus() {
 function renderOnDeviceSettings() {
     const box = document.getElementById("ondevice-settings-body");
     if (!box) return;
-    const size = window.OnDevice?.sizeLabel || "";
+    const size = _t(window.OnDevice?.sizeLabel || "");
     if (isOnDeviceReady()) {
-        box.innerHTML = `<button class="btn-ghost danger" style="width:100%" onclick="clearOnDeviceAI()"><span class="ico">${ICONS.trash}</span> 온디바이스 AI 모델 캐시 삭제 (${size})</button>
-            <p class="muted" style="margin-top:8px">브라우저에 저장된 모델을 삭제해 저장 공간을 비워요. 삭제하면 AI 기능을 다시 쓰려면 모델을 새로 받아야 해요.</p>`;
+        box.innerHTML = `<button class="btn-ghost danger" style="width:100%" onclick="clearOnDeviceAI()"><span class="ico">${ICONS.trash}</span> ${_t("온디바이스 AI 모델 캐시 삭제 ({size})", { size })}</button>
+            <p class="muted" style="margin-top:8px">${_t("브라우저에 저장된 모델을 삭제해 저장 공간을 비워요. 삭제하면 AI 기능을 다시 쓰려면 모델을 새로 받아야 해요.")}</p>`;
     } else if (navigator.gpu) {
-        box.innerHTML = `<button class="btn-primary" style="width:100%" onclick="downloadLLM()"><span class="ico">${ICONS.download}</span> 온디바이스 AI 다운로드 (${size})</button>
-            <p class="muted" style="margin-top:8px">받아 두면 단어 추출·문제 생성·채점을 이 기기 안에서 처리해요 (무료·무제한·비공개). 처음 한 번만 내려받으면 돼요.</p>`;
+        box.innerHTML = `<button class="btn-primary" style="width:100%" onclick="downloadLLM()"><span class="ico">${ICONS.download}</span> ${_t("온디바이스 AI 다운로드 ({size})", { size })}</button>
+            <p class="muted" style="margin-top:8px">${_t("받아 두면 단어 추출·문제 생성·채점을 이 기기 안에서 처리해요 (무료·무제한·비공개). 처음 한 번만 내려받으면 돼요.")}</p>`;
     } else {
-        box.innerHTML = `<p class="muted">이 기기는 온디바이스 AI(WebGPU)를 지원하지 않아 AI 기능을 쓸 수 없어요. 최신 Chrome/Edge 등 지원 브라우저에서 사용해 주세요.</p>`;
+        box.innerHTML = `<p class="muted">${_t("이 기기는 온디바이스 AI(WebGPU)를 지원하지 않아 AI 기능을 쓸 수 없어요. 최신 Chrome/Edge 등 지원 브라우저에서 사용해 주세요.")}</p>`;
     }
 }
 // 설정: 온디바이스 AI 모델 캐시 삭제 (저장공간 비우기)
 async function clearOnDeviceAI() {
-    if (!await showConfirm("온디바이스 AI 캐시 삭제",
-        `온디바이스 AI 모델 캐시(${window.OnDevice.sizeLabel})를 삭제할까요?\n이후 AI 기능을 쓰려면 모델을 다시 내려받아야 해요.`,
-        { okText: "삭제", danger: true })) return;
+    if (!await showConfirm(_t("온디바이스 AI 캐시 삭제"),
+        _t("온디바이스 AI 모델 캐시({size})를 삭제할까요?\n이후 AI 기능을 쓰려면 모델을 다시 내려받아야 해요.", { size: _t(window.OnDevice.sizeLabel) }),
+        { okText: _t("삭제"), danger: true })) return;
     try {
         await window.OnDevice.clearModel();   // 캐시 + 메모리 엔진 해제 + 준비 표시 해제
         _llmBannerDismissed = false;          // 배너 다시 뜰 수 있게
-        toast("온디바이스 AI 모델 캐시를 삭제했어요.", "success");
+        toast(_t("온디바이스 AI 모델 캐시를 삭제했어요."), "success");
         updateModeStatus();       // 배지 갱신
         renderOnDeviceSettings(); // 설정 버튼 갱신 (삭제 → 다운로드)
         maybeShowLLMBanner();     // 다운로드 배너 다시 표시
-    } catch (e) { toastErr("삭제 실패: " + e.message); }
+    } catch (e) { toastErr(_t("삭제 실패: ") + _t(e.message)); }
 }
 
 // ============================================================
@@ -200,13 +206,11 @@ async function doSignup() {
     const email = document.getElementById("signup-email").value.trim();
     const password = document.getElementById("signup-password").value;
     const password2 = document.getElementById("signup-password2").value;
-    const key = document.getElementById("signup-key").value.trim();
-    if (!email || !password) return showAuthError("이메일과 비밀번호를 입력하세요.");
-    if (!checkPwRules()) return showAuthError("비밀번호 요구사항을 모두 충족해야 합니다. (6~15자, 영문+숫자+특수문자)");
-    if (password !== password2) return showAuthError("비밀번호가 일치하지 않습니다.");
-    if (!key) return showAuthError("가입 키를 입력하세요. (베타)");
+    if (!email || !password) return showAuthError(_t("이메일과 비밀번호를 입력하세요."));
+    if (!checkPwRules()) return showAuthError(_t("비밀번호 요구사항을 모두 충족해야 합니다. (6~15자, 영문+숫자+특수문자)"));
+    if (password !== password2) return showAuthError(_t("비밀번호가 일치하지 않습니다."));
     try {
-        const r = await api("/api/signup", { method: "POST", body: { email, password, key } });
+        const r = await api("/api/signup", { method: "POST", body: { email, password } });
         document.getElementById("verify-target").textContent = email;
         window._pendingEmail = email;
         showAuthPane("verify");
@@ -226,7 +230,7 @@ async function resendCode() {
 function showDevCode(code) {
     const box = document.getElementById("dev-code-box");
     if (code) {
-        box.innerHTML = `🧪 개발 모드 인증 코드: <b>${code}</b> (실제 서비스에선 이메일로 발송)`;
+        box.innerHTML = _t("🧪 개발 모드 인증 코드: <b>{code}</b> (실제 서비스에선 이메일로 발송)", { code });
         box.classList.remove("hidden");
     } else box.classList.add("hidden");
 }
@@ -234,7 +238,7 @@ function showDevCode(code) {
 async function doVerify() {
     const email = window._pendingEmail;
     const code = document.getElementById("verify-code").value.trim();
-    if (!code) return showAuthError("인증 코드를 입력하세요.");
+    if (!code) return showAuthError(_t("인증 코드를 입력하세요."));
     try {
         await api("/api/verify", { method: "POST", body: { email, code } });
         await enterApp();
@@ -244,13 +248,13 @@ async function doVerify() {
 async function doLogin() {
     const email = document.getElementById("login-email").value.trim();
     const password = document.getElementById("login-password").value;
-    if (!email || !password) return showAuthError("이메일과 비밀번호를 입력하세요.");
+    if (!email || !password) return showAuthError(_t("이메일과 비밀번호를 입력하세요."));
     try {
         await api("/api/login", { method: "POST", body: { email, password } });
         await enterApp();
     } catch (e) {
         // 미인증 계정이면 인증 화면으로 유도
-        if (e.message.includes("인증")) {
+        if ((e.raw || e.message).includes("인증")) {   // i18n-ok: 서버 원문(한국어)으로 분기 — 화면 문구가 아님
             window._pendingEmail = email;
             document.getElementById("verify-target").textContent = email;
             try {
@@ -319,31 +323,31 @@ function pickGreeting() {
     // 선생님용 인사말 (반·학생 관리 맥락)
     if (CURRENT_USER?.limits?.can_create_class) {
         let tg;
-        if (hour < 11) tg = ["좋은 아침이에요, {name} 선생님 ☀️ 오늘도 학생들과 함께!",
-            "{name} 선생님, 상쾌한 아침이에요 📚 오늘 수업도 힘내세요!"];
-        else if (hour < 18) tg = ["{name} 선생님, 오늘도 수고 많으세요 🍎",
-            "우리 반 학생들이 기다려요, {name} 선생님 👩‍🏫"];
-        else tg = ["오늘 하루도 고생하셨어요, {name} 선생님 🌆",
-            "{name} 선생님, 학생들 성적을 확인해볼까요? 📊"];
+        if (hour < 11) tg = [_t("좋은 아침이에요, {name} 선생님 ☀️ 오늘도 학생들과 함께!"),
+            _t("{name} 선생님, 상쾌한 아침이에요 📚 오늘 수업도 힘내세요!")];
+        else if (hour < 18) tg = [_t("{name} 선생님, 오늘도 수고 많으세요 🍎"),
+            _t("우리 반 학생들이 기다려요, {name} 선생님 👩‍🏫")];
+        else tg = [_t("오늘 하루도 고생하셨어요, {name} 선생님 🌆"),
+            _t("{name} 선생님, 학생들 성적을 확인해볼까요? 📊")];
         return b(pick(tg));
     }
 
     if (last && days >= 3) {
-        return b(pick(["오랜만이에요, {name}님! 다시 만나 반가워요 🙌",
-            "{name}님, 그동안 잘 지냈나요? 다시 시작해봐요 💪",
-            "돌아오신 걸 환영해요, {name}님 🎉 오늘부터 다시 차근차근!"]));
+        return b(pick([_t("오랜만이에요, {name}님! 다시 만나 반가워요 🙌"),
+            _t("{name}님, 그동안 잘 지냈나요? 다시 시작해봐요 💪"),
+            _t("돌아오신 걸 환영해요, {name}님 🎉 오늘부터 다시 차근차근!")]));
     }
     if (last && days >= 1) {
-        return b(pick(["다시 오셨네요, {name}님 👋 오늘도 화이팅!",
-            "{name}님, 꾸준함이 실력이에요. 오늘도 시작해볼까요? ✨"]));
+        return b(pick([_t("다시 오셨네요, {name}님 👋 오늘도 화이팅!"),
+            _t("{name}님, 꾸준함이 실력이에요. 오늘도 시작해볼까요? ✨")]));
     }
     let timeGreet;
-    if (hour < 6) timeGreet = ["늦은 밤이네요, {name}님 🌙 무리하지 말아요", "밤에도 열공, {name}님 대단해요 🌜"];
-    else if (hour < 11) timeGreet = ["좋은 아침이에요, {name}님 ☀️", "상쾌한 아침, {name}님 오늘도 파이팅! 🌤"];
-    else if (hour < 14) timeGreet = ["점심 잘 챙기셨나요, {name}님? 🍚", "활기찬 오후예요, {name}님 💫"];
-    else if (hour < 18) timeGreet = ["나른한 오후, {name}님 잠깐 단어 어때요? ☕", "오후도 알차게, {name}님 👍"];
-    else if (hour < 22) timeGreet = ["좋은 저녁이에요, {name}님 🌆", "하루 마무리 학습, {name}님 멋져요 🌟"];
-    else timeGreet = ["편안한 밤이에요, {name}님 🌙", "잠들기 전 복습 한 번, {name}님? 😴"];
+    if (hour < 6) timeGreet = [_t("늦은 밤이네요, {name}님 🌙 무리하지 말아요"), _t("밤에도 열공, {name}님 대단해요 🌜")];
+    else if (hour < 11) timeGreet = [_t("좋은 아침이에요, {name}님 ☀️"), _t("상쾌한 아침, {name}님 오늘도 파이팅! 🌤")];
+    else if (hour < 14) timeGreet = [_t("점심 잘 챙기셨나요, {name}님? 🍚"), _t("활기찬 오후예요, {name}님 💫")];
+    else if (hour < 18) timeGreet = [_t("나른한 오후, {name}님 잠깐 단어 어때요? ☕"), _t("오후도 알차게, {name}님 👍")];
+    else if (hour < 22) timeGreet = [_t("좋은 저녁이에요, {name}님 🌆"), _t("하루 마무리 학습, {name}님 멋져요 🌟")];
+    else timeGreet = [_t("편안한 밤이에요, {name}님 🌙"), _t("잠들기 전 복습 한 번, {name}님? 😴")];
     return b(pick(timeGreet));
 }
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
@@ -365,6 +369,7 @@ async function loadStats() {
         renderRecent(s.recent);
     } catch (e) {}
     loadShare();       // 공유 카드 상태
+    loadNotices();     // 공지 (작게)
 }
 
 
@@ -373,16 +378,16 @@ function renderExamScores(list) {
     const box = document.getElementById("exam-scores");
     if (!box) return;
     if (!list.length) {
-        box.innerHTML = `<div class="trend-empty">아직 응시한 시험지가 없어요.<br>시험을 풀면 시험지별 성적이 표시됩니다.</div>`;
+        box.innerHTML = `<div class="trend-empty">${_t("아직 응시한 시험지가 없어요.<br>시험을 풀면 시험지별 성적이 표시됩니다.")}</div>`;
         return;
     }
     box.innerHTML = list.map(e => {
         const cls = e.avg >= 80 ? "hi" : (e.avg >= 50 ? "mid" : "lo");   // 평균 기준 색상
-        return `<div class="es-row" onclick="openExamResults(${e.exam_id})" title="응시 리포트 보기">
+        return `<div class="es-row" onclick="openExamResults(${e.exam_id})" title="${_t("응시 리포트 보기")}">
             <div class="es-top"><span class="es-name">${esc(e.name)}</span>
                 <span class="es-best ${cls}">${e.avg}%</span></div>
             <div class="es-track"><div class="es-bar ${cls}" style="width:${e.avg}%"></div></div>
-            <div class="es-sub">최고 ${e.best}% · ${e.attempts}회 응시</div>
+            <div class="es-sub">${_t("최고 {best}% · {n}회 응시", { best: e.best, n: e.attempts })}</div>
         </div>`;
     }).join("");
 }
@@ -410,15 +415,15 @@ async function startStudyPick() {
     try {
         const { wordbooks } = await api("/api/wordbooks");
         const usable = wordbooks.filter(wb => wb.word_count > 0);
-        if (!usable.length) return toast("학습할 단어장이 없어요. 먼저 단어장을 만들어 주세요.", "info");
+        if (!usable.length) return toast(_t("학습할 단어장이 없어요. 먼저 단어장을 만들어 주세요."), "info");
         if (usable.length === 1) return pickStudyWordbook(usable[0].id);   // 하나뿐이면 바로
         document.getElementById("study-pick-list").innerHTML = usable.map(wb => `
             <button class="pick-item" onclick="pickStudyWordbook(${wb.id})">
                 <span class="pick-name">${esc(wb.name)}</span>
-                <span class="pick-meta"><span class="lang-badge">${langLabel(wb.language)}</span> ${wb.word_count} 단어</span>
+                <span class="pick-meta"><span class="lang-badge">${langLabel(wb.language)}</span> ${_t("{n} 단어", { n: wb.word_count })}</span>
             </button>`).join("");
         document.getElementById("study-pick-modal").classList.remove("hidden");
-    } catch (e) { toastErr("불러오기 실패: " + e.message); }
+    } catch (e) { toastErr(_t("불러오기 실패: ") + _t(e.message)); }
 }
 function closeStudyPick(e) {
     if (e && e.target !== e.currentTarget) return;
@@ -430,7 +435,7 @@ async function pickStudyWordbook(id) {
         const { wordbook, words } = await api(`/api/wordbooks/${id}`);
         currentWordbook = { ...wordbook, words };   // 학습이 끝나면 '← 단어장' 으로 이 단어장에 돌아감
         openStudySetup();
-    } catch (e) { toastErr("불러오기 실패: " + e.message); }
+    } catch (e) { toastErr(_t("불러오기 실패: ") + _t(e.message)); }
 }
 
 // ---- 학습 설정 모달 ----
@@ -482,7 +487,7 @@ function selectGameType(el) {
 }
 async function startStudy() {
     const words = learnWords();
-    if (!words.length) return toastErr("학습할 단어가 없어요.");
+    if (!words.length) return toastErr(_t("학습할 단어가 없어요."));
     const m = studyState.method;
     closeStudySetup();
     if (m === "flashcard") startFlashcardsWith(words);
@@ -496,7 +501,7 @@ let fcState = { cards: [], idx: 0, flipped: false, returnTo: null };
 
 // 임의의 단어 목록으로 플래시카드 시작 (플래너/캘린더에서도 재사용)
 function startFlashcardsWith(cards, returnTo) {
-    if (!cards || cards.length < 1) return toastErr("학습할 단어가 없어요.");
+    if (!cards || cards.length < 1) return toastErr(_t("학습할 단어가 없어요."));
     fcState = { cards: [...cards], idx: 0, flipped: false, returnTo: returnTo || null };
     renderFlashcard();
     showView("view-flashcards");
@@ -528,23 +533,23 @@ function flipCard() {
 
 async function checkSentence() {
     const sentence = document.getElementById("fc-sentence").value.trim();
-    if (!sentence) return toast("예문을 입력해주세요.", "error");
-    if (!await ensureOnDeviceAI("예문 첨삭")) return;
+    if (!sentence) return toast(_t("예문을 입력해주세요."), "error");
+    if (!await ensureOnDeviceAI(_t("예문 첨삭"))) return;
     const c = fcState.cards[fcState.idx];
     const btn = document.querySelector("#fc-practice-actions button");
-    const old = btn.textContent; btn.textContent = "🤖 첨삭 중..."; btn.disabled = true;
+    const old = btn.textContent; btn.textContent = _t("🤖 첨삭 중..."); btn.disabled = true;
     try {
         const r = await window.OnDevice.checkSentence({
             word: c.word, meaning: c.meaning, sentence,
-            language: currentWordbook?.language || "en", explainLang: CURRENT_USER?.explain_lang || "ko" });
+            language: currentWordbook?.language || "en", explainLang: I18N.lang });   // 첨삭 피드백은 화면 언어로
         const fb = document.getElementById("fc-feedback");
         fb.className = "fc-feedback " + (r.correct ? "ok" : "no");
-        fb.innerHTML = `<div class="fb-verdict">${r.correct ? "✅ 잘 썼어요!" : "✏️ 이렇게 다듬어봐요"}</div>
-            <div class="fb-text">${esc(r.feedback)}</div>
+        fb.innerHTML = `<div class="fb-verdict">${r.correct ? _t("✅ 잘 썼어요!") : _t("✏️ 이렇게 다듬어봐요")}</div>
+            <div class="fb-text">${esc(_t(r.feedback))}</div>
             ${r.correction ? `<div class="fb-correction">👉 ${esc(r.correction)}</div>` : ""}`;
         fb.classList.remove("hidden");
     } catch (e) {
-        toast(e.message, "error");
+        toast(_t(e.message), "error");
     } finally { btn.textContent = old; btn.disabled = false; }
 }
 function fcMove(dir) {
@@ -573,7 +578,7 @@ function startGame(type = "match", words = null) {
     const def = type === "match_def";
     let p = def ? pool.filter(w => w.definition && w.definition.trim()) : pool;
     if (p.length < 3) {
-        return toastErr(def ? "영영풀이가 있는 단어가 3개 이상 필요해요." : "게임을 하려면 단어가 3개 이상 필요해요.");
+        return toastErr(def ? _t("영영풀이가 있는 단어가 3개 이상 필요해요.") : _t("게임을 하려면 단어가 3개 이상 필요해요."));
     }
     const picked = shuffle([...p]).slice(0, Math.min(8, p.length));
     const tiles = [];
@@ -583,8 +588,8 @@ function startGame(type = "match", words = null) {
     });
     gameState = { ...gameState, tiles: shuffle(tiles), first: null, matched: 0, total: picked.length,
                   seconds: 0, timer: null, lock: false };
-    document.getElementById("game-title").innerHTML = `<span class="ico">${ICONS.link}</span> 짝 맞추기`;
-    document.getElementById("game-sub").textContent = def ? "단어와 영영풀이를 짝지어 보세요" : "단어와 뜻을 짝지어 보세요";
+    document.getElementById("game-title").innerHTML = `<span class="ico">${ICONS.link}</span> ${_t("짝 맞추기")}`;
+    document.getElementById("game-sub").textContent = def ? _t("단어와 영영풀이를 짝지어 보세요") : _t("단어와 뜻을 짝지어 보세요");
     document.getElementById("game-done").classList.add("hidden");
     renderGame();
     updateGameStats();
@@ -649,7 +654,7 @@ function finishGame() {
     // 비어버린 보드를 숨기고 결과만 깔끔하게 표시
     document.getElementById("game-board").classList.add("hidden");
     document.getElementById("game-result").textContent =
-        `완료! 🎉 ${gameState.total}쌍을 ${gameState.seconds}초에 맞혔어요`;
+        _t("완료! 🎉 {n}쌍을 {s}초에 맞혔어요", { n: gameState.total, s: gameState.seconds });
     document.getElementById("game-done").classList.remove("hidden");
 }
 
@@ -679,7 +684,7 @@ function renderCover() {
             <span class="cover-word ${coverState.hide === "word" ? "hidden-cell" : ""}" onclick="coverReveal(${i}, 'word')">${esc(w.word)}</span>
             <span class="cover-mean ${coverState.hide === "meaning" ? "hidden-cell" : ""}" onclick="coverReveal(${i}, 'mean')">${esc(w.meaning || "")}</span>
         </div>`).join("");
-    document.getElementById("cover-hide-btn").textContent = coverState.hide === "meaning" ? "단어 가리기" : "뜻 가리기";
+    document.getElementById("cover-hide-btn").textContent = coverState.hide === "meaning" ? _t("단어 가리기") : _t("뜻 가리기");
 }
 function coverToggle(what) {
     coverState.hide = what === "word" ? "word" : "meaning";
@@ -710,7 +715,7 @@ function renderDictation() {
     const w = dictState.words[dictState.idx];
     document.getElementById("dict-progress").textContent = `${dictState.idx + 1} / ${dictState.words.length}`;
     document.getElementById("dict-meaning").textContent = w.meaning || w.definition || "";
-    document.getElementById("dict-hint").textContent = w.word ? `힌트: ${w.word.length}글자 · ${w.word[0]}…` : "";
+    document.getElementById("dict-hint").textContent = w.word ? _t("힌트: {n}글자 · {first}…", { n: w.word.length, first: w.word[0] }) : "";
     const inp = document.getElementById("dict-input");
     inp.value = ""; inp.disabled = false; inp.focus();
     const fb = document.getElementById("dict-feedback");
@@ -726,7 +731,7 @@ function dictSubmit() {
     if (ok) dictState.correct++;
     const fb = document.getElementById("dict-feedback");
     fb.className = "dict-feedback " + (ok ? "ok" : "no");
-    fb.innerHTML = ok ? "✅ 정답!" : `❌ 정답: <b>${esc(w.word)}</b>`;
+    fb.innerHTML = ok ? _t("✅ 정답!") : `❌ ${_t("정답:")} <b>${esc(w.word)}</b>`;
     fb.classList.remove("hidden");
     document.getElementById("dict-input").disabled = true;
     setTimeout(dictNext, 900);
@@ -735,14 +740,14 @@ function dictReveal() {
     const w = dictState.words[dictState.idx];
     const fb = document.getElementById("dict-feedback");
     fb.className = "dict-feedback no";
-    fb.innerHTML = `정답: <b>${esc(w.word)}</b>`;
+    fb.innerHTML = `${_t("정답:")} <b>${esc(w.word)}</b>`;
     fb.classList.remove("hidden");
 }
 function dictNext() {
     if (dictState.idx >= dictState.words.length - 1) {
         document.querySelector("#view-dictation .fc-controls").classList.add("hidden");
         document.getElementById("dict-result").textContent =
-            `완료! 🎉 ${dictState.words.length}개 중 ${dictState.correct}개 정답`;
+            _t("완료! 🎉 {n}개 중 {c}개 정답", { n: dictState.words.length, c: dictState.correct });
         document.getElementById("dict-done").classList.remove("hidden");
         return;
     }
@@ -756,7 +761,7 @@ function dictNext() {
 let speedState = { qs: [], idx: 0, correct: 0, seconds: 0, timer: null };
 
 function startSpeedQuiz(words) {
-    if (words.length < 4) return toastErr("스피드 퀴즈는 단어가 4개 이상 필요해요.");
+    if (words.length < 4) return toastErr(_t("스피드 퀴즈는 단어가 4개 이상 필요해요."));
     const pool = shuffle([...words]);
     const qs = pool.slice(0, Math.min(15, pool.length)).map(w => {
         const distractors = shuffle(words.filter(x => x.word !== w.word)).slice(0, 3).map(x => x.meaning);
@@ -783,7 +788,7 @@ function renderSpeed() {
 // 예문 채우기 게임 — 예문의 빈칸에 알맞은 단어 고르기
 function startSentenceFill(words) {
     const withEx = words.filter(w => w.example && w.example.trim() && w.word);
-    if (withEx.length < 4) return toastErr("예문이 있는 단어가 4개 이상 필요해요.");
+    if (withEx.length < 4) return toastErr(_t("예문이 있는 단어가 4개 이상 필요해요."));
     const pool = shuffle([...withEx]);
     const qs = pool.slice(0, Math.min(15, pool.length)).map(w => {
         // 예문에서 단어를 빈칸으로 (대소문자 무시)
@@ -815,7 +820,7 @@ function speedPick(btn, choice) {
             clearInterval(speedState.timer);
             document.getElementById("speed-options").classList.add("hidden");
             document.getElementById("speed-result").textContent =
-                `완료! 🎉 ${speedState.qs.length}문제 중 ${speedState.correct}개 정답 · ${speedState.seconds}초`;
+                _t("완료! 🎉 {n}문제 중 {c}개 정답 · {s}초", { n: speedState.qs.length, c: speedState.correct, s: speedState.seconds });
             document.getElementById("speed-done").classList.remove("hidden");
         } else { speedState.idx++; renderSpeed(); }
     }, 700);
@@ -840,18 +845,18 @@ function _renderSpellingHint() {
     const word = w.word || "";
     // 첫 글자와 마지막 글자만 노출, 나머지는 _
     const masked = word.split("").map((ch, i) => (i === 0 || i === word.length - 1 || ch === " ") ? ch : "_").join(" ");
-    document.getElementById("dict-hint").textContent = `빈칸을 채우세요: ${masked}`;
+    document.getElementById("dict-hint").textContent = _t("빈칸을 채우세요: {m}", { m: masked });
 }
 
 function renderRecent(recent) {
     const box = document.getElementById("recent-list");
     if (!recent || recent.length === 0) {
-        box.innerHTML = `<div class="recent-empty">최근 응시한 시험이 없어요.</div>`;
+        box.innerHTML = `<div class="recent-empty">${_t("최근 응시한 시험이 없어요.")}</div>`;
         return;
     }
     box.innerHTML = recent.map(r => {
         const cls = r.score >= 80 ? "hi" : (r.score >= 50 ? "mid" : "lo");
-        return `<div class="recent-item recent-clickable" onclick="viewAttempt(${r.id})" title="리포트 보기">
+        return `<div class="recent-item recent-clickable" onclick="viewAttempt(${r.id})" title="${_t("리포트 보기")}">
             <div style="min-width:0">
                 <div class="ri-name">${esc(r.exam_name)}</div>
                 <div class="ri-date">${fmtDate(r.created_at)} · ${r.correct}/${r.total}</div>
@@ -878,21 +883,21 @@ async function loadWordbooks() {
     try {
         const { wordbooks } = await api("/api/wordbooks");
         if (!wordbooks.length) {
-            el.innerHTML = `<div class="empty-state">아직 단어장이 없어요.<br>“＋ 새 단어장 만들기”로 시작해보세요!</div>`;
+            el.innerHTML = `<div class="empty-state">${_t("아직 단어장이 없어요.<br>“＋ 새 단어장 만들기”로 시작해보세요!")}</div>`;
             return;
         }
         el.innerHTML = wordbooks.map(wb => `
             <div class="item-card" onclick="openWordbook(${wb.id})">
-                <button class="card-del" title="삭제" onclick="event.stopPropagation(); deleteWordbookById(${wb.id}, ${esc(jsStr(wb.name))})"><span class="ico">${ICONS.trash}</span></button>
+                <button class="card-del" title="${_t("삭제")}" onclick="event.stopPropagation(); deleteWordbookById(${wb.id}, ${esc(jsStr(wb.name))})"><span class="ico">${ICONS.trash}</span></button>
                 <div class="ic-title">${esc(wb.name)}</div>
-                <div class="ic-desc">${esc(wb.description || "설명 없음")}</div>
+                <div class="ic-desc">${esc(wb.description || _t("설명 없음"))}</div>
                 <div class="ic-meta">
                     <span class="lang-badge">${langLabel(wb.language)}</span>
-                    <span class="badge">${wb.word_count} 단어</span>
-                    <span class="badge gray">시험지 ${wb.exam_count}개</span>
+                    <span class="badge">${_t("{n} 단어", { n: wb.word_count })}</span>
+                    <span class="badge gray">${_t("시험지 {n}개", { n: wb.exam_count })}</span>
                 </div>
             </div>`).join("");
-    } catch (e) { el.innerHTML = `<div class="empty-state">불러오기 실패: ${e.message}</div>`; }
+    } catch (e) { el.innerHTML = `<div class="empty-state">${_t("불러오기 실패: ")}${esc(_t(e.message))}</div>`; }
 }
 
 async function loadExams() {
@@ -900,25 +905,25 @@ async function loadExams() {
     try {
         const { exams } = await api("/api/exams");
         if (!exams.length) {
-            el.innerHTML = `<div class="empty-state">아직 시험지가 없어요.<br>단어장을 열고 시험지를 만들어보세요!</div>`;
+            el.innerHTML = `<div class="empty-state">${_t("아직 시험지가 없어요.<br>단어장을 열고 시험지를 만들어보세요!")}</div>`;
             return;
         }
         el.innerHTML = exams.map(ex => `
             <div class="item-card" onclick="openExam(${ex.id})">
-                <button class="card-del" title="삭제" onclick="event.stopPropagation(); deleteExamById(${ex.id}, ${esc(jsStr(ex.name))})"><span class="ico">${ICONS.trash}</span></button>
+                <button class="card-del" title="${_t("삭제")}" onclick="event.stopPropagation(); deleteExamById(${ex.id}, ${esc(jsStr(ex.name))})"><span class="ico">${ICONS.trash}</span></button>
                 <div class="ic-title">${esc(ex.name)}</div>
-                <div class="ic-desc">${esc(ex.wordbook_name || "단어장 삭제됨")}</div>
+                <div class="ic-desc">${esc(ex.wordbook_name || _t("단어장 삭제됨"))}</div>
                 <div class="ic-meta">
-                    <span class="badge">${esc(ex.format_label)}</span>
-                    <span class="badge gray">${ex.question_count}문항</span>
-                    ${ex.attempt_count ? `<span class="badge green">최고 ${ex.best_score}%</span>` : ``}
+                    <span class="badge">${esc(_t(ex.format_label))}</span>
+                    <span class="badge gray">${_t("{n}문항", { n: ex.question_count })}</span>
+                    ${ex.attempt_count ? `<span class="badge green">${_t("최고 {n}%", { n: ex.best_score })}</span>` : ``}
                 </div>
                 <div class="ic-actions">
                     <button class="btn-mini" onclick="event.stopPropagation(); quickExamPdf(${ex.id})"><span class="ico">${ICONS.file}</span> PDF</button>
-                    ${ex.attempt_count ? `<button class="btn-mini" onclick="event.stopPropagation(); openExamResults(${ex.id})"><span class="ico">${ICONS.chart}</span> 결과 (${ex.attempt_count})</button>` : ``}
+                    ${ex.attempt_count ? `<button class="btn-mini" onclick="event.stopPropagation(); openExamResults(${ex.id})"><span class="ico">${ICONS.chart}</span> ${_t("결과 ({n})", { n: ex.attempt_count })}</button>` : ``}
                 </div>
             </div>`).join("");
-    } catch (e) { el.innerHTML = `<div class="empty-state">불러오기 실패: ${e.message}</div>`; }
+    } catch (e) { el.innerHTML = `<div class="empty-state">${_t("불러오기 실패: ")}${esc(_t(e.message))}</div>`; }
 }
 
 // 시험지 카드에서 PDF 커스텀 모달 열기 (풀지 않아도)
@@ -928,18 +933,18 @@ async function quickExamPdf(id) {
 
 // 시험지 이름 수정
 async function editExamName(id, name) {
-    const newName = await appPrompt("새 이름을 입력하세요.", name, { title: "시험지 이름 수정", placeholder: "시험지 이름" });
+    const newName = await appPrompt(_t("새 이름을 입력하세요."), name, { title: _t("시험지 이름 수정"), placeholder: _t("시험지 이름") });
     if (newName === null) return;
-    if (!newName) return toast("이름을 입력해주세요.", "error");
+    if (!newName) return toast(_t("이름을 입력해주세요."), "error");
     try {
         await api(`/api/exams/${id}`, { method: "PATCH", body: { name: newName } });
         if (takeState.exam && takeState.exam.id === id) {   // 시작 화면 제목도 즉시 갱신
             takeState.exam.name = newName;
             const tn = document.getElementById("take-name"); if (tn) tn.textContent = newName;
         }
-        toast("시험지 이름을 수정했습니다.", "success");
+        toast(_t("시험지 이름을 수정했습니다."), "success");
         loadExams();
-    } catch (e) { toast(e.message, "error"); }
+    } catch (e) { toast(_t(e.message), "error"); }
 }
 
 // 단어장 상세 화면에서 수정
@@ -950,20 +955,20 @@ function editCurrentWordbook() {
 
 // 단어장 이름·설명 수정
 async function editWordbook(id, name, desc) {
-    const newName = await appPrompt("단어장 이름", name, { title: "단어장 수정", placeholder: "단어장 이름" });
+    const newName = await appPrompt(_t("단어장 이름"), name, { title: _t("단어장 수정"), placeholder: _t("단어장 이름") });
     if (newName === null) return;
-    if (!newName) return toast("이름을 입력해주세요.", "error");
-    const newDesc = await appPrompt("단어장 설명 (비워둬도 됩니다)", desc || "", { title: "단어장 수정", placeholder: "설명" });
+    if (!newName) return toast(_t("이름을 입력해주세요."), "error");
+    const newDesc = await appPrompt(_t("단어장 설명 (비워둬도 됩니다)"), desc || "", { title: _t("단어장 수정"), placeholder: _t("설명") });
     if (newDesc === null) return;
     try {
         await api(`/api/wordbooks/${id}`, { method: "PATCH", body: { name: newName, description: newDesc } });
-        toast("단어장을 수정했습니다.", "success");
+        toast(_t("단어장을 수정했습니다."), "success");
         loadWordbooks();
         // 상세 화면이 열려 있으면 즉시 갱신
         if (!document.getElementById("view-wordbook").classList.contains("hidden") && currentWordbook && currentWordbook.id === id) {
             openWordbook(id);
         }
-    } catch (e) { toast(e.message, "error"); }
+    } catch (e) { toast(_t(e.message), "error"); }
 }
 
 // 시험지 카드에서 지난 결과 바로 보기 (가장 최근 응시 리포트)
@@ -972,9 +977,9 @@ async function openExamResults(id) {
         const { exam } = await api(`/api/exams/${id}`);
         takeState = { exam, answers: {}, timer: null, elapsed: 0, limit: 0 };
         const { attempts } = await api(`/api/exams/${id}/attempts`);
-        if (!attempts.length) return toastErr("아직 응시 기록이 없어요.");
+        if (!attempts.length) return toastErr(_t("아직 응시 기록이 없어요."));
         await viewAttempt(attempts[0].id);
-    } catch (e) { toastErr(e.message); }
+    } catch (e) { toastErr(_t(e.message)); }
 }
 
 // ============================================================
@@ -991,7 +996,7 @@ async function openExamResults(id) {
 // ============================================================
 function startUpload() {
     if (bgJobs.extract && bgJobs.extract.status !== "error") {   // 만드는 중이거나 아직 저장 안 한 결과가 있으면 지우지 않고 그 화면을 보여 준다
-        toast(bgJobs.extract.status === "running" ? "만들고 있는 단어장이 있어요. 끝나면 이어서 저장하세요." : "아직 저장하지 않은 단어장이 있어요.", "info");
+        toast(bgJobs.extract.status === "running" ? _t("만들고 있는 단어장이 있어요. 끝나면 이어서 저장하세요.") : _t("아직 저장하지 않은 단어장이 있어요."), "info");
         showView("view-upload");
         return;
     }
@@ -1000,8 +1005,9 @@ function startUpload() {
     resetUpload();
     const en = document.querySelector('input[name="wbLang"][value="en"]');
     if (en) en.checked = true;
-    const ko = document.querySelector('input[name="wbMeaningLang"][value="ko"]');
-    if (ko) ko.checked = true;
+    // 뜻 언어 기본값 = 화면 언어 (한국어 → ko, English → en(영영풀이), 中文 → zh)
+    const ml = document.querySelector(`input[name="wbMeaningLang"][value="${defaultMeaningLang()}"]`);
+    if (ml) ml.checked = true;
     showView("view-upload");
 }
 
@@ -1019,7 +1025,7 @@ function upPickLang() { upStep(3); }
 function upPickMeaning() { startExtract(); }
 
 function resetUpload() {
-    if (bgJobs.extract?.status === "running") return toastErr("단어장을 만드는 중이에요. 끝난 뒤에 다른 파일을 고를 수 있어요.");
+    if (bgJobs.extract?.status === "running") return toastErr(_t("단어장을 만드는 중이에요. 끝난 뒤에 다른 파일을 고를 수 있어요."));
     bgClear("extract");   // 저장 안 한 결과를 버리고 새로 시작
     document.getElementById("file-input").value = "";
     document.getElementById("upload-drop").classList.remove("hidden");
@@ -1044,7 +1050,7 @@ function setupUploadArea() {
 async function handleFile(file) {
     if (!file) return;
     const isPdf = file.name.toLowerCase().endsWith(".pdf");
-    if (!isPdf) return toastErr("PDF 파일만 올릴 수 있어요.");
+    if (!isPdf) return toastErr(_t("PDF 파일만 올릴 수 있어요."));
     try {
         // 파일은 서버로 안 보내고 브라우저 안에서만 읽는다 (쪽 수 확인 → 글자 읽기 → AI 단어 정리)
         const pages = await window.OnDevice.getPageCount(file);
@@ -1052,14 +1058,14 @@ async function handleFile(file) {
         uploadState.filename = file.name;
         uploadState.pages = pages;
         document.getElementById("up-filename").textContent = file.name;
-        document.getElementById("up-pages").textContent = `(${pages}페이지)`;
+        document.getElementById("up-pages").textContent = _t("({n}페이지)", { n: pages });
         document.getElementById("page-range-row").classList.remove("hidden");
         document.getElementById("end-page").value = pages || 1;
         document.getElementById("end-page").max = pages || 1;
         document.getElementById("upload-drop").classList.add("hidden");
         document.getElementById("upload-info").classList.remove("hidden");
         upStep(2);
-    } catch (e) { toastErr("파일을 읽지 못했어요: " + e.message); }
+    } catch (e) { toastErr(_t("파일을 읽지 못했어요: ") + _t(e.message)); }
 }
 
 function selectAllPages() {
@@ -1072,7 +1078,7 @@ let extractCtl = null; // 단어장 만들기 취소용. 도는 동안만 있다
 // 진행 화면 · 아래 막대의 '취소' 버튼
 async function cancelExtract() {
     if (!extractCtl) return;
-    if (!(await appConfirm("지금까지 정리한 단어도 사라져요.", { title: "단어장 만들기를 취소할까요?", okText: "취소하기", cancelText: "계속 만들기" }))) return;
+    if (!(await appConfirm(_t("지금까지 정리한 단어도 사라져요."), { title: _t("단어장 만들기를 취소할까요?"), okText: _t("취소하기"), cancelText: _t("계속 만들기") }))) return;
     extractCtl?.abort();
 }
 
@@ -1081,7 +1087,7 @@ async function startExtract() {
     const end = parseInt(document.getElementById("end-page").value) || 1;
     uploadState.language = document.querySelector('input[name="wbLang"]:checked')?.value || "en";
     uploadState.meaning_lang = document.querySelector('input[name="wbMeaningLang"]:checked')?.value || "ko";
-    if (!await ensureOnDeviceAI("단어 추출")) return; // 글자 읽기는 AI 없이 되지만 단어 정리는 AI 가 필요
+    if (!await ensureOnDeviceAI(_t("단어 추출"))) return; // 글자 읽기는 AI 없이 되지만 단어 정리는 AI 가 필요
     document.getElementById("upload-info").classList.add("hidden");
     const prog = showProgress("extract");
     bgStart("extract", uploadState.filename);
@@ -1092,23 +1098,23 @@ async function startExtract() {
         const words = await window.OnDevice.extractWordsFromFile(uploadState.file,
             { startPage: start, endPage: end, language: uploadState.language, meaningLang: uploadState.meaning_lang, signal: extractCtl.signal },
             (pct, msg, line) => { if (pct != null) prog.set(pct, msg); if (line) prog.log(line); bgUpdate("extract", pct, msg); });
-        if (!words || !words.length) throw new Error("추출된 단어가 없습니다.");
+        if (!words || !words.length) throw new Error(_t("추출된 단어가 없습니다."));
         uploadState.words = words;
         renderExtractResult(words);
-        bgFinish("extract", "done", `단어 ${words.length}개`);
+        bgFinish("extract", "done", _t("단어 {n}개", { n: words.length }));
     } catch (e) {
         if (e.name === "AbortError") {   // 사용자가 취소: 실패가 아니니 막대에서 바로 지우고 3단계로 돌아간다
             delete bgJobs.extract;
             bgRender();
-            toast("단어장 만들기를 취소했어요.", "info");
+            toast(_t("단어장 만들기를 취소했어요."), "info");
             document.getElementById("extract-progress").classList.add("hidden");
             document.getElementById("upload-info").classList.remove("hidden");
             upStep(3);
             return;
         }
-        prog.log("🚨 " + e.message);
+        prog.log("🚨 " + _t(e.message));
         bgFinish("extract", "error", e.message);
-        if (bgOnView("extract")) { toastErr("추출 실패: " + e.message); bgClear("extract"); } // 다른 화면에 있으면 bgFinish 가 알리고 막대에 남긴다
+        if (bgOnView("extract")) { toastErr(_t("추출 실패: ") + _t(e.message)); bgClear("extract"); } // 다른 화면에 있으면 bgFinish 가 알리고 막대에 남긴다
         document.getElementById("extract-progress").classList.add("hidden");
         document.getElementById("upload-info").classList.remove("hidden");
         upStep(3);
@@ -1153,12 +1159,12 @@ function erSelectAll(state) {
 async function saveWordbook() {
     const name = document.getElementById("wb-name").value.trim();
     const desc = document.getElementById("wb-desc").value.trim();
-    if (!name) return toastErr("단어장 이름을 입력하세요.");
+    if (!name) return toastErr(_t("단어장 이름을 입력하세요."));
     // 체크된 단어만 저장 (해제한 단어 제외)
     const keepIdx = new Set();
     document.querySelectorAll("#er-preview .wc-check").forEach(c => { if (c.checked) keepIdx.add(+c.dataset.i); });
     const words = uploadState.words.filter((_, i) => keepIdx.has(i));
-    if (!words.length) return toastErr("저장할 단어를 1개 이상 선택하세요.");
+    if (!words.length) return toastErr(_t("저장할 단어를 1개 이상 선택하세요."));
     try {
         await api("/api/wordbooks", { method: "POST", body: {
             name, description: desc, source_name: uploadState.filename,
@@ -1166,9 +1172,9 @@ async function saveWordbook() {
         document.getElementById("wb-name").value = "";
         document.getElementById("wb-desc").value = "";
         bgClear("extract");
-        toast("단어장이 저장되었어요!", "success");
+        toast(_t("단어장이 저장되었어요!"), "success");
         navTo("wordbooks");
-    } catch (e) { toastErr("저장 실패: " + e.message); }
+    } catch (e) { toastErr(_t("저장 실패: ") + _t(e.message)); }
 }
 
 // ============================================================
@@ -1184,7 +1190,7 @@ async function openWordbook(id) {
         document.getElementById("wbd-words").innerHTML = wordTable(words);
         document.getElementById("wbd-source-btn").classList.toggle("hidden", !wordbook.has_source);
         showView("view-wordbook");
-    } catch (e) { toastErr("불러오기 실패: " + e.message); }
+    } catch (e) { toastErr(_t("불러오기 실패: ") + _t(e.message)); }
 }
 
 // 단어 목록 → 깔끔한 표
@@ -1199,25 +1205,25 @@ function wordTable(words) {
             <td class="wt-page">P.${w.page || "?"}</td>
         </tr>`).join("");
     return `<table class="word-table-el">
-        <thead><tr><th>#</th><th>단어</th>${hasReading ? "<th>발음</th>" : ""}<th>뜻</th><th>페이지</th></tr></thead>
+        <thead><tr><th>#</th><th>${_t("단어")}</th>${hasReading ? `<th>${_t("발음")}</th>` : ""}<th>${_t("뜻")}</th><th>${_t("페이지")}</th></tr></thead>
         <tbody>${rows}</tbody></table>`;
 }
 
 async function downloadWbSource() {
     if (!currentWordbook) return;
-    await downloadPdf(`/api/wordbooks/${currentWordbook.id}/source`, `${currentWordbook.name}_원본`);
+    await downloadPdf(`/api/wordbooks/${currentWordbook.id}/source`, `${currentWordbook.name}_${_t("원본")}`);
 }
 
 // 단어장 삭제 확인 문구 (함께 삭제될 시험지 개수 안내)
 async function confirmDeleteWordbook(id, name) {
-    let examMsg = "이 단어장으로 만든 시험지도 함께 삭제됩니다.";
+    let examMsg = _t("이 단어장으로 만든 시험지도 함께 삭제됩니다.");
     try {
         const { exam_count } = await api(`/api/wordbooks/${id}/exam-count`);
         examMsg = exam_count > 0
-            ? `⚠️ 이 단어장으로 만든 시험지 ${exam_count}개와 그 응시 기록도 함께 삭제됩니다.`
-            : "이 단어장으로 만든 시험지는 없습니다.";
+            ? _t("⚠️ 이 단어장으로 만든 시험지 {n}개와 그 응시 기록도 함께 삭제됩니다.", { n: exam_count })
+            : _t("이 단어장으로 만든 시험지는 없습니다.");
     } catch (e) {}
-    return showConfirm("단어장 삭제", `'${name}' 단어장을 삭제할까요?\n\n${examMsg}`, { okText: "삭제", danger: true });
+    return showConfirm(_t("단어장 삭제"), _t("'{name}' 단어장을 삭제할까요?", { name }) + `\n\n${examMsg}`, { okText: _t("삭제"), danger: true });
 }
 
 async function deleteWordbook() {
@@ -1225,9 +1231,9 @@ async function deleteWordbook() {
     if (!await confirmDeleteWordbook(currentWordbook.id, currentWordbook.name)) return;
     try {
         const r = await api(`/api/wordbooks/${currentWordbook.id}`, { method: "DELETE" });
-        toast(r.deleted_exams ? `단어장과 시험지 ${r.deleted_exams}개를 삭제했어요.` : "단어장을 삭제했어요.", "success");
+        toast(r.deleted_exams ? _t("단어장과 시험지 {n}개를 삭제했어요.", { n: r.deleted_exams }) : _t("단어장을 삭제했어요."), "success");
         navTo("wordbooks");
-    } catch (e) { toastErr("삭제 실패: " + e.message); }
+    } catch (e) { toastErr(_t("삭제 실패: ") + _t(e.message)); }
 }
 
 // 대시보드 카드에서 바로 삭제
@@ -1235,17 +1241,17 @@ async function deleteWordbookById(id, name) {
     if (!await confirmDeleteWordbook(id, name)) return;
     try {
         const r = await api(`/api/wordbooks/${id}`, { method: "DELETE" });
-        toast(r.deleted_exams ? `단어장과 시험지 ${r.deleted_exams}개를 삭제했어요.` : "단어장을 삭제했어요.", "success");
+        toast(r.deleted_exams ? _t("단어장과 시험지 {n}개를 삭제했어요.", { n: r.deleted_exams }) : _t("단어장을 삭제했어요."), "success");
         loadStats(); loadWordbooks(); loadExams();
-    } catch (e) { toastErr("삭제 실패: " + e.message); }
+    } catch (e) { toastErr(_t("삭제 실패: ") + _t(e.message)); }
 }
 
 async function deleteExamById(id, name) {
-    if (!await showConfirm("시험지 삭제", `'${name}' 시험지를 삭제할까요?\n응시 기록도 함께 삭제됩니다.`, { okText: "삭제", danger: true })) return;
+    if (!await showConfirm(_t("시험지 삭제"), _t("'{name}' 시험지를 삭제할까요?\n응시 기록도 함께 삭제됩니다.", { name }), { okText: _t("삭제"), danger: true })) return;
     try {
         await api(`/api/exams/${id}`, { method: "DELETE" });
         loadStats(); loadExams();
-    } catch (e) { toastErr("삭제 실패: " + e.message); }
+    } catch (e) { toastErr(_t("삭제 실패: ") + _t(e.message)); }
 }
 
 // ============================================================
@@ -1255,41 +1261,42 @@ let ecState = { wordbooks: [], selected: new Set() };
 
 async function startExamCreate() {
     if (bgJobs.gen && bgJobs.gen.status !== "error") {   // 만드는 중이거나 아직 저장 안 한 시험지가 있으면 지우지 않고 그 화면을 보여 준다
-        toast(bgJobs.gen.status === "running" ? "만들고 있는 시험지가 있어요. 끝나면 이어서 저장하세요." : "아직 저장하지 않은 시험지가 있어요.", "info");
+        toast(bgJobs.gen.status === "running" ? _t("만들고 있는 시험지가 있어요. 끝나면 이어서 저장하세요.") : _t("아직 저장하지 않은 시험지가 있어요."), "info");
         showView("view-exam-create");
         return;
     }
     bgClear("gen");   // 실패한 작업이 남아 있으면 지우고 새로 시작
     try {
         const { wordbooks } = await api("/api/wordbooks");
-        if (!wordbooks.length) return toastErr("먼저 단어장을 만들어주세요.");
+        if (!wordbooks.length) return toastErr(_t("먼저 단어장을 만들어주세요."));
         ecState = { wordbooks, selected: new Set(), multi: false };
         genState = { questions: [], format: "word_to_meaning" };
         ecSyncMulti();
         document.getElementById("ec-wizard").classList.remove("hidden");
-        document.getElementById("ec-range-note").textContent = "범위: 전체 단어";
+        document.getElementById("ec-range-note").textContent = _t("범위: 전체 단어");
         ecStep(1);
         renderEcWordbooks();
         // 형식/문항수/뜻언어 초기화
         document.querySelectorAll("#view-exam-create .format-card").forEach((c, i) => c.classList.toggle("selected", i === 0));
         document.getElementById("q-count").value = 10;
-        document.querySelector('input[name="meaningLang"][value="ko"]').checked = true;
+        // '뜻 표기'는 단어장 뜻(ko) / 영영풀이(en) 중 고르기. 영어 화면이면 영영풀이부터
+        document.querySelector(`input[name="meaningLang"][value="${I18N.lang === "en" ? "en" : "ko"}"]`).checked = true;
         document.getElementById("gen-progress").classList.add("hidden");
         document.getElementById("gen-result").classList.add("hidden");
         document.getElementById("exam-name").value = "";
         updateEcCount();
         showView("view-exam-create");
-    } catch (e) { toastErr(e.message); }
+    } catch (e) { toastErr(_t(e.message)); }
 }
 
 function renderEcWordbooks() {
     document.getElementById("ec-wordbooks").innerHTML = ecState.wordbooks.map(wb => `
         <div class="ec-wb ${ecState.selected.has(wb.id) ? "sel" : ""}" data-id="${wb.id}" onclick="ecPickWb(${wb.id})"
-             data-tip="${esc(wb.description || "설명 없음")} · 시험지 ${wb.exam_count || 0}개">
+             data-tip="${esc(wb.description || _t("설명 없음"))} · ${_t("시험지 {n}개", { n: wb.exam_count || 0 })}">
             <span class="ec-wb-check"></span>
             <span class="ec-wb-body">
                 <b>${esc(wb.name)}</b>
-                <span class="ec-wb-meta">${langLabel(wb.language)} · ${wb.word_count}단어</span>
+                <span class="ec-wb-meta">${langLabel(wb.language)} · ${_t("{n}단어", { n: wb.word_count })}</span>
             </span>
         </div>`).join("");
 }
@@ -1302,7 +1309,7 @@ function ecPickWb(id) {
     }
     ecState.selected = new Set([id]);
     ecState.selectedWords = null;
-    document.getElementById("ec-range-note").textContent = "범위: 전체 단어";
+    document.getElementById("ec-range-note").textContent = _t("범위: 전체 단어");
     updateEcCount();
     ecStep(2);
 }
@@ -1316,12 +1323,12 @@ function ecToggleMulti() {
 function ecSyncMulti() {
     const m = !!ecState.multi;
     document.getElementById("ec-wordbooks").classList.toggle("multi", m);
-    document.getElementById("ec-multi-btn").textContent = m ? "× 한 개만 고르기" : "＋ 여러 개 합치기";
+    document.getElementById("ec-multi-btn").textContent = m ? _t("× 한 개만 고르기") : _t("＋ 여러 개 합치기");
     document.getElementById("ec-sel-info").classList.toggle("hidden", !m);
     document.getElementById("ec-next").classList.toggle("hidden", !m);
 }
 function ecStep(n) {
-    if (n > 1 && !ecState.selected.size) return toastErr("단어장을 먼저 골라주세요.");
+    if (n > 1 && !ecState.selected.size) return toastErr(_t("단어장을 먼저 골라주세요."));
     document.querySelectorAll("#ec-steps li").forEach(li => {
         const s = +li.dataset.s;
         li.classList.toggle("on", s === n);
@@ -1353,7 +1360,7 @@ function ecPickCount(btn, n) {
     if (n) document.getElementById("q-count").value = n;
     const v = parseInt(document.getElementById("q-count").value) || 0;
     document.getElementById("ec-go-label").textContent =
-        v > max ? `최대 ${max}문제까지 만들 수 있어요` : v > 0 ? `${v}문제로 시험지 만들기` : "시험지 만들기";
+        v > max ? _t("최대 {n}문제까지 만들 수 있어요", { n: max }) : v > 0 ? _t("{n}문제로 시험지 만들기", { n: v }) : _t("시험지 만들기");
 }
 // 문항 수는 고른 단어 수까지만 (같은 단어를 두 번 내지 않는다). 넘는 칩은 흐리게 · 못 고르게 · 호버하면 이유
 function ecSyncCountChips() {
@@ -1362,10 +1369,10 @@ function ecSyncCountChips() {
     input.max = Math.max(1, max);
     document.querySelectorAll("#ec-p3 .count-chip").forEach(chip => {
         const n = +chip.dataset.n, off = n > max;
-        if (chip.dataset.tipBase == null) chip.dataset.tipBase = chip.dataset.tip || "";
+        if (chip.dataset.tipBase == null) chip.dataset.tipBase = chip.dataset.tip || "";   // 이미 translateDom 이 번역한 글
         chip.classList.toggle("off", off);
         chip.setAttribute("aria-disabled", String(off));
-        chip.dataset.tip = off ? `고른 단어가 ${max}개라 ${n}문제는 만들 수 없어요. 단어 수(${max}개)까지만 낼 수 있어요.` : chip.dataset.tipBase;
+        chip.dataset.tip = off ? _t("고른 단어가 {max}개라 {n}문제는 만들 수 없어요. 단어 수({max}개)까지만 낼 수 있어요.", { max, n }) : chip.dataset.tipBase;
     });
     if ((parseInt(input.value) || 0) > max && max > 0) input.value = max;   // 지금 값이 넘치면 단어 수로 맞춘다
     ecPickCount(document.querySelector(`#ec-p3 .count-chip[data-n="${parseInt(input.value)}"]:not(.off)`));
@@ -1378,8 +1385,8 @@ function ecWordCount() {
 // 문항 수를 누르면 곧바로 생성 시작. 실패/취소되면 마법사로 되돌아온다.
 async function ecGo() {
     const want = parseInt(document.getElementById("q-count").value);
-    if (!(want > 0)) return toastErr("문항 수를 입력하세요.");
-    if (want > ecWordCount()) return toastErr(`고른 단어가 ${ecWordCount()}개라 ${want}문제는 만들 수 없어요. 단어 수까지만 입력해 주세요.`);
+    if (!(want > 0)) return toastErr(_t("문항 수를 입력하세요."));
+    if (want > ecWordCount()) return toastErr(_t("고른 단어가 {max}개라 {n}문제는 만들 수 없어요. 단어 수까지만 입력해 주세요.", { max: ecWordCount(), n: want }));
     const wizard = document.getElementById("ec-wizard");
     wizard.classList.add("hidden");
     await startGenerate();
@@ -1390,7 +1397,7 @@ async function ecGo() {
         if (!nameEl.value.trim()) {
             const wbNames = ecState.wordbooks.filter(w => ecState.selected.has(w.id)).map(w => w.name);
             const fmt = document.querySelector("#view-exam-create .format-card.selected b")?.textContent || "";
-            nameEl.value = `${wbNames[0] || "시험지"}${wbNames.length > 1 ? ` 외 ${wbNames.length - 1}` : ""} · ${fmt}`;
+            nameEl.value = `${wbNames[0] || _t("시험지")}${wbNames.length > 1 ? _t(" 외 {n}", { n: wbNames.length - 1 }) : ""} · ${fmt}`;
         }
     } else if (!busy) {
         wizard.classList.remove("hidden");
@@ -1403,7 +1410,7 @@ function toggleEcWb(id, checked) {
     // 단어장 구성이 바뀌면 이전 범위 설정은 무효 → 전체로 리셋
     ecState.selectedWords = null;
     const note = document.getElementById("ec-range-note");
-    if (note) note.textContent = "범위: 전체 단어";
+    if (note) note.textContent = _t("범위: 전체 단어");
     updateEcCount();
 }
 
@@ -1412,15 +1419,15 @@ function toggleEcWb(id, checked) {
 // ============================================================
 async function openRangeModal() {
     const chosen = ecState.wordbooks.filter(w => ecState.selected.has(w.id));
-    if (!chosen.length) return toastErr("먼저 단어장을 선택하세요.");
+    if (!chosen.length) return toastErr(_t("먼저 단어장을 선택하세요."));
     let words = [];
     try {
         for (const wb of chosen) {
             const { words: ws } = await api(`/api/wordbooks/${wb.id}`);
             words = words.concat(ws);
         }
-    } catch (e) { return toastErr("단어를 불러오지 못했어요: " + e.message); }
-    if (!words.length) return toastErr("선택한 단어장에 단어가 없습니다.");
+    } catch (e) { return toastErr(_t("단어를 불러오지 못했어요: ") + _t(e.message)); }
+    if (!words.length) return toastErr(_t("선택한 단어장에 단어가 없습니다."));
     ecState.rangeWords = words;
     // 이전 선택이 있으면 복원(단어 기준), 없으면 전체 선택
     if (ecState.selectedWords && ecState.selectedWords.length) {
@@ -1508,16 +1515,16 @@ function closeRangeModal(e) {
 }
 
 function confirmRange() {
-    if (!ecState.rangeSel.size) return toastErr("최소 한 단어는 선택해야 해요.");
+    if (!ecState.rangeSel.size) return toastErr(_t("최소 한 단어는 선택해야 해요."));
     ecState.selectedWords = [...ecState.rangeSel].sort((a, b) => a - b).map(i => ecState.rangeWords[i]);
     const total = ecState.rangeWords.length;
     const n = ecState.selectedWords.length;
     document.getElementById("ec-range-note").textContent =
-        n === total ? "범위: 전체 단어" : `범위: ${n}개 선택됨`;
+        n === total ? _t("범위: 전체 단어") : _t("범위: {n}개 선택됨", { n });
     document.getElementById("ec-word-count").textContent = n; // 바깥 '선택된 단어' 수도 갱신
     ecSyncCountChips();                                         // 단어 수가 바뀌면 고를 수 있는 문항 수도 바뀐다
     document.getElementById("range-modal").classList.add("hidden");
-    toast(`${n}개 단어로 범위를 설정했어요.`, "success");
+    toast(_t("{n}개 단어로 범위를 설정했어요.", { n }), "success");
 }
 
 function updateEcCount() {
@@ -1526,7 +1533,7 @@ function updateEcCount() {
     ecSyncCountChips();
     const langs = new Set(chosen.map(w => w.language));
     document.getElementById("ec-wb-note").textContent =
-        chosen.length ? `· 단어장 ${chosen.length}개${langs.size > 1 ? " (언어 혼합)" : ""}` : "";
+        chosen.length ? _t("· 단어장 {n}개", { n: chosen.length }) + (langs.size > 1 ? _t(" (언어 혼합)") : "") : "";
 }
 
 function selectFormat(el) {
@@ -1537,7 +1544,7 @@ function selectFormat(el) {
 
 async function startGenerate() {
     const chosen = ecState.wordbooks.filter(w => ecState.selected.has(w.id));
-    if (!chosen.length) return toastErr("단어장을 하나 이상 선택하세요.");
+    if (!chosen.length) return toastErr(_t("단어장을 하나 이상 선택하세요."));
     // 범위 설정이 있으면 그 단어만, 없으면 선택 단어장의 전체 단어
     let allWords = [];
     let language = chosen[0].language || "en";
@@ -1549,9 +1556,9 @@ async function startGenerate() {
                 const { words } = await api(`/api/wordbooks/${wb.id}`);
                 allWords = allWords.concat(words);
             }
-        } catch (e) { return toastErr("단어를 불러오지 못했어요: " + e.message); }
+        } catch (e) { return toastErr(_t("단어를 불러오지 못했어요: ") + _t(e.message)); }
     }
-    if (!allWords.length) return toastErr("선택한 단어장에 단어가 없습니다.");
+    if (!allWords.length) return toastErr(_t("선택한 단어장에 단어가 없습니다."));
 
     const meaningLang = document.querySelector('input[name="meaningLang"]:checked')?.value || "ko";
     const explainLang = document.getElementById("ec-explain-lang")?.value || null;
@@ -1562,47 +1569,47 @@ async function startGenerate() {
         word: w.word, reading: w.reading, meaning: w.meaning, definition: w.definition, example: w.example, page: w.page }));
     // 저장 시 연결할 단어장(첫 번째 선택)
     ecState.primaryWb = chosen[0].id;
-    if (bgJobs.gen?.status === "running") return toastErr("시험지를 만드는 중이에요. 끝난 뒤에 다시 만들 수 있어요.");
-    if (!await ensureOnDeviceAI("문제 생성")) return;
+    if (bgJobs.gen?.status === "running") return toastErr(_t("시험지를 만드는 중이에요. 끝난 뒤에 다시 만들 수 있어요."));
+    if (!await ensureOnDeviceAI(_t("문제 생성"))) return;
     document.getElementById("gen-result").classList.add("hidden");
     const prog = showProgress("gen");
     const fmtName = document.querySelector(`#view-exam-create .format-card[data-fmt="${genState.format}"] b`)?.textContent || genState.format;
-    bgStart("gen", `${fmtName} · ${count}문항`);
+    bgStart("gen", `${fmtName} · ${_t("{n}문항", { n: count })}`);
     const report = (pct, msg, line) => { if (pct != null) prog.set(pct, msg); if (line) prog.log(line); bgUpdate("gen", pct, msg); };
     try {
         // TOEFL · SAT 는 AI 가 문제를 쓴다. 이번 접속에서 처음이면 모델부터 올린다 (수십 초)
         if (["toefl", "sat"].includes(genState.format) && !window.OnDevice.isEngineLoaded()) {
-            report(0, "AI 모델을 메모리에 올리는 중… (이번 접속에서 처음 한 번, 수십 초)", "🧠 AI 모델을 그래픽 메모리에 올려요 (이번 접속에서 처음 한 번만)");
+            report(0, _t("AI 모델을 메모리에 올리는 중… (이번 접속에서 처음 한 번, 수십 초)"), _t("🧠 AI 모델을 그래픽 메모리에 올려요 (이번 접속에서 처음 한 번만)"));
             await window.OnDevice.warmUp();
         }
         const questions = await window.OnDevice.generateQuiz(payloadWords, genState.format, count,
-            { language, meaningLang, explainLang: explainLang || CURRENT_USER?.explain_lang || "ko", difficulty, satMode }, report);
-        if (!questions || !questions.length) throw new Error("문제 생성에 실패했습니다.");
+            { language, meaningLang, explainLang: explainLang || I18N.lang, difficulty, satMode }, report);   // 해설은 화면 언어로
+        if (!questions || !questions.length) throw new Error(_t("문제 생성에 실패했습니다."));
         genState.questions = questions;
         document.getElementById("gen-progress").classList.add("hidden");
         document.getElementById("gen-result").classList.remove("hidden");
         document.getElementById("gr-count").textContent = questions.length;
-        bgFinish("gen", "done", `${questions.length}문항`);
+        bgFinish("gen", "done", _t("{n}문항", { n: questions.length }));
     } catch (e) {
-        prog.log("🚨 " + e.message);
+        prog.log("🚨 " + _t(e.message));
         document.getElementById("gen-progress").classList.add("hidden");
         bgFinish("gen", "error", e.message);
-        if (bgOnView("gen")) { toastErr("생성 실패: " + e.message); bgClear("gen"); } // 다른 화면에 있으면 bgFinish 가 알리고 막대에 남긴다
+        if (bgOnView("gen")) { toastErr(_t("생성 실패: ") + _t(e.message)); bgClear("gen"); } // 다른 화면에 있으면 bgFinish 가 알리고 막대에 남긴다
     }
 }
 
 async function saveExam() {
     const name = document.getElementById("exam-name").value.trim();
-    if (!name) return toastErr("시험지 이름을 입력하세요.");
-    if (!genState.questions.length) return toastErr("먼저 시험지를 생성하세요.");
+    if (!name) return toastErr(_t("시험지 이름을 입력하세요."));
+    if (!genState.questions.length) return toastErr(_t("먼저 시험지를 생성하세요."));
     try {
         await api("/api/exams", { method: "POST", body: {
             name, format: genState.format, questions: genState.questions, wordbook_id: ecState.primaryWb || null } });
         document.getElementById("exam-name").value = "";
         bgClear("gen");
-        toast("시험지가 저장되었어요!", "success");
+        toast(_t("시험지가 저장되었어요!"), "success");
         navTo("exams");
-    } catch (e) { toastErr("저장 실패: " + e.message); }
+    } catch (e) { toastErr(_t("저장 실패: ") + _t(e.message)); }
 }
 
 // ============================================================
@@ -1613,14 +1620,14 @@ async function openExam(id) {
         const { exam } = await api(`/api/exams/${id}`);
         takeState = { exam, answers: {}, timer: null, elapsed: 0, limit: 0 };
         document.getElementById("take-name").textContent = exam.name;
-        document.getElementById("take-format").textContent = `${exam.format_label} · ${exam.question_count}문항`;
+        document.getElementById("take-format").textContent = `${_t(exam.format_label)} · ${_t("{n}문항", { n: exam.question_count })}`;
         document.getElementById("take-setup").classList.remove("hidden");
         document.getElementById("take-questions").classList.add("hidden");
         document.getElementById("grade-progress").classList.add("hidden");
         document.getElementById("timer").classList.add("hidden");
         loadTakeHistory(id);
         showView("view-take");
-    } catch (e) { toastErr("불러오기 실패: " + e.message); }
+    } catch (e) { toastErr(_t("불러오기 실패: ") + _t(e.message)); }
 }
 
 // 시험 시작 화면의 지난 응시 기록 (클릭 시 결과 바로 보기)
@@ -1630,7 +1637,7 @@ async function loadTakeHistory(examId) {
     try {
         const { attempts } = await api(`/api/exams/${examId}/attempts`);
         if (!attempts.length) return;
-        el.innerHTML = `<h3><span class="ico">${ICONS.clock}</span> 지난 응시 기록 <span class="hint-text">(클릭하면 틀린 문제까지 바로 확인)</span></h3>` +
+        el.innerHTML = `<h3><span class="ico">${ICONS.clock}</span> ${_t("지난 응시 기록")} <span class="hint-text">${_t("(클릭하면 틀린 문제까지 바로 확인)")}</span></h3>` +
             attempts.map(a => {
                 const cls = a.score >= 80 ? "hi" : (a.score >= 50 ? "mid" : "lo");
                 return `<div class="hist-row" onclick="viewAttempt(${a.id})" style="cursor:pointer">
@@ -1658,7 +1665,7 @@ function beginExam() {
     document.getElementById("take-setup").classList.add("hidden");
     document.getElementById("take-questions").classList.remove("hidden");
     document.getElementById("timer").classList.remove("hidden");
-    document.getElementById("timer-lbl").textContent = takeState.limit ? "⏱ 남은 시간" : "⏱ 경과 시간";
+    document.getElementById("timer-lbl").textContent = takeState.limit ? _t("⏱ 남은 시간") : _t("⏱ 경과 시간");
     applyTakeZoom();
     startTimer();
 }
@@ -1686,7 +1693,7 @@ function renderCurrent() {
     } else if (q.type === "written") {
         box.innerHTML = `<div class="q-item q-written">
             <div class="q-text"><span class="q-num">${i + 1}.</span> ${esc(q.question)}</div>
-            <input type="text" placeholder="뜻을 입력하세요" value="${esc(saved || "")}" oninput="setAnswer(${i}, this.value)">
+            <input type="text" placeholder="${_t("뜻을 입력하세요")}" value="${esc(saved || "")}" oninput="setAnswer(${i}, this.value)">
         </div>`;
     } else {
         const labels = ["A", "B", "C", "D", "E"];
@@ -1720,7 +1727,7 @@ function updateTakeNav() {
     document.getElementById("tm-prev").disabled = i === 0;
     document.getElementById("tm-next").disabled = i === last;
     const qn = document.getElementById("take-qname");
-    if (qn) qn.textContent = `문제 ${i + 1} / ${last + 1}`;
+    if (qn) qn.textContent = _t("문제 {i} / {n}", { i: i + 1, n: last + 1 });
 }
 
 // TOEFL Complete the Words: 문단을 통째로 그리고, 빈칸마다 글자 칸(한 칸 = 가린 글자 하나)을 넣는다.
@@ -1735,12 +1742,12 @@ function renderPassage(i, q) {
         const typed = String(takeState.answers[qi] || "").slice(m[1].length); // 저장된 답 = 보이는 앞글자 + 친 글자
         const boxes = [...m[2]].map((_, j) => {
             const ch = typed[j] && typed[j] !== " " ? typed[j] : "";
-            return `<input class="cw-box" value="${esc(ch)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${qi + 1}번 빈칸 ${j + 1}번째 글자">`;
+            return `<input class="cw-box" value="${esc(ch)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${_t("{q}번 빈칸 {k}번째 글자", { q: qi + 1, k: j + 1 })}">`;
         }).join("");
         return `<span class="cw-word${qi === i ? " current" : ""}" data-q="${qi}" data-shown="${esc(m[1])}"><span class="cw-num">${qi + 1}</span>${esc(m[1])}${boxes}</span>`;
     }).join("");
     return `<div class="q-item q-passage">
-        <div class="q-text">빈칸에 알맞은 글자를 채워 문단을 완성하세요.</div>
+        <div class="q-text">${_t("빈칸에 알맞은 글자를 채워 문단을 완성하세요.")}</div>
         <p class="cw-passage">${html}</p>
     </div>`;
 }
@@ -1803,7 +1810,7 @@ function takeZoom(step) {
 // 시험 전체화면: 페이지 전체를 전체화면으로 하고 사이드바 등을 숨김 (확인 팝업이 그대로 보이게)
 function toggleTakeFullscreen() {
     if (document.fullscreenElement) exitTakeFullscreen();
-    else document.documentElement.requestFullscreen?.().catch(e => toastErr("전체화면을 열 수 없어요: " + e.message));
+    else document.documentElement.requestFullscreen?.().catch(e => toastErr(_t("전체화면을 열 수 없어요: ") + e.message));
 }
 function exitTakeFullscreen() {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -1812,7 +1819,7 @@ document.addEventListener("fullscreenchange", () => {
     const on = !!document.fullscreenElement;
     document.body.classList.toggle("exam-full", on);   // Esc 로 나가도 같이 풀림
     const btn = document.getElementById("take-full-btn");
-    if (btn) btn.innerHTML = `<span class="ico">${ICONS.expand}</span> ${on ? "전체화면 끄기" : "전체화면"}`;
+    if (btn) btn.innerHTML = `<span class="ico">${ICONS.expand}</span> ${on ? _t("전체화면 끄기") : _t("전체화면")}`;
 });
 
 function gotoQuestion(i) { takeState.current = i; renderCurrent(); }
@@ -1866,8 +1873,8 @@ function fmtTime(sec) {
 async function askSubmitExam() {   // 버튼 클릭 시 한 번 더 확인 (타이머 자동제출은 확인 없이 submitExam 직접 호출)
     const total = takeState?.exam?.questions?.length || 0;
     const answered = Object.values(takeState?.answers || {}).filter(a => a !== undefined && String(a).trim() !== "").length;
-    if (await appConfirm(`답한 문항은 ${answered} / ${total}개입니다.\n제출하면 답을 수정할 수 없습니다.`,
-        { title: "시험을 제출할까요?", okText: "제출하기" })) submitExam();
+    if (await appConfirm(_t("답한 문항은 {a} / {n}개입니다.\n제출하면 답을 수정할 수 없습니다.", { a: answered, n: total }),
+        { title: _t("시험을 제출할까요?"), okText: _t("제출하기") })) submitExam();
 }
 
 async function submitExam() { // 자동으로 전역이 됨.
@@ -1880,11 +1887,11 @@ async function submitExam() { // 자동으로 전역이 됨.
         const hasWritten = takeState.exam.questions.some(q => q.type === "written" && q.grading !== "exact"); // 철자 채점(TOEFL)은 AI 안 씀
         // 주관식이 있는데 모델이 준비 안 됐으면: 받을지 묻고, 거절하면 문자열 비교로만 채점
         let useModel = true;
-        if (hasWritten && !isOnDeviceReady()) useModel = await ensureOnDeviceAI("주관식 채점");
+        if (hasWritten && !isOnDeviceReady()) useModel = await ensureOnDeviceAI(_t("주관식 채점"));
         // 채점은 전부 브라우저에서 — 서버에는 결과만 저장한다
         const outcome = await window.OnDevice.gradeExam(takeState.exam.questions, takeState.answers,
             (pct, msg, line) => { if (pct != null) prog.set(pct, msg); if (line) prog.log(line); },
-            { useModel });
+            { useModel, feedbackLang: I18N.lang });
         const saved = await api("/api/attempts", { method: "POST", body: {
             exam_id: takeState.exam.id, score: outcome.score, correct: outcome.correct, total: outcome.total,
             time_taken: takeState.elapsed, results: outcome.results, graded_by: outcome.graded_by } });
@@ -1892,8 +1899,8 @@ async function submitExam() { // 자동으로 전역이 됨.
         reportState = { examId: takeState.exam.id, attemptId: result.attempt_id };
         renderReport(result, takeState.exam);
     } catch (e) {
-        prog.log("🚨 " + e.message);
-        toastErr("채점 실패: " + e.message);
+        prog.log("🚨 " + _t(e.message));
+        toastErr(_t("채점 실패: ") + _t(e.message));
     }
 }
 
@@ -1901,10 +1908,10 @@ async function submitExam() { // 자동으로 전역이 됨.
 // 결과 리포트
 // ============================================================
 async function renderReport(result, exam) {
-    document.getElementById("rep-title").innerHTML = `<span class="ico">${ICONS.chart}</span> ${esc(exam.name)} 결과`;
+    document.getElementById("rep-title").innerHTML = `<span class="ico">${ICONS.chart}</span> ${_t("{name} 결과", { name: esc(exam.name) })}`;
     // 언제 본 시험인지 (헤더 위, 작게) — 지난 응시는 그 날짜, 방금 푼 건 지금
     const when = fmtDate(result.created_at || new Date().toISOString());
-    document.getElementById("rep-date").textContent = `${when} 응시`;
+    document.getElementById("rep-date").textContent = _t("{when} 응시", { when });
     const circle = document.getElementById("score-circle");
     circle.style.setProperty("--pct", result.score + "%");
     circle.setAttribute("data-score", result.score + "%");
@@ -1918,16 +1925,16 @@ async function renderReport(result, exam) {
     const fallbackCount = result.results.filter(r => r.fallback).length;
     const fallbackNote = fallbackCount === 0 ? "" : `
         <div class="rep-fallback">
-            <p>주관식 <b>${fallbackCount}문항</b>은 AI 없이 <b>글자 비교</b>로 채점했어요. 뜻이 맞아도 글자가 다르면 오답이 될 수 있어요.</p>
-            ${navigator.gpu ? `<button id="regrade-btn" class="btn-ghost" onclick="regradeAttempt()"><span class="ico">${ICONS.chip}</span> AI로 다시 채점</button>` : ""}
+            <p>${_t("주관식 <b>{n}문항</b>은 AI 없이 <b>글자 비교</b>로 채점했어요. 뜻이 맞아도 글자가 다르면 오답이 될 수 있어요.", { n: fallbackCount })}</p>
+            ${navigator.gpu ? `<button id="regrade-btn" class="btn-ghost" onclick="regradeAttempt()"><span class="ico">${ICONS.chip}</span> ${_t("AI로 다시 채점")}</button>` : ""}
         </div>`;
     document.getElementById("rep-detail").innerHTML = fallbackNote + result.results.map(r => `
         <div class="rep-q ${r.correct ? "" : "wrong"}">
             <div class="rq-title">Q${r.idx}. ${esc(r.question)}</div>
-            <div class="rq-you ${r.correct ? "ok" : "no"}">내 답: ${esc(r.user_ans)} ${r.correct ? "✅" : "❌"}</div>
-            ${r.correct ? "" : `<div class="rq-ans">정답: ${esc(r.correct_ans)}</div>`}
-            ${r.feedback ? `<div class="rq-fb"><span class="ico">${ICONS.bulb}</span> ${esc(r.feedback)}</div>` : ""}
-            ${r.fallback ? `<div class="rq-mark">글자 비교로 채점</div>` : ""}
+            <div class="rq-you ${r.correct ? "ok" : "no"}">${_t("내 답:")} ${esc(_t(r.user_ans))} ${r.correct ? "✅" : "❌"}</div>
+            ${r.correct ? "" : `<div class="rq-ans">${_t("정답:")} ${esc(r.correct_ans)}</div>`}
+            ${r.feedback ? `<div class="rq-fb"><span class="ico">${ICONS.bulb}</span> ${esc(_t(r.feedback))}</div>` : ""}
+            ${r.fallback ? `<div class="rq-mark">${_t("글자 비교로 채점")}</div>` : ""}
         </div>`).join("");
 
     await loadHistory(exam.id);
@@ -1938,7 +1945,7 @@ async function renderReport(result, exam) {
 async function regradeAttempt() {
     const { result, exam, attemptId } = reportState;
     if (!result || !attemptId) return;
-    if (!await ensureOnDeviceAI("주관식 재채점")) return;
+    if (!await ensureOnDeviceAI(_t("주관식 재채점"))) return;
     const btn = document.getElementById("regrade-btn");
     if (btn) btn.disabled = true;
     try {
@@ -1946,19 +1953,19 @@ async function regradeAttempt() {
         const questions = exam?.questions || (await api(`/api/exams/${exam.id}`)).exam.questions;
         // 결과에 남은 내 답으로 answers 되살리기 ("(미응답)" 은 빈 답)
         const answers = {};
-        result.results.forEach(r => { answers[String(r.idx - 1)] = r.user_ans === "(미응답)" ? "" : r.user_ans; });
+        result.results.forEach(r => { answers[String(r.idx - 1)] = r.user_ans === "(미응답)" ? "" : r.user_ans; });   // i18n-ok: gradeExam 이 쓰는 원문
         const outcome = await window.OnDevice.gradeExam(questions, answers,
-            (pct) => { if (btn && pct != null) btn.textContent = `다시 채점 중… ${pct}%`; },
-            { useModel: true });
+            (pct) => { if (btn && pct != null) btn.textContent = _t("다시 채점 중… {pct}%", { pct }); },
+            { useModel: true, feedbackLang: I18N.lang });
         await api(`/api/attempts/${attemptId}/regrade`, { method: "POST", body: {
             score: outcome.score, correct: outcome.correct, total: outcome.total,
             results: outcome.results, graded_by: outcome.graded_by } });
         const still = outcome.results.filter(r => r.fallback).length;
-        toast(still ? `다시 채점했지만 ${still}문항은 여전히 글자 비교로 채점됐어요.` : "AI로 다시 채점했어요.", still ? "info" : "success");
+        toast(still ? _t("다시 채점했지만 {n}문항은 여전히 글자 비교로 채점됐어요.", { n: still }) : _t("AI로 다시 채점했어요."), still ? "info" : "success");
         renderReport({ ...outcome, created_at: result.created_at }, exam);
     } catch (e) {
-        toastErr("재채점 실패: " + e.message);
-        if (btn) { btn.disabled = false; btn.innerHTML = `<span class="ico">${ICONS.chip}</span> AI로 다시 채점`; }
+        toastErr(_t("재채점 실패: ") + _t(e.message));
+        if (btn) { btn.disabled = false; btn.innerHTML = `<span class="ico">${ICONS.chip}</span> ${_t("AI로 다시 채점")}`; }
     }
 }
 
@@ -1967,7 +1974,7 @@ async function loadHistory(examId) {
         const { attempts } = await api(`/api/exams/${examId}/attempts`);
         const el = document.getElementById("rep-history");
         if (attempts.length <= 1) { el.innerHTML = ""; return; }
-        el.innerHTML = `<h3><span class="ico">${ICONS.clock}</span> 응시 기록 (${attempts.length}회)</h3>` + attempts.map(a => `
+        el.innerHTML = `<h3><span class="ico">${ICONS.clock}</span> ${_t("응시 기록 ({n}회)", { n: attempts.length })}</h3>` + attempts.map(a => `
             <div class="hist-row" onclick="viewAttempt(${a.id})" style="cursor:pointer">
                 <span>${fmtDate(a.created_at)}</span>
                 <span><span class="h-score">${a.score}%</span> · ${a.correct}/${a.total} · ${fmtTime(a.time_taken)}</span>
@@ -1979,8 +1986,8 @@ async function viewAttempt(attemptId) {
     try {
         const { attempt } = await api(`/api/attempts/${attemptId}`);
         reportState.attemptId = attemptId;
-        renderReport({ score: attempt.score, correct: attempt.correct, total: attempt.total, results: attempt.results, created_at: attempt.created_at }, takeState.exam || { id: attempt.exam_id, name: "시험" });
-    } catch (e) { toastErr(e.message); }
+        renderReport({ score: attempt.score, correct: attempt.correct, total: attempt.total, results: attempt.results, created_at: attempt.created_at }, takeState.exam || { id: attempt.exam_id, name: _t("시험") });
+    } catch (e) { toastErr(_t(e.message)); }
 }
 
 function retakeExam() {
@@ -1988,7 +1995,7 @@ function retakeExam() {
 }
 
 async function downloadReportPdf() {
-    await downloadPdf(`/api/attempts/${reportState.attemptId}/pdf`, `${reportState.exam?.name || "시험"}_결과.pdf`);
+    await downloadPdf(`/api/attempts/${reportState.attemptId}/pdf`, `${reportState.exam?.name || _t("시험")}_${_t("결과")}.pdf`, { lang: I18N.lang });
 }
 
 async function downloadPdf(path, fallbackName, body = null, method = "POST") {
@@ -1997,8 +2004,8 @@ async function downloadPdf(path, fallbackName, body = null, method = "POST") {
         if (body) { opts.headers = { "Content-Type": "application/json" }; opts.body = JSON.stringify(body); }
         const res = await fetch(path, opts);
         if (!res.ok) {
-            let msg = "다운로드 실패";
-            try { msg = (await res.json()).detail || msg; } catch (_) {}
+            let msg = _t("다운로드 실패");
+            try { msg = _t((await res.json()).detail) || msg; } catch (_) {}
             throw new Error(msg);
         }
         const blob = await res.blob();
@@ -2007,7 +2014,7 @@ async function downloadPdf(path, fallbackName, body = null, method = "POST") {
         a.href = url; a.download = fallbackName;
         document.body.appendChild(a); a.click(); a.remove();
         URL.revokeObjectURL(url);
-    } catch (e) { toastErr(e.message); }
+    } catch (e) { toastErr(_t(e.message)); }
 }
 
 // ============================================================
@@ -2020,7 +2027,7 @@ async function openPdfModal(id) {
         const { exam } = await api(`/api/exams/${id}`);
         pdfState = {
             examId: id, exam,
-            opts: { title: exam.name, font: "round", font_size: 10, columns: 1, layout: "list", numbers: true, fill: false, lang: "ko",
+            opts: { title: exam.name, font: "round", font_size: 10, columns: 1, layout: "list", numbers: true, fill: false, lang: I18N.lang,   // PDF 문구 기본 언어 = 화면 언어
                     spacing: 8, answer_key: true, show_title: true, show_meta: true, header_fields: true, show_school: true },
         };
         document.getElementById("pdf-title").value = exam.name;
@@ -2031,7 +2038,7 @@ async function openPdfModal(id) {
         document.querySelector('#pdf-font button[data-v="round"]').classList.add("on");
         document.querySelector('#pdf-cols button[data-v="1"]').classList.add("on");
         document.querySelector('#pdf-layout button[data-v="list"]').classList.add("on");
-        document.querySelector('#pdf-lang button[data-v="ko"]').classList.add("on");
+        document.querySelector(`#pdf-lang button[data-v="${I18N.lang}"]`).classList.add("on");
         document.getElementById("pdf-layout-wrap").classList.toggle("hidden", !pdfTableOk(exam.questions || []));
         document.getElementById("pdf-size").value = 10;
         document.getElementById("pdf-spacing").value = 8;
@@ -2039,7 +2046,7 @@ async function openPdfModal(id) {
         document.getElementById("pdf-fill").checked = false;
         document.getElementById("pdf-modal").classList.remove("hidden");
         renderPdfPreview();
-    } catch (e) { toastErr(e.message); }
+    } catch (e) { toastErr(_t(e.message)); }
 }
 function closePdfModal(e) {
     if (e && e.target !== e.currentTarget) return;
@@ -2060,14 +2067,16 @@ function pdfSyncControls(table) {
         document.querySelectorAll("#pdf-cols button").forEach(b => b.classList.toggle("on", b.dataset.v === "2"));
     }
     document.getElementById("pdf-size-val").textContent = `${o.font_size}pt`;
-    document.getElementById("pdf-spacing-label").textContent = table ? "행 높이" : "문항 간격";
+    document.getElementById("pdf-spacing-label").textContent = table ? _t("행 높이") : _t("문항 간격");
 }
 
 // PDF 에 찍히는 안내 문구 (pdf_export.py QUIZ_TEXT 와 같은 내용 — 미리보기용)
 const PDF_TEXT = {
+    // i18n-skip-start — PDF 언어(o.lang)별 문구라 화면 언어와 무관
     ko: { doc: "단어 시험지", count: "{n}문항", fields: ["이름", "날짜", "점수"], range: "{a}–{b}번", one: "{a}번",
           fill: "빈칸에 알맞은 글자를 채워 단어를 완성하세요.", heads: ["번호", "단어", "뜻"],
           fmt: { word_to_meaning: "단어 보고 뜻 선택", meaning_to_word: "뜻 보고 단어 선택", fill_meaning: "단어 보고 뜻 쓰기" } },
+    // i18n-skip-end
     en: { doc: "Vocabulary Test", count: "{n} questions", fields: ["Name", "Date", "Score"], range: "Q{a}–{b}", one: "Q{a}",
           fill: "Fill in the missing letters to complete each word.", heads: ["No.", "Word", "Meaning"],
           fmt: { word_to_meaning: "Word → Meaning", meaning_to_word: "Meaning → Word", fill_meaning: "Write the Meaning" } },
@@ -2148,7 +2157,7 @@ function renderPdfPreview() {
         }
         body = parts.join("");
     }
-    const note = o.answer_key ? `<div class="pv-note">＊ 정답·해설은 별도 PDF 파일로 함께 저장됩니다.</div>` : "";
+    const note = o.answer_key ? `<div class="pv-note">${_t("＊ 정답·해설은 별도 PDF 파일로 함께 저장됩니다.")}</div>` : "";
     document.getElementById("pdf-preview").innerHTML = `
         <div class="pv-page ${o.columns === 2 ? "pv-2col" : ""}" style="font-family:${fontFam}; font-size:${o.font_size}px">
             <div class="pv-head">${header}</div>
@@ -2179,8 +2188,8 @@ async function downloadCustomPdf() {
     // 정답·해설지 (별도 파일)
     if (o.answer_key) {
         await sleep(400);
-        await downloadPdf(`/api/exams/${pdfState.examId}/pdf`, `${o.title}_정답.pdf`, { ...o, kind: "answers" });
-        toast("문제지와 정답지 PDF를 각각 저장했어요.", "success");
+        await downloadPdf(`/api/exams/${pdfState.examId}/pdf`, `${o.title}_${_t("정답")}.pdf`, { ...o, kind: "answers" });
+        toast(_t("문제지와 정답지 PDF를 각각 저장했어요."), "success");
     }
 }
 
@@ -2203,12 +2212,12 @@ function showProgress(prefix) {
         set(pct, msg) {
             document.getElementById(ids.bar).style.width = pct + "%";
             document.getElementById(ids.pct).textContent = pct + "%";
-            if (msg) document.getElementById(ids.msg).textContent = msg;
+            if (msg) document.getElementById(ids.msg).textContent = _t(msg);   // AI 모듈의 진행 문구 (사전 · 패턴)
         },
         log(line) {
             const d = document.createElement("div");
             d.className = "log-line";
-            d.textContent = line;
+            d.textContent = _t(line);   // AI 모듈의 로그 문구 (사전 · 패턴, 없으면 원문)
             logEl.appendChild(d);
             logEl.scrollTop = logEl.scrollHeight;
         },
@@ -2222,13 +2231,13 @@ function showProgress(prefix) {
 // 이 앱은 화면만 바꾸는 한 페이지라 다른 화면으로 가도 작업은 계속 돈다. 여기서는 그 상태를 아래 막대(#bg-tray)로 보여 준다.
 // 종류마다 하나씩. 둘이 함께 돌면 AI 질문은 engine.js 가 차례로 처리한다 (그만큼 각각 느려짐).
 const BG_KINDS = {
-    extract: { title: "단어장 만들기", view: "view-upload", doneBtn: "저장하러 가기" },
-    gen: { title: "시험지 생성", view: "view-exam-create", doneBtn: "저장하러 가기" },
+    extract: { title: "단어장 만들기", view: "view-upload", doneBtn: "저장하러 가기" },   // i18n-ok: 그릴 때 _t
+    gen: { title: "시험지 생성", view: "view-exam-create", doneBtn: "저장하러 가기" },   // i18n-ok: 그릴 때 _t
 };
 let _bgTick = null;
 
 function bgStart(kind, label) {
-    bgJobs[kind] = { kind, label: label || "", status: "running", pct: 0, msg: "준비 중…", startedAt: Date.now(), endedAt: 0 };
+    bgJobs[kind] = { kind, label: label || "", status: "running", pct: 0, msg: _t("준비 중…"), startedAt: Date.now(), endedAt: 0 };
     if (!_bgTick) _bgTick = setInterval(bgRender, 1000); // 경과 시간을 1초마다 갱신
     bgRender();
 }
@@ -2246,8 +2255,8 @@ function bgFinish(kind, status, msg) {
     if (!job) return;
     Object.assign(job, { status, msg, endedAt: Date.now(), pct: status === "done" ? 100 : job.pct });
     if (!bgOnView(kind)) {   // 다른 화면에서 학습 중이면 끝났다고 알려 준다
-        const t = BG_KINDS[kind].title;
-        status === "done" ? toast(`${t} 끝 (${msg}). 아래 막대에서 저장하러 갈 수 있어요.`, "success") : toastErr(`${t} 실패: ${msg}`);
+        const t = _t(BG_KINDS[kind].title);
+        status === "done" ? toast(_t("{t} 끝 ({msg}). 아래 막대에서 저장하러 갈 수 있어요.", { t, msg: _t(msg) }), "success") : toastErr(_t("{t} 실패: {msg}", { t, msg: _t(msg) }));
     }
     bgRender();
 }
@@ -2264,7 +2273,7 @@ function bgOnView(kind) {
 // 진행 화면의 '백그라운드로' 버튼: 개요로 나가서 다른 학습을 하게 한다
 function bgSendToBackground() {
     navTo("dashboard");
-    toast("백그라운드에서 계속 만들어요. 아래 막대에서 진행 상황을 볼 수 있어요.", "info");
+    toast(_t("백그라운드에서 계속 만들어요. 아래 막대에서 진행 상황을 볼 수 있어요."), "info");
 }
 
 // 막대의 '보기' · '저장하러 가기': 그 작업 화면으로 돌아간다 (진행바 · 로그 · 결과가 그대로 있음)
@@ -2279,7 +2288,7 @@ async function bgOpen(kind) {
 async function bgDismiss(kind) {
     const job = bgJobs[kind];
     if (!job || job.status === "running") return;
-    if (job.status === "done" && !(await appConfirm("저장하지 않은 결과는 사라져요.", { title: "결과를 버릴까요?", okText: "버리기" }))) return;
+    if (job.status === "done" && !(await appConfirm(_t("저장하지 않은 결과는 사라져요."), { title: _t("결과를 버릴까요?"), okText: _t("버리기") }))) return;
     if (kind === "extract") { uploadState = { filename: "", file: null, pages: 0, words: [], language: "en" }; }
     if (kind === "gen") { genState.questions = []; }
     bgClear(kind);
@@ -2302,15 +2311,15 @@ function bgRender() {
         const state = j.status === "running" ? `<span class="bg-spin"></span>`
             : j.status === "done" ? `<span class="bg-state ok">✓</span>` : `<span class="bg-state err">!</span>`;
         const btns = j.status === "running"
-            ? `<button class="btn-mini" onclick="bgOpen('${j.kind}')">보기</button>${j.kind === "extract" ? `<button class="btn-mini" onclick="cancelExtract()">취소</button>` : ""}`
-            : `<button class="btn-mini ${j.status === "done" ? "primary" : ""}" onclick="bgOpen('${j.kind}')">${j.status === "done" ? info.doneBtn : "다시 하기"}</button>
-               <button class="btn-close" onclick="bgDismiss('${j.kind}')" title="${j.status === "done" ? "결과 버리기" : "닫기"}">×</button>`;
+            ? `<button class="btn-mini" onclick="bgOpen('${j.kind}')">${_t("보기")}</button>${j.kind === "extract" ? `<button class="btn-mini" onclick="cancelExtract()">${_t("취소")}</button>` : ""}`
+            : `<button class="btn-mini ${j.status === "done" ? "primary" : ""}" onclick="bgOpen('${j.kind}')">${j.status === "done" ? _t(info.doneBtn) : _t("다시 하기")}</button>
+               <button class="btn-close" onclick="bgDismiss('${j.kind}')" title="${j.status === "done" ? _t("결과 버리기") : _t("닫기")}">×</button>`;
         return `<div class="bg-job ${j.status}">
             <div class="bg-row">${state}
-                <span class="bg-title"><b>${info.title}</b>${j.label ? ` · ${esc(j.label)}` : ""}</span>
+                <span class="bg-title"><b>${_t(info.title)}</b>${j.label ? ` · ${esc(j.label)}` : ""}</span>
                 <span class="bg-time">${time}</span>
             </div>
-            <div class="bg-msg">${esc(j.status === "done" ? `끝 · ${j.msg}` : j.status === "error" ? `실패 · ${j.msg}` : j.msg)}</div>
+            <div class="bg-msg">${esc(j.status === "done" ? _t("끝 · {msg}", { msg: _t(j.msg) }) : j.status === "error" ? _t("실패 · {msg}", { msg: _t(j.msg) }) : _t(j.msg))}</div>
             ${j.status === "running" ? `<div class="bg-track"><div class="bg-bar" style="width:${j.pct}%"></div></div>` : ""}
             <div class="bg-btns">${btns}</div>
         </div>`;
@@ -2329,6 +2338,7 @@ window.addEventListener("beforeunload", e => {
 const _svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const ICONS = {
     home: _svg('<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>'),
+    globe: _svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'),
     book: _svg('<path d="M5 4a2 2 0 0 1 2-2h12v18H7a2 2 0 0 0-2 2z"/><path d="M5 20a2 2 0 0 1 2-2h12"/>'),
     doc: _svg('<path d="M7 2h7l4 4v16H7z"/><path d="M14 2v4h4"/><path d="M10 13h5"/><path d="M10 17h5"/>'),
     calendar: _svg('<rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18"/><path d="M8 2.5v4"/><path d="M16 2.5v4"/>'),
@@ -2382,24 +2392,7 @@ function applyIcons(root = document) {
     });
 }
 
-// ---- 화면 언어(i18n) ----
-const I18N = {
-    "nav.dashboard": { ko: "대시보드", en: "Dashboard", zh: "仪表盘", ja: "ダッシュボード" },
-    "nav.wordbooks": { ko: "내 단어장", en: "My Wordbooks", zh: "我的单词本", ja: "単語帳" },
-    "nav.exams": { ko: "내 시험지", en: "My Exams", zh: "我的试卷", ja: "テスト" },
-    "nav.planner": { ko: "캘린더", en: "Calendar", zh: "日历", ja: "カレンダー" },
-    "nav.usage": { ko: "사용량", en: "Usage", zh: "用量", ja: "使用量" },
-    "nav.settings": { ko: "설정", en: "Settings", zh: "设置", ja: "設定" },
-    "dash.today": { ko: "오늘 할 일", en: "Today's Tasks", zh: "今日任务", ja: "今日のタスク" },
-    "dash.share": { ko: "공유", en: "Share", zh: "分享", ja: "共有" },
-};
-// 화면 언어는 한국어로 고정(잠금). i18n 커버리지 미완성으로 전환 기능 비활성화.
-function applyI18n(lang = "ko") {
-    document.querySelectorAll("[data-i18n]").forEach(el => {
-        const dict = I18N[el.dataset.i18n];
-        if (dict && dict.ko) el.textContent = dict.ko;
-    });
-}
+// ---- 화면 언어(i18n) ---- static/i18n/i18n.js 의 I18N · _t 를 쓴다
 
 
 function initTheme() {
@@ -2456,7 +2449,163 @@ function renderAccountSettings() {
     document.getElementById("acct-avatar").innerHTML = u.avatar ? `<img src="${u.avatar}" alt="">` : "🙂";
 }
 
-// 좌측 메뉴 '파일럿 데이터'(관리자) → 전용 뷰
+// ============================================================
+// 대시보드 공지 (접힌 한 줄 → 누르면 팝업으로 전체). 관리자가 관리자 콘솔 '공지' 탭에서 쓴다.
+// 본문은 마크다운. 접힌 줄에 보일 것(peek_mode)도 관리자가 고른다.
+// 닫은 공지는 이 브라우저에만 기억한다 (localStorage).
+// ============================================================
+const NOTICE_LEVELS = { info: "공지", update: "업데이트", important: "중요" };   // i18n-ok: 그릴 때 _t
+const NOTICE_PEEK_MODES = { title: "제목만", first: "제목 + 본문 첫 줄", custom: "제목 + 직접 쓴 한 줄" };   // i18n-ok: 관리자 화면에서만 보임
+const _noticeCache = new Map();   // 팝업이 열 공지 (id → 공지, 관리자 미리보기는 "preview")
+function fmtDay(iso) { return iso ? fmtDate(iso).slice(0, 10) : "—"; }
+function _dismissedNotices() {
+    try { return JSON.parse(localStorage.getItem("dismissedNotices") || "[]"); } catch (e) { return []; }
+}
+async function loadNotices() {
+    const box = document.getElementById("dash-notices");
+    if (!box) return;
+    let list = [];
+    try { list = (await api("/api/announcements")).announcements || []; } catch (e) {}
+    const hidden = new Set(_dismissedNotices());
+    list = list.filter(n => !hidden.has(n.id));
+    box.classList.toggle("hidden", !list.length);
+    box.innerHTML = list.map(n => noticeRowHTML(n)).join("");
+}
+
+// 마크다운 → 일반 글자 (접힌 줄용)
+function mdPlain(md) {
+    return String(md || "")
+        .replace(/```[\s\S]*?```/g, " ")
+        .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+        .replace(/^\s{0,3}(#{1,6}\s+|>\s?|[-*+]\s+|\d+\.\s+)/gm, "")
+        .replace(/(\*\*|__|~~|`|\*|_)/g, "")
+        .trim();
+}
+// 접힌 줄에 제목 옆으로 보일 글 (관리자가 고른 방식대로)
+function noticePeek(n) {
+    const mode = NOTICE_PEEK_MODES[n.peek_mode] ? n.peek_mode : "first";
+    if (mode === "title") return "";
+    if (mode === "custom") return (n.peek || "").trim();
+    const first = String(n.body || "").split("\n").map(mdPlain).find(l => l);
+    return first || "";
+}
+
+// preview=true 면 닫기 버튼 없이 (관리자 미리보기)
+function noticeRowHTML(n, preview = false) {
+    const lv = NOTICE_LEVELS[n.level] ? n.level : "info";
+    const key = preview && n.id == null ? "preview" : n.id;
+    _noticeCache.set(String(key), n);
+    const peek = noticePeek(n);
+    return `<div class="notice-row lv-${lv}" role="button" tabindex="0" title="${_t("눌러서 전체 보기")}"
+            onclick="openNotice('${key}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openNotice('${key}')}">
+        <span class="notice-tag">${_t(NOTICE_LEVELS[lv])}</span>
+        <span class="notice-text"><b>${esc(n.title)}</b>${peek ? `<span class="notice-body">${esc(peek)}</span>` : ""}</span>
+        <time class="notice-date">${fmtDay(n.created_at)}</time>
+        <span class="notice-more" aria-hidden="true">›</span>
+        ${preview ? "" : `<button class="notice-x" onclick="event.stopPropagation(); dismissNotice(${n.id})" onkeydown="event.stopPropagation()" title="${_t("이 공지 닫기")}" aria-label="${_t("공지 닫기")}">×</button>`}
+    </div>`;
+}
+function dismissNotice(id) {
+    const d = _dismissedNotices();
+    if (!d.includes(id)) d.push(id);
+    localStorage.setItem("dismissedNotices", JSON.stringify(d.slice(-200)));
+    loadNotices();
+}
+
+// 공지 팝업
+let _noticeReturnFocus = null;
+function openNotice(key) {
+    const n = _noticeCache.get(String(key));
+    if (!n) return;
+    const lv = NOTICE_LEVELS[n.level] ? n.level : "info";
+    const modal = document.getElementById("notice-modal");
+    const card = modal.querySelector(".notice-modal-card");
+    card.className = `modal-card notice-modal-card lv-${lv}`;
+    document.getElementById("notice-modal-tag").textContent = _t(NOTICE_LEVELS[lv]);
+    document.getElementById("notice-modal-date").textContent = fmtDay(n.created_at);
+    document.getElementById("notice-modal-title").textContent = n.title;
+    const body = document.getElementById("notice-modal-body");
+    body.innerHTML = n.body ? noticeMdToHtml(n.body) : "";
+    body.classList.toggle("hidden", !n.body);
+    _noticeReturnFocus = document.activeElement;
+    modal.classList.remove("hidden");
+    card.scrollTop = 0;
+    card.focus();
+}
+function closeNotice() {
+    document.getElementById("notice-modal").classList.add("hidden");
+    _noticeReturnFocus?.focus?.();
+    _noticeReturnFocus = null;
+}
+document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !document.getElementById("notice-modal")?.classList.contains("hidden")) closeNotice();
+});
+
+// 공지용 마크다운 → HTML. 먼저 전부 HTML 이스케이프한 뒤 문법만 태그로 바꾼다 (XSS 방지).
+// 지원: # 제목 · **굵게** · *기울임* · ~~취소선~~ · `코드` · ```코드 블록``` · - 목록 · 1. 목록 · > 인용 · --- 구분선 · [링크](https://…) · 맨 URL
+function noticeMdToHtml(md) {
+    const inline = s => {
+        const keep = [];
+        const put = h => `\u0000${keep.push(h) - 1}\u0000`;
+        const link = (url, text) => put(`<a href="${url}" target="_blank" rel="noopener noreferrer">${text}</a>`);
+        s = s.replace(/`([^`]+)`/g, (_, c) => put(`<code>${c}</code>`));
+        s = s.replace(/\[([^\]]+)\]\(((?:https?:\/\/|\/)[^\s)]+)\)/g, (_, t, u) => link(u, emph(t)));
+        s = s.replace(/https?:\/\/[^\s<]*[^\s<.,;:!?)]/g, u => link(u, u));
+        s = emph(s);
+        return s.replace(/\u0000(\d+)\u0000/g, (_, i) => keep[+i]);
+    };
+    const emph = s => s
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/~~(.+?)~~/g, "<del>$1</del>")
+        .replace(/(^|[^*\w])\*(?!\s)([^*\n]+?)\*(?!\w)/g, "$1<em>$2</em>");
+
+    const out = [];
+    let block = null;   // { type: "p" | "ul" | "ol" | "quote" | "code", lines: [] }
+    const flush = () => {
+        if (!block) return;
+        const L = block.lines;
+        if (block.type === "p") out.push(`<p>${L.map(inline).join("<br>")}</p>`);
+        else if (block.type === "quote") out.push(`<blockquote>${L.map(inline).join("<br>")}</blockquote>`);
+        else if (block.type === "code") out.push(`<pre><code>${L.join("\n")}</code></pre>`);
+        else out.push(`<${block.type}>${L.map(l => `<li>${inline(l)}</li>`).join("")}</${block.type}>`);
+        block = null;
+    };
+    const add = (type, line) => {
+        if (!block || block.type !== type) { flush(); block = { type, lines: [] }; }
+        block.lines.push(line);
+    };
+    for (const raw of esc(md || "").split("\n")) {
+        const line = raw.replace(/\s+$/, "");
+        if (block?.type === "code") {
+            if (/^\s*```/.test(line)) { block.closed = true; flush(); }
+            else block.lines.push(raw);
+            continue;
+        }
+        let m;
+        if (/^\s*```/.test(line)) { flush(); block = { type: "code", lines: [] }; }
+        else if (!line.trim()) flush();
+        else if ((m = line.match(/^\s{0,3}(#{1,4})\s+(.*)$/))) { flush(); out.push(`<h${m[1].length + 2}>${inline(m[2])}</h${m[1].length + 2}>`); }
+        else if (/^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(line)) { flush(); out.push("<hr>"); }
+        else if ((m = line.match(/^\s{0,3}&gt;\s?(.*)$/))) add("quote", m[1]);
+        else if ((m = line.match(/^\s*[-*+]\s+(.*)$/))) add("ul", m[1]);
+        else if ((m = line.match(/^\s*\d+[.)]\s+(.*)$/))) add("ol", m[1]);
+        else add("p", line.trim());
+    }
+    flush();
+    return out.join("");
+}
+
+// i18n-skip-start — 관리자 콘솔은 번역하지 않는다 (tools/i18n/check.mjs 가 이 구역을 건너뜀)
+// ============================================================
+// 관리자 콘솔: 개요 · 사용자 · 공지 · 파일럿 데이터 (관리자에게만)
+// ============================================================
+let _adminTab = "overview";
+let _adminOverview = null;                          // /api/admin/overview 결과 (개요·사용자 탭이 같이 씀)
+let _adminUserSort = { key: "created_at", dir: -1 };
+let _adminUserQuery = "";
+let _adminNotices = [];
+let _adminEditingNotice = null;                     // 수정 중인 공지 id (없으면 새 공지)
+
 function openAdminView() {
     document.querySelectorAll(".side-link").forEach(l => l.classList.remove("active"));
     document.getElementById("nav-admin")?.classList.add("active");
@@ -2464,60 +2613,298 @@ function openAdminView() {
     loadAdminPanel();
     window.scrollTo(0, 0);
 }
-
-// 관리자 콘솔: 파일럿 데이터(모드 분포·온디바이스 성공률·기기) — 관리자에게만
-async function loadAdminPanel() {
+function adminTab(t) {
+    _adminTab = t;
+    document.querySelectorAll(".admin-tab").forEach(b => b.classList.toggle("on", b.dataset.atab === t));
+    loadAdminPanel(true);
+}
+// useCache=false (새로고침 버튼) 이면 서버에서 다시 받는다
+async function loadAdminPanel(useCache = false) {
     const body = document.getElementById("admin-body");
     if (!body) return;
+    if (!useCache) _adminOverview = null;
     body.innerHTML = `<p class="muted">불러오는 중…</p>`;
     try {
-        const d = await api("/api/admin/pilot");
-        const dev = d.device || {};
-        const modeStr = Object.entries(d.modes || {}).map(([k, v]) => `${k}: ${v}`).join(" · ") || "—";
-        const stat = (v, label) => `<div><b>${v}</b><span>${label}</span></div>`;
-
-        const devRows = (dev.list || []).map(x => `
-            <tr><td>${esc((x.email || "").split("@")[0])}</td>
-                <td>${x.webgpu == null ? "—" : (x.webgpu ? "✅" : "❌")}</td>
-                <td>${x.model_loaded == null ? "—" : (x.model_loaded ? "✅" : "❌")}</td>
-                <td>${x.load_ms ? Math.round(x.load_ms / 1000) + "초" : "—"}</td>
-                <td class="muted">${esc((x.user_agent || "").slice(0, 55))}</td></tr>`).join("");
-        const perRows = (d.per_participant || []).map(p => `
-            <tr><td>${esc((p.email || "").split("@")[0])}</td>
-                <td>${p.attempts}</td><td>${p.ondevice || 0}</td><td>${p.fallback || 0}</td>
-                <td>${p.avg_score == null ? "—" : p.avg_score + "%"}</td></tr>`).join("");
-
-        body.innerHTML = `
-            <div class="admin-stats">
-                ${stat(d.participants, "참가자")}
-                ${stat(d.total_attempts, "총 응시")}
-                ${stat(d.written_attempts, "주관식 응시")}
-                ${stat(d.ondevice_rate == null ? "—" : d.ondevice_rate + "%", "온디바이스 성공률")}
-                ${stat(d.fallback, "문자열 비교 폴백")}
-            </div>
-
-            <h4 class="admin-h">📱 기기 · 접근성 <span class="muted" style="font-weight:400">— IRR '접근 격차' 실증</span></h4>
-            <div class="admin-stats">
-                ${stat(dev.total || 0, "기록된 기기")}
-                ${stat((dev.webgpu_yes || 0) + " / " + (dev.total || 0), "WebGPU 지원")}
-                ${stat((dev.loaded_yes || 0) + " / " + (dev.total || 0), "모델 로딩 성공")}
-                ${stat(dev.avg_load_s == null ? "—" : dev.avg_load_s + "초", "평균 로딩")}
-            </div>
-            <div class="admin-table-wrap"><table class="admin-table">
-                <thead><tr><th>참가자</th><th>WebGPU</th><th>로딩</th><th>시간</th><th>브라우저/OS</th></tr></thead>
-                <tbody>${devRows || `<tr><td colspan="5" class="muted">기기 기록 없음</td></tr>`}</tbody>
-            </table></div>
-
-            <h4 class="admin-h">👥 참가자별 <span class="muted" style="font-weight:400">· 모드 분포: ${esc(modeStr)}</span></h4>
-            <div class="admin-table-wrap"><table class="admin-table">
-                <thead><tr><th>참가자</th><th>응시</th><th>온디바이스</th><th>폴백</th><th>평균</th></tr></thead>
-                <tbody>${perRows || `<tr><td colspan="5" class="muted">응시 없음</td></tr>`}</tbody>
-            </table></div>`;
+        if (_adminTab === "overview" || _adminTab === "users") {
+            if (!_adminOverview) _adminOverview = await api("/api/admin/overview");
+            if (_adminTab === "overview") body.innerHTML = adminOverviewHTML(_adminOverview);
+            else renderAdminUsers();
+        } else if (_adminTab === "notices") {
+            _adminNotices = (await api("/api/admin/announcements")).announcements || [];
+            renderAdminNotices();
+        } else {
+            body.innerHTML = adminPilotHTML(await api("/api/admin/pilot"));
+        }
     } catch (e) {
         body.innerHTML = `<p class="muted">불러오기 실패: ${esc(e.message)}</p>`;
     }
 }
+const _adminStat = (v, label, sub = "") => `<div><b>${v}</b><span>${label}</span>${sub ? `<small>${sub}</small>` : ""}</div>`;
 
+// ---- 개요 ----
+// 일별 막대 (한 계열 · 한 색). 막대마다 호버 툴팁, 가장 큰 값만 숫자로 직접 표시.
+function adminDailyChart(title, rows, unit) {
+    const max = Math.max(1, ...rows.map(r => r.count));
+    const total = rows.reduce((a, r) => a + r.count, 0);
+    const peak = rows.reduce((a, r) => (r.count > a.count ? r : a), rows[0] || { count: 0 });
+    const md = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
+    const bars = rows.map(r => `<div class="adm-col" data-tip="${md(r.date)} · ${r.count}${unit}">
+            ${r === peak && r.count > 0 ? `<em class="adm-peak">${r.count}</em>` : ""}
+            <i class="adm-bar" style="height:${(r.count / max) * 100}%"></i>
+        </div>`).join("");
+    return `<div class="adm-chart">
+        <div class="adm-chart-head"><h4>${title}</h4><span class="muted">최근 ${rows.length}일 합계 <b>${total}${unit}</b></span></div>
+        <div class="adm-cols" role="img" aria-label="${esc(title)}: 최근 ${rows.length}일 합계 ${total}${unit}">${bars}</div>
+        <div class="adm-axis"><span>${rows.length ? md(rows[0].date) : ""}</span><span>${rows.length ? md(rows[rows.length - 1].date) : ""}</span></div>
+    </div>`;
+}
+// 가로 막대 목록 (분포). 라벨 · 값은 글자색, 막대만 색.
+function adminHBars(title, items) {
+    const max = Math.max(1, ...items.map(i => i.c));
+    const rows = items.map(i => `<div class="adm-hrow">
+            <span class="adm-hlabel">${esc(i.label)}</span>
+            <span class="adm-htrack"><i class="adm-hbar" style="width:${(i.c / max) * 100}%"></i></span>
+            <span class="adm-hval">${i.c}</span>
+        </div>`).join("");
+    return `<div class="adm-chart"><div class="adm-chart-head"><h4>${title}</h4></div>
+        ${rows || `<p class="muted">아직 없어요</p>`}</div>`;
+}
+function adminOverviewHTML(d) {
+    const u = d.users, t = d.totals;
+    const pct = (a, b) => (b ? Math.round(a / b * 100) + "%" : "—");
+    return `
+        <h4 class="admin-h">👥 사용자</h4>
+        <div class="admin-stats">
+            ${_adminStat(u.total, "전체 가입")}
+            ${_adminStat(u.verified, "이메일 인증", pct(u.verified, u.total))}
+            ${_adminStat(u.new_7d, "최근 7일 가입")}
+            ${_adminStat(u.new_30d, "최근 30일 가입")}
+            ${_adminStat(u.active_7d, "7일 활성", pct(u.active_7d, u.total))}
+            ${_adminStat(u.active_30d, "30일 활성", pct(u.active_30d, u.total))}
+        </div>
+        <h4 class="admin-h">📚 학습 콘텐츠</h4>
+        <div class="admin-stats">
+            ${_adminStat(t.wordbooks, "단어장")}
+            ${_adminStat(t.words.toLocaleString(), "단어")}
+            ${_adminStat(t.exams, "시험지")}
+            ${_adminStat(t.attempts, "응시")}
+            ${_adminStat(t.avg_score == null ? "—" : t.avg_score + "%", "평균 점수")}
+        </div>
+        <div class="adm-grid">
+            ${adminDailyChart("일별 가입", d.signups_daily || [], "명")}
+            ${adminDailyChart("일별 응시", d.attempts_daily || [], "회")}
+            ${adminHBars("시험지 형식", (d.formats || []).map(f => ({ label: f.label, c: f.c })))}
+            ${adminHBars("단어장 언어", (d.languages || []).map(l => ({ label: langLabel(l.k), c: l.c })))}
+        </div>
+        <p class="muted adm-note">활성 = 그 기간에 로그인 · 단어장 · 시험지 만들기 · 응시 중 하나라도 한 사용자 · 날짜는 UTC 기준</p>`;
+}
+
+// ---- 사용자 ----
+const ADMIN_USER_COLS = [
+    ["email", "사용자"], ["created_at", "가입일"], ["is_verified", "인증"], ["last_login", "마지막 로그인"],
+    ["last_active", "마지막 활동"], ["wordbooks", "단어장"], ["words", "단어"], ["exams", "시험지"],
+    ["attempts", "응시"], ["avg_score", "평균"], ["webgpu", "WebGPU"], ["model_loaded", "AI 모델"],
+];
+function _adminFilteredUsers() {
+    const q = _adminUserQuery.trim().toLowerCase();
+    const { key, dir } = _adminUserSort;
+    return (_adminOverview?.user_list || [])
+        .filter(u => !q || (u.email || "").toLowerCase().includes(q) || (u.nickname || "").toLowerCase().includes(q))
+        .sort((a, b) => {
+            const x = a[key], y = b[key];
+            if (x == null && y == null) return 0;
+            if (x == null) return 1;                  // 값 없는 사람은 항상 아래로
+            if (y == null) return -1;
+            return (x > y ? 1 : x < y ? -1 : 0) * dir;
+        });
+}
+function renderAdminUsers() {
+    const body = document.getElementById("admin-body");
+    const all = _adminOverview?.user_list || [];
+    const list = _adminFilteredUsers();
+    const yn = v => (v == null ? `<span class="muted">—</span>` : v ? "✅" : "❌");
+    const { key, dir } = _adminUserSort;
+    const head = ADMIN_USER_COLS.map(([k, label]) =>
+        `<th class="sortable${k === key ? " on" : ""}" onclick="adminSortUsers('${k}')">${label}${k === key ? (dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("");
+    const rows = list.map(u => `<tr>
+            <td><b>${esc(u.nickname || (u.email || "").split("@")[0])}</b><br><span class="muted">${esc(u.email)}</span></td>
+            <td>${fmtDay(u.created_at)}</td>
+            <td>${u.is_verified ? "✅" : "❌"}</td>
+            <td>${u.last_login ? fmtDate(u.last_login) : `<span class="muted">—</span>`}</td>
+            <td>${u.last_active ? fmtDate(u.last_active) : `<span class="muted">—</span>`}</td>
+            <td>${u.wordbooks}</td><td>${u.words}</td><td>${u.exams}</td><td>${u.attempts}</td>
+            <td>${u.avg_score == null ? `<span class="muted">—</span>` : u.avg_score + "%"}</td>
+            <td>${yn(u.webgpu)}</td><td>${yn(u.model_loaded)}</td>
+        </tr>`).join("");
+    body.innerHTML = `
+        <div class="adm-toolbar">
+            <input type="search" id="admin-user-q" class="settings-input" placeholder="이메일 · 닉네임 검색" value="${esc(_adminUserQuery)}"
+                   oninput="_adminUserQuery=this.value; renderAdminUsers()">
+            <span class="muted">${list.length} / ${all.length}명</span>
+            <button class="btn-mini" onclick="exportAdminUsersCsv()"><span class="ico">${ICONS.download || ""}</span> CSV 내보내기</button>
+        </div>
+        <div class="admin-table-wrap tall"><table class="admin-table">
+            <thead><tr>${head}</tr></thead>
+            <tbody>${rows || `<tr><td colspan="${ADMIN_USER_COLS.length}" class="muted">사용자가 없어요</td></tr>`}</tbody>
+        </table></div>`;
+    // 다시 그려도 검색창 입력이 끊기지 않게 포커스·커서 복원
+    const inp = document.getElementById("admin-user-q");
+    if (inp && _adminUserQuery) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+}
+function adminSortUsers(k) {
+    _adminUserSort = _adminUserSort.key === k ? { key: k, dir: -_adminUserSort.dir } : { key: k, dir: -1 };
+    renderAdminUsers();
+}
+function exportAdminUsersCsv() {
+    const cols = ["id", "email", "nickname", "is_verified", "created_at", "last_login", "last_active",
+                  "wordbooks", "words", "exams", "attempts", "avg_score", "webgpu", "model_loaded"];
+    const cell = v => { const s = v == null ? "" : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+    const csv = [cols.join(",")].concat(_adminFilteredUsers().map(u => cols.map(c => cell(u[c])).join(","))).join("\n");
+    const url = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = `voquiz_users_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+
+// ---- 공지 ----
+function renderAdminNotices() {
+    const body = document.getElementById("admin-body");
+    const editing = _adminNotices.find(n => n.id === _adminEditingNotice) || null;
+    const n = editing || { title: "", body: "", level: "info", peek_mode: "first", peek: "", active: 1 };
+    const peekMode = NOTICE_PEEK_MODES[n.peek_mode] ? n.peek_mode : "first";
+    const levelBtns = Object.entries(NOTICE_LEVELS).map(([k, label]) =>
+        `<label><input type="radio" name="ann-level" value="${k}" ${n.level === k ? "checked" : ""} onchange="adminNoticePreview()"><span>${label}</span></label>`).join("");
+    const peekBtns = Object.entries(NOTICE_PEEK_MODES).map(([k, label]) =>
+        `<label><input type="radio" name="ann-peek-mode" value="${k}" ${peekMode === k ? "checked" : ""} onchange="adminNoticePreview()"><span>${label}</span></label>`).join("");
+    const rows = _adminNotices.map(a => `<div class="ann-item${a.active ? "" : " off"}">
+            <div class="ann-main">${noticeRowHTML(a, true)}</div>
+            <div class="ann-acts">
+                <span class="ann-state">${a.active ? "게시 중" : "숨김"}</span>
+                <button class="btn-mini" onclick="adminToggleNotice(${a.id}, ${a.active ? "false" : "true"})">${a.active ? "숨기기" : "게시하기"}</button>
+                <button class="btn-mini" onclick="adminEditNotice(${a.id})">수정</button>
+                <button class="btn-mini danger" onclick="adminDeleteNotice(${a.id})">삭제</button>
+            </div>
+        </div>`).join("");
+    body.innerHTML = `
+        <div class="ann-form">
+            <h4 class="admin-h" style="margin-top:4px">${editing ? "공지 수정" : "새 공지"}</h4>
+            <input type="text" id="ann-title" class="settings-input" maxlength="80" placeholder="제목 (한 줄, 80자 이하)" value="${esc(n.title)}" oninput="adminNoticePreview()">
+            <textarea id="ann-body" class="settings-input" rows="8" maxlength="5000" placeholder="내용 (선택 · 마크다운 지원 · 대시보드에서 누르면 팝업으로 전체가 보여요)" oninput="adminNoticePreview()">${esc(n.body || "")}</textarea>
+            <div class="ann-md-help muted"><b>마크다운</b> # 제목 · **굵게** · *기울임* · ~~취소선~~ · \`코드\` · - 목록 · 1. 목록 · &gt; 인용 · --- 구분선 · [글자](https://주소)</div>
+            <div class="ann-row">
+                <span class="wz-seg"><span class="muted">접혔을 때</span>${peekBtns}</span>
+            </div>
+            <input type="text" id="ann-peek" class="settings-input${peekMode === "custom" ? "" : " hidden"}" maxlength="120" placeholder="접힌 줄에 제목 옆으로 보일 한 줄 (120자 이하)" value="${esc(n.peek || "")}" oninput="adminNoticePreview()">
+            <div class="ann-row">
+                <span class="wz-seg"><span class="muted">종류</span>${levelBtns}</span>
+                <label class="pdf-check"><input type="checkbox" id="ann-active" ${n.active ? "checked" : ""}> 바로 게시</label>
+                <span class="ann-btns">
+                    ${editing ? `<button class="btn-ghost" onclick="adminEditNotice(null)">취소</button>` : ""}
+                    <button class="btn-primary" style="width:auto" onclick="adminSaveNotice()">${editing ? "수정 저장" : "공지 올리기"}</button>
+                </span>
+            </div>
+            <div class="ann-preview-label muted">대시보드 미리보기 · 접힌 줄 (누르면 팝업으로 열려요)</div>
+            <div id="ann-preview" class="dash-notices"></div>
+            <div class="ann-preview-label muted">팝업 본문 미리보기</div>
+            <div id="ann-preview-body" class="ann-preview-body notice-md"></div>
+        </div>
+        <h4 class="admin-h">올린 공지 <span class="muted" style="font-weight:400">· 대시보드에는 게시 중인 최신 3개만 보여요 · 줄을 누르면 팝업으로 보여요</span></h4>
+        <div class="ann-list">${rows || `<p class="muted">아직 공지가 없어요</p>`}</div>`;
+    adminNoticePreview();
+}
+function _adminNoticeForm() {
+    return {
+        title: document.getElementById("ann-title").value.trim(),
+        body: document.getElementById("ann-body").value.trim(),
+        level: document.querySelector('input[name="ann-level"]:checked')?.value || "info",
+        peek_mode: document.querySelector('input[name="ann-peek-mode"]:checked')?.value || "first",
+        peek: document.getElementById("ann-peek").value.trim(),
+        active: document.getElementById("ann-active").checked,
+    };
+}
+function adminNoticePreview() {
+    const box = document.getElementById("ann-preview");
+    if (!box) return;
+    const f = _adminNoticeForm();
+    document.getElementById("ann-peek").classList.toggle("hidden", f.peek_mode !== "custom");
+    box.innerHTML = noticeRowHTML({ ...f, title: f.title || "제목을 입력하세요", created_at: new Date().toISOString() }, true);
+    const pb = document.getElementById("ann-preview-body");
+    pb.innerHTML = f.body ? noticeMdToHtml(f.body) : `<p class="muted">내용 없음 (팝업에는 제목만 보여요)</p>`;
+}
+async function adminSaveNotice() {
+    const f = _adminNoticeForm();
+    if (!f.title) return toastErr("제목을 입력하세요.");
+    if (f.peek_mode === "custom" && !f.peek) return toastErr("접힌 줄에 보일 한 줄을 입력하세요.");
+    try {
+        if (_adminEditingNotice) await api(`/api/admin/announcements/${_adminEditingNotice}`, { method: "PATCH", body: f });
+        else await api("/api/admin/announcements", { method: "POST", body: f });
+        toast(_adminEditingNotice ? "공지를 수정했어요." : (f.active ? "공지를 올렸어요." : "공지를 숨김 상태로 저장했어요."), "success");
+        _adminEditingNotice = null;
+        loadAdminPanel(true);
+    } catch (e) { toastErr(_t(e.message)); }
+}
+function adminEditNotice(id) {
+    _adminEditingNotice = id;
+    renderAdminNotices();
+    if (id) document.getElementById("ann-title")?.focus();
+}
+async function adminToggleNotice(id, active) {
+    try { await api(`/api/admin/announcements/${id}`, { method: "PATCH", body: { active } }); loadAdminPanel(true); }
+    catch (e) { toastErr(_t(e.message)); }
+}
+async function adminDeleteNotice(id) {
+    const a = _adminNotices.find(x => x.id === id);
+    if (!await appConfirm(`"${a ? a.title : ""}" 공지를 삭제할까요?`, { title: "공지 삭제", okText: "삭제" })) return;
+    try {
+        await api(`/api/admin/announcements/${id}`, { method: "DELETE" });
+        if (_adminEditingNotice === id) _adminEditingNotice = null;
+        loadAdminPanel(true);
+    } catch (e) { toastErr(_t(e.message)); }
+}
+
+// ---- 파일럿 데이터 (채점 모드 분포 · 온디바이스 성공률 · 기기) ----
+function adminPilotHTML(d) {
+    const dev = d.device || {};
+    const modeStr = Object.entries(d.modes || {}).map(([k, v]) => `${k}: ${v}`).join(" · ") || "—";
+    const devRows = (dev.list || []).map(x => `
+        <tr><td>${esc((x.email || "").split("@")[0])}</td>
+            <td>${x.webgpu == null ? "—" : (x.webgpu ? "✅" : "❌")}</td>
+            <td>${x.model_loaded == null ? "—" : (x.model_loaded ? "✅" : "❌")}</td>
+            <td>${x.load_ms ? Math.round(x.load_ms / 1000) + "초" : "—"}</td>
+            <td class="muted">${esc((x.user_agent || "").slice(0, 55))}</td></tr>`).join("");
+    const perRows = (d.per_participant || []).map(p => `
+        <tr><td>${esc((p.email || "").split("@")[0])}</td>
+            <td>${p.attempts}</td><td>${p.ondevice || 0}</td><td>${p.fallback || 0}</td>
+            <td>${p.avg_score == null ? "—" : p.avg_score + "%"}</td></tr>`).join("");
+    return `
+        <div class="admin-stats">
+            ${_adminStat(d.participants, "참가자")}
+            ${_adminStat(d.total_attempts, "총 응시")}
+            ${_adminStat(d.written_attempts, "주관식 응시")}
+            ${_adminStat(d.ondevice_rate == null ? "—" : d.ondevice_rate + "%", "온디바이스 성공률")}
+            ${_adminStat(d.fallback, "문자열 비교 폴백")}
+        </div>
+
+        <h4 class="admin-h">📱 기기 · 접근성 <span class="muted" style="font-weight:400">— IRR '접근 격차' 실증</span></h4>
+        <div class="admin-stats">
+            ${_adminStat(dev.total || 0, "기록된 기기")}
+            ${_adminStat((dev.webgpu_yes || 0) + " / " + (dev.total || 0), "WebGPU 지원")}
+            ${_adminStat((dev.loaded_yes || 0) + " / " + (dev.total || 0), "모델 로딩 성공")}
+            ${_adminStat(dev.avg_load_s == null ? "—" : dev.avg_load_s + "초", "평균 로딩")}
+        </div>
+        <div class="admin-table-wrap"><table class="admin-table">
+            <thead><tr><th>참가자</th><th>WebGPU</th><th>로딩</th><th>시간</th><th>브라우저/OS</th></tr></thead>
+            <tbody>${devRows || `<tr><td colspan="5" class="muted">기기 기록 없음</td></tr>`}</tbody>
+        </table></div>
+
+        <h4 class="admin-h">👥 참가자별 <span class="muted" style="font-weight:400">· 모드 분포: ${esc(modeStr)}</span></h4>
+        <div class="admin-table-wrap"><table class="admin-table">
+            <thead><tr><th>참가자</th><th>응시</th><th>온디바이스</th><th>폴백</th><th>평균</th></tr></thead>
+            <tbody>${perRows || `<tr><td colspan="5" class="muted">응시 없음</td></tr>`}</tbody>
+        </table></div>`;
+}
+
+// i18n-skip-end
 // ===== AI 튜터 (온디바이스 채팅) ===== → chat.js
 
 // 아주 가벼운 마크다운 → HTML (먼저 HTML 이스케이프 후 적용, XSS 방지)
@@ -2547,7 +2934,7 @@ function closeProfile(e) {
 
 async function saveProfile() {
     const nickname = document.getElementById("profile-nickname").value.trim();
-    if (!nickname) return toastErr("닉네임을 입력하세요.");
+    if (!nickname) return toastErr(_t("닉네임을 입력하세요."));
     try {
         await api("/api/profile", { method: "POST", body: { nickname } });
         CURRENT_USER.nickname = nickname;
@@ -2555,8 +2942,8 @@ async function saveProfile() {
         const greet = document.getElementById("dash-greeting");
         if (greet) greet.innerHTML = pickGreeting();
         closeEditProfile();
-        toast("프로필이 저장되었어요.", "success");
-    } catch (e) { toast(e.message, "error"); }
+        toast(_t("프로필이 저장되었어요."), "success");
+    } catch (e) { toast(_t(e.message), "error"); }
 }
 
 // 파일 선택 → 크롭 모달 열기 (직접 업로드 대신 편집 단계 추가)
@@ -2564,7 +2951,7 @@ function uploadAvatar() {
     const input = document.getElementById("avatar-input");
     const file = input.files[0];
     if (!file) return;
-    if (file.size > 8 * 1024 * 1024) { toastErr("이미지가 너무 큽니다 (8MB 이하)."); input.value = ""; return; }
+    if (file.size > 8 * 1024 * 1024) { toastErr(_t("이미지가 너무 큽니다 (8MB 이하).")); input.value = ""; return; }
     const reader = new FileReader();
     reader.onload = e => openCrop(e.target.result);
     reader.readAsDataURL(file);
@@ -2652,7 +3039,7 @@ async function applyCrop() {
         document.getElementById("profile-avatar").innerHTML = `<img src="${res.avatar}" alt="">`;
         renderUserChip();
         closeCrop();
-    } catch (e) { toastErr(e.message); }
+    } catch (e) { toastErr(_t(e.message)); }
 }
 
 // ---- 학부모 리포트 공유 ----
@@ -2667,15 +3054,15 @@ function showShare(path) {
         document.getElementById("share-url").value = location.origin + path;
         active.classList.remove("hidden");
         inactive.classList.add("hidden");
-        if (status) { status.textContent = "공유 중"; status.className = "share-status on"; }
+        if (status) { status.textContent = _t("공유 중"); status.className = "share-status on"; }
     } else {
         active.classList.add("hidden");
         inactive.classList.remove("hidden");
-        if (status) { status.textContent = "공유 안 함"; status.className = "share-status off"; }
+        if (status) { status.textContent = _t("공유 안 함"); status.className = "share-status off"; }
     }
 }
 async function downloadShareReport() {
-    await downloadPdf("/api/report/pdf", "학습리포트.pdf");
+    await downloadPdf("/api/report/pdf", _t("학습리포트") + ".pdf", { lang: I18N.lang });
 }
 async function loadShare() {
     try {
@@ -2687,32 +3074,32 @@ async function createShare() {
     try {
         const r = await api("/api/report/share", { method: "POST" });
         showShare(r.path);
-    } catch (e) { toastErr(e.message); }
+    } catch (e) { toastErr(_t(e.message)); }
 }
 async function revokeShare() {
-    if (!await showConfirm("공유 중단", "공유를 중단할까요?\n기존 링크는 더 이상 열리지 않습니다.", { okText: "공유 중단", danger: true })) return;
+    if (!await showConfirm(_t("공유 중단"), _t("공유를 중단할까요?\n기존 링크는 더 이상 열리지 않습니다."), { okText: _t("공유 중단"), danger: true })) return;
     try {
         await api("/api/report/share", { method: "DELETE" });
         showShare(null);
-    } catch (e) { toastErr(e.message); }
+    } catch (e) { toastErr(_t(e.message)); }
 }
 function copyShare() {
     const input = document.getElementById("share-url");
     input.select();
     navigator.clipboard?.writeText(input.value).then(
-        () => toast("링크를 복사했어요!", "success"),
-        () => { document.execCommand("copy"); toast("링크를 복사했어요!", "success"); }
+        () => toast(_t("링크를 복사했어요!"), "success"),
+        () => { document.execCommand("copy"); toast(_t("링크를 복사했어요!"), "success"); }
     );
 }
 
 async function resetStats() {
-    if (!await showConfirm("통계 초기화", "정말 통계를 초기화할까요?\n응시 기록과 복습 숙련도가 모두 삭제됩니다.\n(단어장·시험지는 유지)", { okText: "초기화", danger: true })) return;
+    if (!await showConfirm(_t("통계 초기화"), _t("정말 통계를 초기화할까요?\n응시 기록과 복습 숙련도가 모두 삭제됩니다.\n(단어장·시험지는 유지)"), { okText: _t("초기화"), danger: true })) return;
     try {
         await api("/api/stats/reset", { method: "POST" });
-        toast("통계가 초기화되었습니다.", "success");
+        toast(_t("통계가 초기화되었습니다."), "success");
         document.getElementById("profile-modal").classList.add("hidden");
         goDashboard();
-    } catch (e) { toastErr(e.message); }
+    } catch (e) { toastErr(_t(e.message)); }
 }
 
 
@@ -2734,17 +3121,17 @@ async function changePassword() {
     const cur = document.getElementById("pw-current").value;
     const nw = document.getElementById("pw-new").value;
     const cf = document.getElementById("pw-confirm").value;
-    if (!cur || !nw) return toastErr("현재 비밀번호와 새 비밀번호를 입력하세요.");
-    if (!checkPwChangeRules()) return toastErr("새 비밀번호가 요구사항을 충족하지 않습니다.");
-    if (nw !== cf) return toastErr("새 비밀번호 확인이 일치하지 않습니다.");
+    if (!cur || !nw) return toastErr(_t("현재 비밀번호와 새 비밀번호를 입력하세요."));
+    if (!checkPwChangeRules()) return toastErr(_t("새 비밀번호가 요구사항을 충족하지 않습니다."));
+    if (nw !== cf) return toastErr(_t("새 비밀번호 확인이 일치하지 않습니다."));
     try {
         await api("/api/profile/password", { method: "POST", body: { current: cur, new: nw } });
         document.getElementById("pw-current").value = "";
         document.getElementById("pw-new").value = "";
         document.getElementById("pw-confirm").value = "";
         checkPwChangeRules();
-        toast("비밀번호가 변경되었어요.", "success");
-    } catch (e) { toastErr(e.message); }
+        toast(_t("비밀번호가 변경되었어요."), "success");
+    } catch (e) { toastErr(_t(e.message)); }
 }
 
 // 회원가입 비밀번호 규칙 실시간 표시
@@ -2789,22 +3176,22 @@ function _appModalOpen({ title, message, okText, cancelText, prompt, promptValue
             inp.style.display = ""; inp.value = promptValue || ""; inp.placeholder = placeholder || "";
             setTimeout(() => { inp.focus(); inp.select(); }, 50);
         } else inp.style.display = "none";
-        document.getElementById("app-modal-ok").textContent = okText || "확인";
+        document.getElementById("app-modal-ok").textContent = okText || _t("확인");
         const cancel = document.getElementById("app-modal-cancel");
-        cancel.textContent = cancelText || "취소";
+        cancel.textContent = cancelText || _t("취소");
         cancel.style.display = (cancelText === null) ? "none" : "";
         document.getElementById("app-modal").classList.remove("hidden");
     });
 }
 function appConfirm(message, o = {}) { return _appModalOpen({ message, title: o.title, okText: o.okText, cancelText: o.cancelText }); }
 function appAlert(message, o = {}) { return _appModalOpen({ message, title: o.title, okText: o.okText, cancelText: null }); }
-function appPrompt(message, promptValue = "", o = {}) { return _appModalOpen({ message, title: o.title, okText: o.okText || "저장", promptValue, placeholder: o.placeholder, prompt: true }); }
+function appPrompt(message, promptValue = "", o = {}) { return _appModalOpen({ message, title: o.title, okText: o.okText || _t("저장"), promptValue, placeholder: o.placeholder, prompt: true }); }
 
 function toastErr(msg) { toast(msg, "error"); }
 
 // ---- 확인 팝업 모달 (기존 confirm 대체) ----
 let _confirmResolve = null;
-function showConfirm(title, message, { okText = "확인", danger = false } = {}) {
+function showConfirm(title, message, { okText = _t("확인"), danger = false } = {}) {
     return new Promise(resolve => {
         document.getElementById("cm-title").textContent = title;
         document.getElementById("cm-msg").textContent = message;
@@ -2855,8 +3242,8 @@ function jsAttr(obj) {
         .replace(/&/g, "&amp;").replace(/</g, "\\u003c")
         .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
-const LANG_LABELS = { en: "🇺🇸 영어", zh: "🇨🇳 중국어", ja: "🇯🇵 일본어", es: "🇪🇸 스페인어", fr: "🇫🇷 프랑스어", de: "🇩🇪 독일어" };
-function langLabel(lang) { return LANG_LABELS[lang] || "🇺🇸 영어"; }
+const LANG_LABELS = { en: "🇺🇸 영어", zh: "🇨🇳 중국어", ja: "🇯🇵 일본어", es: "🇪🇸 스페인어", fr: "🇫🇷 프랑스어", de: "🇩🇪 독일어" };   // i18n-ok: langLabel 이 _t
+function langLabel(lang) { return _t(LANG_LABELS[lang] || "🇺🇸 영어"); }   // i18n-ok
 function fmtDate(iso) {
     try {
         const d = new Date(iso);
@@ -2865,11 +3252,15 @@ function fmtDate(iso) {
     } catch (e) { return iso; }
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// 단어 뜻 언어 기본값: 화면 언어와 같게 (뜻 언어 선택지 ko · en · ja · zh 안에 있다)
+function defaultMeaningLang() { return ["ko", "en", "zh"].includes(I18N.lang) ? I18N.lang : "ko"; }
 
 // ---------- 부팅 ----------
 document.addEventListener("DOMContentLoaded", () => {
+    // 화면 언어: 글자 번역은 아이콘을 채우기 전에 (data-i18n-html 키가 원본 HTML 과 같아야 한다)
+    I18N.translateDom(document.body);
+    document.querySelectorAll("[data-lang-menu]").forEach(el => { el.innerHTML = I18N.menuHTML(); });
     applyIcons();
-    applyI18n();
     initTheme();
     updateModeStatus();
     setupUploadArea();

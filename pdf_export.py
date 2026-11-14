@@ -67,6 +67,65 @@ QUIZ_TEXT = {
            "fmt": {"word_to_meaning": "単語から意味を選ぶ", "meaning_to_word": "意味から単語を選ぶ", "fill_meaning": "単語の意味を書く"}},
 }
 
+# 응시 결과 · 학습 리포트 PDF 문구 (옵션 lang = 앱 화면 언어 ko | en | zh). 앱 report.js · 결과 화면과 같은 말
+REPORT_TEXT = {
+    "ko": {"result": "시험 결과", "result_label": "응시 결과", "result_footer": "{name} · 결과", "taken": "{d} 응시",
+           "took": "소요 {t}", "min_sec": "{m}분 {s}초", "sec": "{s}초", "score": "점수",
+           "correct": "정답", "wrong": "오답", "blank": "미응답", "of_total": "{lab}  ·  {n}문항 중",
+           "by_q": "문항별 결과", "your": "내 답", "answer": "정답", "expl": "해설", "no_q": "문항 정보가 없어요.",
+           "no_ans": "(미응답)",
+           "learner": "학습자", "progress_label": "학습 리포트", "progress_title": "{nick}님의 학습 리포트",
+           "generated": "생성일 {d}", "wordbooks": "단어장", "words": "총 단어", "exams": "시험지", "attempts": "응시 횟수",
+           "avg": "평균 점수", "best": "최고 점수", "trend": "점수 추이", "last_n": "최근 {n}회",
+           "no_attempts": "아직 응시 기록이 없어요.", "recent": "최근 응시", "no_recent": "최근 응시한 시험이 없어요."},
+    "en": {"result": "Test results", "result_label": "Attempt results", "result_footer": "{name} · Results", "taken": "Taken {d}",
+           "took": "Time {t}", "min_sec": "{m} min {s} s", "sec": "{s} s", "score": "Score",
+           "correct": "Correct", "wrong": "Wrong", "blank": "Blank", "of_total": "{lab}  ·  of {n}",
+           "by_q": "Results by question", "your": "Yours", "answer": "Answer", "expl": "Note", "no_q": "No question details.",
+           "no_ans": "(no answer)",
+           "learner": "Learner", "progress_label": "Progress report", "progress_title": "{nick}'s progress report",
+           "generated": "Created {d}", "wordbooks": "Wordbooks", "words": "Total words", "exams": "Tests", "attempts": "Attempts",
+           "avg": "Average score", "best": "Best score", "trend": "Score trend", "last_n": "Last {n}",
+           "no_attempts": "No attempts yet.", "recent": "Recent attempts", "no_recent": "No recent attempts."},
+    "zh": {"result": "测验结果", "result_label": "答题结果", "result_footer": "{name} · 结果", "taken": "{d} 答题",
+           "took": "用时 {t}", "min_sec": "{m}分{s}秒", "sec": "{s}秒", "score": "分数",
+           "correct": "正确", "wrong": "错误", "blank": "未作答", "of_total": "{lab}  ·  共{n}题",
+           "by_q": "每题结果", "your": "我的答案", "answer": "答案", "expl": "解析", "no_q": "没有题目信息。",
+           "no_ans": "（未作答）",
+           "learner": "学习者", "progress_label": "学习报告", "progress_title": "{nick} 的学习报告",
+           "generated": "生成于 {d}", "wordbooks": "单词本", "words": "单词总数", "exams": "试卷", "attempts": "答题次数",
+           "avg": "平均分", "best": "最高分", "trend": "分数趋势", "last_n": "最近 {n} 次",
+           "no_attempts": "还没有答题记录。", "recent": "最近答题", "no_recent": "最近没有答题记录。"},
+}
+# 채점(gradeExam.js)이 결과에 남기는 고정 피드백 → PDF 언어로 (AI 가 쓴 피드백은 그대로)
+_FEEDBACK = {
+    "정확해요!": {"en": "Correct!", "zh": "正确！"},
+    "정답과 일치하지 않습니다.": {"en": "Doesn't match the answer.", "zh": "与正确答案不一致。"},
+    "답안을 작성하지 않았습니다.": {"en": "No answer was written.", "zh": "未作答。"},
+}
+_FEEDBACK_ANSWER = {"en": "Answer: {a}", "zh": "正确答案：{a}"}
+
+
+def report_lang(lang):
+    """응시 결과 · 학습 리포트 PDF 언어. ko | en | zh 외에는 ko. zh 인데 중국어 폰트가 없으면 en."""
+    lang = lang if lang in REPORT_TEXT else "ko"
+    if lang == "zh" and not _cjk_fonts():
+        print(f"[pdf_export] fonts/{CJK_FILES[1]} 이 없어 리포트 PDF 문구를 영어로 바꿉니다")
+        lang = "en"
+    return lang
+
+
+def report_feedback(text, lang):
+    """채점 결과의 고정 피드백 문구를 lang 으로. 모르는 글(AI 피드백 등)은 그대로."""
+    s = str(text or "")
+    if lang == "ko":
+        return s
+    if s.strip() in _FEEDBACK:
+        return _FEEDBACK[s.strip()][lang]
+    m = re.match(r"^정답은 (.+)$", s.strip())
+    return _FEEDBACK_ANSWER[lang].format(a=m.group(1)) if m else s
+
+
 # 나눔 폰트에 없는 글자(중국어 간체 · 번체 한자 · 일본어 가나)는 이 폰트로 대신 그린다 (_Canvas 가 글자 단위로 바꿔 끼움)
 CJK_FILES = ("NotoSansSC-Bold.ttf", "NotoSansSC-Regular.ttf")
 
@@ -209,12 +268,13 @@ def _fmt_date(iso):
         return str(iso or "")[:16]
 
 
-def _fmt_secs(s):
+def _fmt_secs(s, lang="ko"):
     s = int(s or 0)
     if s <= 0:
         return ""
     m, s = divmod(s, 60)
-    return f"{m}분 {s}초" if m else f"{s}초"
+    t = REPORT_TEXT[lang]
+    return t["min_sec"].format(m=m, s=s) if m else t["sec"].format(s=s)
 
 
 # ------------------------------------------------------------------
@@ -893,13 +953,16 @@ def _donut(c, cx, cy, r, pct, bold, body, label="점수"):
     c.restoreState()
 
 
-def create_report_pdf(data, filename):
+def create_report_pdf(data, filename, lang="ko"):
     """응시 한 번의 결과 PDF (앱의 결과 화면과 같은 구성).
     data = {score, correct, total, results:[{idx, question, user_ans, correct_ans, correct, feedback}],
-            exam_name?, format?, created_at?, time_taken?}"""
+            exam_name?, format?, created_at?, time_taken?}
+    lang = 문구 언어 (ko | en | zh)"""
+    lang = report_lang(lang)
+    T = REPORT_TEXT[lang]
     bold, body = _pick_fonts("round")
-    name = data.get("exam_name") or "시험 결과"
-    c = _Canvas(filename, label="응시 결과", footer=f"{name} · 결과", fonts=(bold, body))
+    name = data.get("exam_name") or T["result"]
+    c = _Canvas(filename, label=T["result_label"], footer=T["result_footer"].format(name=name), fonts=(bold, body))
     w, h = A4
     CW = w - ML - MR
     results = [r for r in data.get("results", []) if r]
@@ -913,9 +976,12 @@ def create_report_pdf(data, filename):
     for ln in _clip_lines(_wrap_w(c, name, bold, 19, CW), 2):
         y -= 21
         c.setFillColor(INK); c.setFont(bold, 19); c.drawString(ML, y, ln)
-    meta = [m for m in (_fmt_date(data.get("created_at")) + " 응시" if data.get("created_at") else "",
-                        ("소요 " + _fmt_secs(data.get("time_taken"))) if _fmt_secs(data.get("time_taken")) else "",
-                        FORMAT_LABELS.get(data.get("format") or "", "")) if m]
+    took = _fmt_secs(data.get("time_taken"), lang)
+    fmt = data.get("format") or ""
+    fmt_label = FORMAT_LABELS.get(fmt, "") if lang == "ko" else (QUIZ_TEXT[lang]["fmt"].get(fmt) or FORMAT_LABELS.get(fmt, ""))
+    meta = [m for m in (T["taken"].format(d=_fmt_date(data.get("created_at"))) if data.get("created_at") else "",
+                        T["took"].format(t=took) if took else "",
+                        fmt_label) if m]
     y -= 17
     c.setFillColor(MUTED); c.setFont(body, 9); c.drawString(ML, y, "  ·  ".join(meta))
     y -= 16
@@ -924,8 +990,8 @@ def create_report_pdf(data, filename):
     ch = 104
     y -= ch
     _card(c, ML, y, CW, ch, r=12)
-    _donut(c, ML + 62, y + ch / 2, 34, int(data.get("score", 0)), bold, body)
-    tiles = [("정답", correct, GREEN, GREEN_SOFT), ("오답", wrong, RED, RED_SOFT), ("미응답", blank, MUTED, white)]
+    _donut(c, ML + 62, y + ch / 2, 34, int(data.get("score", 0)), bold, body, label=T["score"])
+    tiles = [(T["correct"], correct, GREEN, GREEN_SOFT), (T["wrong"], wrong, RED, RED_SOFT), (T["blank"], blank, MUTED, white)]
     tx0, tg = ML + 128, 10
     tw = (ML + CW - 16 - tx0 - tg * 2) / 3
     for i, (lab, val, fg, bg) in enumerate(tiles):
@@ -934,11 +1000,11 @@ def create_report_pdf(data, filename):
         c.roundRect(tx, y + 18, tw, ch - 36, 8, stroke=1, fill=1)
         c.setFillColor(fg); c.setFont(bold, 22); c.drawString(tx + 12, y + 44, str(val))
         c.setFont(body, 8.5); c.setFillColor(MUTED)
-        c.drawString(tx + 12, y + 28, f"{lab}  ·  {total}문항 중")
+        c.drawString(tx + 12, y + 28, T["of_total"].format(lab=lab, n=total))
     y -= 26
 
     # ---- 문항별 결과 ----
-    c.setFillColor(INK); c.setFont(bold, 13); c.drawString(ML, y, "문항별 결과")
+    c.setFillColor(INK); c.setFont(bold, 13); c.drawString(ML, y, T["by_q"])
     y -= 14
     flow = _Flow(c, y)
     fs, pad = 10, 10
@@ -947,11 +1013,14 @@ def create_report_pdf(data, filename):
     for r in results:
         ok = bool(r.get("correct"))
         qlines = _clip_lines(_wrap_w(c, f"{r.get('question', '')}", bold, fs, inner - 26), 4)
-        rows = [("내 답", r.get("user_ans", ""), INK if ok else RED)]
+        your = r.get("user_ans", "")
+        if str(your).strip() == "(미응답)":
+            your = T["no_ans"]
+        rows = [(T["your"], your, INK if ok else RED)]
         if not ok:
-            rows.append(("정답", r.get("correct_ans", ""), GREEN))
+            rows.append((T["answer"], r.get("correct_ans", ""), GREEN))
         rlines = [(lab, _wrap_w(c, val, body, 9.5, inner - lab_w), col) for lab, val, col in rows]
-        fb = str(r.get("feedback", "") or "").strip()
+        fb = report_feedback(r.get("feedback", ""), lang).strip()
         flines = _wrap_w(c, fb, body, 8.5, inner - lab_w) if fb else []
         nr = sum(len(ls) for _, ls, _ in rlines)
         # 첫 글줄 바닥선까지 + 문제 줄 + 답 줄 + 해설 줄 (아래 여백은 위 여백과 눈으로 같게)
@@ -979,47 +1048,50 @@ def create_report_pdf(data, filename):
                 c.drawString(tx + lab_w, b, ln)
                 b -= 13.5
         if flines:
-            c.setFillColor(MUTED); c.setFont(body, 8); c.drawString(tx, b + 1, "해설")
+            c.setFillColor(MUTED); c.setFont(body, 8); c.drawString(tx, b + 1, T["expl"])
             c.setFont(body, 8.5)
             for ln in flines:
                 c.drawString(tx + lab_w, b + 1, ln)
                 b -= 12.5
         flow.advance(hgt + 8)
     if not results:
-        c.setFillColor(MUTED); c.setFont(body, 10); c.drawString(ML, flow.y - 14, "문항 정보가 없어요.")
+        c.setFillColor(MUTED); c.setFont(body, 10); c.drawString(ML, flow.y - 14, T["no_q"])
     c.save()
 
 
 # ------------------------------------------------------------------
 # 학습 진도 리포트 (전체)
 # ------------------------------------------------------------------
-def create_progress_pdf(data, filename):
+def create_progress_pdf(data, filename, lang="ko"):
     """웹 리포트(report.html, 라이트 모드)처럼 디자인한 학습 진도 리포트 PDF.
     data = _build_report() 형태:
       {nickname, generated_at, totals{wordbooks,words,exams,attempts}, avg_score, best_score,
-       trend[{score,created_at}], recent[{score,correct,total,created_at,exam_name}]}"""
+       trend[{score,created_at}], recent[{score,correct,total,created_at,exam_name}]}
+    lang = 문구 언어 (ko | en | zh)"""
+    lang = report_lang(lang)
+    T = REPORT_TEXT[lang]
     bold, body = _pick_fonts("round")
-    nick = data.get("nickname", "학습자")
-    c = _Canvas(filename, label="학습 리포트", footer=f"{nick}님의 학습 리포트", fonts=(bold, body))
+    nick = data.get("nickname") or T["learner"]
+    c = _Canvas(filename, label=T["progress_label"], footer=T["progress_title"].format(nick=nick), fonts=(bold, body))
     w, h = A4
     CW = w - ML - MR
 
     # ---- 제목 ----
     y = c.content_top() - 22
-    c.setFillColor(INK); c.setFont(bold, 20); c.drawString(ML, y, f"{nick}님의 학습 리포트")
+    c.setFillColor(INK); c.setFont(bold, 20); c.drawString(ML, y, T["progress_title"].format(nick=nick))
     c.setFont(body, 9); c.setFillColor(MUTED)
-    c.drawString(ML, y - 17, f"생성일 {_fmt_date(data.get('generated_at', ''))}")
+    c.drawString(ML, y - 17, T["generated"].format(d=_fmt_date(data.get('generated_at', ''))))
     y -= 40
 
     # ---- KPI 카드 6개 (2행 x 3열) ----
     t = data.get("totals", {})
     kpis = [
-        ("단어장", str(t.get("wordbooks", 0)), False),
-        ("총 단어", str(t.get("words", 0)), False),
-        ("시험지", str(t.get("exams", 0)), False),
-        ("응시 횟수", str(t.get("attempts", 0)), False),
-        ("평균 점수", f"{data.get('avg_score', 0)}%", True),
-        ("최고 점수", f"{data.get('best_score', 0)}%", True),
+        (T["wordbooks"], str(t.get("wordbooks", 0)), False),
+        (T["words"], str(t.get("words", 0)), False),
+        (T["exams"], str(t.get("exams", 0)), False),
+        (T["attempts"], str(t.get("attempts", 0)), False),
+        (T["avg"], f"{data.get('avg_score', 0)}%", True),
+        (T["best"], f"{data.get('best_score', 0)}%", True),
     ]
     cols, gap, cardh = 3, 10, 58
     cardw = (CW - gap * (cols - 1)) / cols
@@ -1034,9 +1106,9 @@ def create_progress_pdf(data, filename):
 
     # ---- 점수 추이 (라인 차트) ----
     trend = data.get("trend", [])
-    c.setFillColor(INK); c.setFont(bold, 13); c.drawString(ML, y, "점수 추이")
+    c.setFillColor(INK); c.setFont(bold, 13); c.drawString(ML, y, T["trend"])
     c.setFillColor(MUTED); c.setFont(body, 8.5)
-    c.drawRightString(w - MR, y, f"최근 {len(trend)}회" if trend else "")
+    c.drawRightString(w - MR, y, T["last_n"].format(n=len(trend)) if trend else "")
     y -= 10
     chart_h = 150
     bx, by = ML, y - chart_h
@@ -1074,16 +1146,16 @@ def create_progress_pdf(data, filename):
                 c.setFillColor(INK); c.setFont(bold, 7); c.drawCentredString(px, py + 6, str(tr["score"]))
     else:
         c.setFillColor(MUTED); c.setFont(body, 10)
-        c.drawCentredString(bx + CW / 2, by + chart_h / 2, "아직 응시 기록이 없어요.")
+        c.drawCentredString(bx + CW / 2, by + chart_h / 2, T["no_attempts"])
     y = by - 26
 
     # ---- 최근 응시 ----
-    c.setFillColor(INK); c.setFont(bold, 13); c.drawString(ML, y, "최근 응시")
+    c.setFillColor(INK); c.setFont(bold, 13); c.drawString(ML, y, T["recent"])
     y -= 12
     recent = data.get("recent", [])[:8]
     flow = _Flow(c, y)
     if not recent:
-        c.setFillColor(MUTED); c.setFont(body, 10); c.drawString(ML, y - 14, "최근 응시한 시험이 없어요.")
+        c.setFillColor(MUTED); c.setFont(body, 10); c.drawString(ML, y - 14, T["no_recent"])
     rh = 42
     for i, r in enumerate(recent):
         flow.need(rh)

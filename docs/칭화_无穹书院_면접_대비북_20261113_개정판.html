@@ -1,0 +1,1349 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>칭화 无穹书院 면접 대비북</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+KR:wght@400;500;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+/* Layout concept: 연구 노트 — 좌측 장 레일, 우측 장별 카드, ID 스탬프가 붙은 면접 질문 카드, 확인 수준 도장. 개정판은 '말하기 예시' 상자와 숫자 타일을 더했다. */
+:root{
+  --bg:#F3F5F8; --surface:#FFFFFF; --surface2:#F7F9FC; --ink:#101A26; --muted:#5B6B7D; --line:#D9E0E8;
+  --accent:#2A55E5; --accent-soft:#E6ECFD; --accent-ink:#1B3CB0;
+  --ok:#1F8A5B; --ok-soft:#E3F4EC; --warn:#9A6409; --warn-soft:#FBF0DA; --bad:#B8342D; --bad-soft:#FBE6E4;
+  --sans:'Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --zh:'Noto Sans SC','Noto Sans KR',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0C1118; --surface:#131B25; --surface2:#17212D; --ink:#E6EDF5; --muted:#8FA0B3; --line:#223041;
+  --accent:#7C9CFF; --accent-soft:#1A2644; --accent-ink:#B7C9FF;
+  --ok:#4CC38A; --ok-soft:#12291F; --warn:#E0B04A; --warn-soft:#2B2210; --bad:#F07E78; --bad-soft:#2E1715; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0C1118; --surface:#131B25; --surface2:#17212D; --ink:#E6EDF5; --muted:#8FA0B3; --line:#223041;
+  --accent:#7C9CFF; --accent-soft:#1A2644; --accent-ink:#B7C9FF;
+  --ok:#4CC38A; --ok-soft:#12291F; --warn:#E0B04A; --warn-soft:#2B2210; --bad:#F07E78; --bad-soft:#2E1715; color-scheme:dark;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:13px;line-height:1.7;margin:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 56px}
+.wrap{max-width:1120px;margin-inline:auto}
+a{color:var(--accent-ink);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+code,.mono{font-family:var(--mono);font-size:.9em}
+code{background:var(--surface2);border:1px solid var(--line);border-radius:5px;padding:0 4px}
+.zh{font-family:var(--zh)}
+.py{font-family:var(--mono);font-size:11px;color:var(--muted)}
+p{margin:0}
+
+.top{padding-block:26px 16px;display:grid;gap:14px}
+.kicker{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink)}
+h1{font-size:clamp(22px,3.6vw,30px);line-height:1.25;margin:4px 0 6px;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+.sub{color:var(--muted);max-width:76ch}
+.meter{display:flex;gap:8px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:12px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:1px 10px;background:var(--surface2)}
+.chip b{color:var(--ink);font-weight:700}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+
+.board{display:grid;grid-template-columns:184px minmax(0,1fr);gap:26px;align-items:start}
+.rail{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);display:grid;gap:3px}
+.rail h2{font-size:10.5px;font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px;font-weight:600}
+.rail a{display:grid;grid-template-columns:auto 1fr;gap:8px;text-decoration:none;border-left:2px solid var(--line);padding:5px 8px 5px 10px;font-size:12.5px;color:var(--muted)}
+.rail a:hover{color:var(--ink);border-left-color:var(--accent)}
+.rail a.star{color:var(--accent-ink);font-weight:700;border-left-color:var(--accent)}
+.rail .pid{font-family:var(--mono);font-size:10.5px;color:var(--accent-ink)}
+.content{display:grid;gap:30px;min-width:0}
+
+.ch{scroll-margin-top:16px;display:grid;gap:12px}
+.ch>header{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:8px}
+.ch h2{margin:0;font-size:18px;font-weight:800;text-wrap:balance}
+.pl{font-family:var(--mono);font-size:11.5px;color:var(--accent-ink);white-space:nowrap}
+.lead{grid-column:1/-1;color:var(--muted);font-size:13px;max-width:80ch}
+.ch.star>header{border-bottom:2px solid var(--accent)}
+.sec{font-size:15px;font-weight:800;margin:10px 0 0;padding-left:10px;border-left:3px solid var(--accent)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:10px;min-width:0}
+.card h3{margin:0;font-size:14px;font-weight:700}
+.card h4{margin:0;font-size:11px;font-family:var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.card ul,.card ol{margin:0;padding-left:20px;display:grid;gap:5px}
+.card li{max-width:84ch}
+.card p{max-width:84ch}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.quote{background:var(--accent-soft);border-radius:10px;padding:12px 16px;max-width:84ch}
+.quote b{display:block;font-size:11px;font-family:var(--mono);letter-spacing:.07em;color:var(--accent-ink);margin-bottom:4px}
+.watch{background:var(--warn-soft);border:1px solid var(--warn);border-radius:10px;padding:10px 14px;display:grid;gap:4px}
+.watch b.t{color:var(--warn);font-family:var(--mono);font-size:11px;letter-spacing:.07em}
+.good{background:var(--ok-soft);border:1px solid var(--ok);border-radius:10px;padding:10px 14px;display:grid;gap:4px}
+.good b.t{color:var(--ok);font-family:var(--mono);font-size:11px;letter-spacing:.07em}
+.src{font-size:11.5px;color:var(--muted)}
+
+.tw{overflow-x:auto}
+.tbl{border-collapse:collapse;width:100%;min-width:520px;font-size:12px}
+.tbl th,.tbl td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+.tbl th{background:var(--surface2);font-family:var(--mono);font-size:11px;letter-spacing:.04em;font-weight:600}
+.tbl td.d{font-family:var(--mono);font-size:11.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tbl.fit{min-width:0}
+.num{font-variant-numeric:tabular-nums}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
+.stat{background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;display:grid;gap:2px}
+.stat .v{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.stat .l{font-size:11.5px;color:var(--muted);line-height:1.45}
+
+.stamp{font-size:10.5px;font-weight:700;border:1.5px solid currentColor;border-radius:5px;padding:0 6px;white-space:nowrap;display:inline-block;line-height:1.5}
+.s-ok{color:var(--ok)}.s-co{color:var(--accent-ink)}.s-chk{color:var(--warn)}.s-me{color:var(--muted)}
+
+.qs{display:grid;gap:8px}
+.q{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:start}
+.tid{font-family:var(--mono);font-weight:600;font-size:11.5px;background:var(--accent-soft);color:var(--accent-ink);border-radius:6px;padding:1px 7px;margin-top:1px}
+.q h4{margin:0;font-size:13.5px;font-weight:700}
+.q .a{grid-column:2;color:var(--ink);display:grid;gap:6px}
+.q .a ul{margin:2px 0 0;padding-left:18px;display:grid;gap:3px}
+.q .a li::marker{color:var(--muted)}
+.say{background:var(--surface2);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:8px 12px}
+.say b.l{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;color:var(--accent-ink);margin-bottom:2px}
+.follow{font-size:12px;color:var(--muted)}
+.follow b{color:var(--ink)}
+
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
+.flow div{background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:12px}
+.flow b{font-family:var(--mono);color:var(--accent-ink);display:block;font-size:11px}
+.flow .on{background:var(--accent-soft);border-color:var(--accent)}
+
+@media (max-width:820px){
+  .board{grid-template-columns:minmax(0,1fr)}
+  .rail{position:static;display:flex;overflow-x:auto;gap:6px;padding-bottom:4px}
+  .rail h2{display:none}
+  .rail a{border-left:0;border:1px solid var(--line);border-radius:8px;white-space:nowrap}
+}
+@media print{
+  @page{size:A4;margin:14mm 13mm}
+  :root{--bg:#fff}
+  body{font-size:9.5pt;padding:0}
+  .rail{display:none}
+  .board{display:block}
+  .content{gap:16px}
+  .ch{break-before:page}
+  .ch:first-child{break-before:auto}
+  .grid2{grid-template-columns:1fr}
+  .tbl tr,.flow div,.stat,.say{break-inside:avoid}
+  .sec{break-after:avoid}
+  .tbl{min-width:0;font-size:8.5pt}
+  .card,.watch,.good,.q .a,.ch{display:block}
+  .card>*+*,.watch>*+*,.good>*+*,.q .a>*+*{margin-top:8px}
+  .ch>*+*{margin-top:12px}
+  .q{display:block}
+  .q .tid{display:inline-block;margin-right:8px}
+  .q h4{display:inline}
+  .q .a{margin-top:6px}
+  a{color:var(--ink)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head><body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="kicker">Tsinghua · <span class="zh">无穹书院</span> · 면접 대비북 · 개정판</div>
+      <h1><span class="zh">清华大学</span> <span class="zh">无穹书院</span> 면접 대비북</h1>
+      <p class="sub">VoQuiz로 시작해 온디바이스 AI, 중국 AI, <span class="zh">清华大学</span>(칭화대)를 거쳐 희망 전공인 <b class="zh">无穹书院</b>(무궁서원, 인공지능 전공)으로 이어지는 한 권입니다. 개정판은 각 항목을 "얼마나, 누가, 언제, 왜"까지 풀어 썼고, 중국 인물·기관 이름은 한자로 적고 괄호 안에 한국어 읽기를 달았습니다. 바깥 사실은 출처 페이지를 직접 열어 확인했고, 확인 수준을 도장으로 표시했습니다.</p>
+    </div>
+    <div class="meter" aria-label="이 책의 기준">
+      <span class="chip">기준일 <b class="num">2026-11-13</b></span>
+      <span class="chip">희망 전공 <b class="zh">无穹书院 · 人工智能</b></span>
+      <span class="chip"><span class="dot"></span>원문 확인 <b class="num">초판 36쪽 + 개정 49쪽</b></span>
+      <span class="chip"><span class="stamp s-ok">확인됨</span> 원문 확인</span>
+      <span class="chip"><span class="stamp s-co">회사 발표</span><span class="stamp s-co">보도</span> 당사자 주장·언론</span>
+      <span class="chip"><span class="stamp s-chk">확인 필요</span> 면접 전 재확인</span>
+      <span class="chip"><span class="stamp s-me">내 측정</span> VoQuiz 기록</span>
+    </div>
+  </header>
+
+  <div class="board">
+    <nav class="rail" aria-label="장 목록">
+      <h2>목차</h2>
+      <a href="#intro"><span class="pid">00</span>자기소개 · 전형</a>
+      <a href="#voquiz"><span class="pid">01</span>VoQuiz</a>
+      <a href="#ondevice"><span class="pid">02</span>온디바이스 AI</a>
+      <a href="#china"><span class="pid">03</span>중국 CS·AI</a>
+      <a href="#tsinghua"><span class="pid">04</span><span class="zh">清华大学</span></a>
+      <a href="#wuqiong" class="star"><span class="pid">05</span><span class="zh">无穹书院</span></a>
+      <a href="#drill"><span class="pid">06</span>실전 · 중국어</a>
+      <a href="#sources"><span class="pid">AP</span>사실 확인 · 출처</a>
+    </nav>
+
+    <main class="content">
+
+<!-- 00 -->
+<section class="ch" id="intro">
+  <header><span class="pl">CH 00</span><h2>자기소개, 전형 일정, 이 책의 쓰임</h2>
+  <p class="lead">면접의 첫 1분은 "무엇을 만들었고, 무엇이 어려웠고, 그래서 왜 无穹书院인가"로 끝나야 합니다. 한국어·중국어·영어 세 버전을 내 말투로 고쳐 외우고, 이어지는 꼬리 질문은 1~5장의 숫자로 받습니다.</p></header>
+
+  <div class="good"><b class="t">개정판에서 새로 확인한 가장 중요한 사실</b>
+    <span><span class="zh">清华大学</span> 국제학생 본과 입학 사이트의 학과 목록(Divisions and Colleges)에 <b class="zh">无穹书院 · Artificial Intelligence</b>가 국제학생 모집 전공으로 올라 있습니다. 표 제목은 "Colleges (Chinese and English Programs)"이고, 고등학교 필수 과목으로 <b>물리(Physics)</b>가 적혀 있습니다. 초판에서 "확인 필요"였던 항목이 <span class="stamp s-ok">확인됨</span>으로 바뀌었습니다. 자세한 조건은 5장 "국제학생 입학" 카드에 있습니다.</span></div>
+
+  <div class="grid2">
+    <div class="quote"><b>한국어 · 약 60초</b>
+      저는 학생의 답안을 외부 AI 서비스에 보내지 않는 단어 학습 앱 VoQuiz를 만들었습니다. 약 2.8GB의 Gemma 4 E4B 모델을 브라우저 안에서 WebGPU로 돌려 단어 추출, 문제 생성, 채점, 예문 첨삭을 모두 기기 안에서 합니다. 작은 모델이 틀리기 쉬운 곳은 코드로 막도록 설계했고, 그 결과 사람 채점과의 일치율을 이전 모델의 60%에서 84~88%로 올렸습니다. 가장 어려웠던 것은 제한된 메모리와 계산으로 AI를 돌리는 문제였습니다. 3GB 모델을 받다가 탭 메모리가 10GB까지 쌓인 적도 있습니다. 이 문제를 제대로 풀려면 수학 기초와 시스템 지식이 모두 필요하다는 걸 알게 됐고, 그래서 AI를 핵심으로 두고 기초·교차·실천을 함께 가르치는 无穹书院에서 공부하고 싶습니다.</div>
+    <div class="quote zh"><b>中文 · 约 30 秒</b>
+      我做了一个叫 VoQuiz 的单词学习应用。它把约 2.8GB 的 Gemma 4 模型放在浏览器里运行，学生的答案不会发送到外部 AI 服务。小模型容易出错的地方，我用代码来把关，让 AI 评分和人工评分的一致率从 60% 提高到 84%–88%。我最大的难题是在有限的内存和算力下运行 AI，所以我希望在以 AI 为核心、"厚基础、强交叉、重实践"的无穹书院继续深入研究。</div>
+  </div>
+
+  <div class="grid2">
+    <div class="quote zh"><b>中文 · 约 60 秒 (확장판)</b>
+      老师好，我叫○○○，来自韩国。我做了一个叫 VoQuiz 的英语单词学习应用。学生上传单词表 PDF 以后，应用可以整理单词、出题、评分，还可以修改学生写的例句。所有 AI 功能都在浏览器里完成：我用 WebGPU 运行约 2.8GB 的 Gemma 4 E4B 模型，学生的答案不会离开自己的电脑。<br>
+      小模型会犯错，所以我没有把所有事情都交给模型。空白答案和选择题由代码直接判断；模型输出的 JSON 坏了，就用我写的解析器修复，并最多重新提问两次。这样，AI 评分和人工评分的一致率从 60% 提高到了 84%–88%。<br>
+      在这个过程中，我发现最难的是在有限的内存和算力下运行 AI。这个问题需要扎实的数学基础，也需要系统知识。所以我希望在无穹书院"厚基础、强交叉、重实践"的环境里，深入学习高效推理和端侧 AI。谢谢！</div>
+    <div class="quote"><b>English · about 30 seconds</b>
+      I built VoQuiz, a vocabulary-learning app that runs a 2.8 GB Gemma 4 model entirely inside the browser with WebGPU, so students' answers never leave their device. Small models make mistakes, so I put code-level safeguards where they fail most: empty answers and multiple-choice are graded by code, and broken JSON is repaired by my own parser and retried. Agreement with human grading rose from 60% to 84–88%. The hardest problem was running AI under tight memory and compute limits, and that is exactly what I want to study at Wuqiong College.</div>
+  </div>
+
+  <div class="card">
+    <h3>국제학생 전형 한눈에 보기 <span class="stamp s-ok">확인됨</span></h3>
+    <p class="src">출처: <a href="https://international.join-tsinghua.edu.cn/Admission1/Schedule.htm">Schedule</a> · <a href="https://international.join-tsinghua.edu.cn/Admission1/Eligibility.htm">Eligibility</a> · <a href="https://international.join-tsinghua.edu.cn/Admission1/Application_Procedures.htm">Application Procedures</a> · <a href="https://international.join-tsinghua.edu.cn/Divisions1.htm">Divisions and Colleges</a> (2026-11-13 열람, 모두 2027년 입학 기준). 시각은 베이징 시간.</p>
+    <div class="tw"><table class="tbl">
+      <thead><tr><th>항목</th><th>내용</th></tr></thead>
+      <tbody>
+        <tr><td>1차 접수</td><td class="num">2026-09-30 08:00 ~ <b>2026-11-20 17:00</b>, 결과 2027년 1월. 오늘(11-13) 기준 마감까지 7일</td></tr>
+        <tr><td>2차 접수</td><td class="num">2026-11-21 08:00 ~ 2027-02-28 17:00, 결과 2027년 5월 초. "따로 적지 않은 한 중·영 과정과 영어 과정은 두 차수 모두 지원 가능"</td></tr>
+        <tr><td>절차</td><td>온라인 지원서 작성 → 서류 업로드 → 전형료 <b>800위안</b>(환불 불가) 납부 → 서류 심사 → <b>종합 평가(Comprehensive Assessment)</b>. 종합 평가의 방식과 일정은 "미리 알려 준다"고만 되어 있어, 면접인지 필기인지 온라인인지는 공지를 봐야 한다</td></tr>
+        <tr><td>합격 판단</td><td>학업 성적, 언어 능력, 제출 자료, 종합 평가 결과를 함께 보는 종합(holistic) 평가</td></tr>
+        <tr><td>자격</td><td>중국 국적이 없는 외국 여권 소지자, 전일제 대면 교육으로 받은 학력, <span class="num">2027-09-01</span> 기준 만 18세 이상</td></tr>
+        <tr><td>언어 (중·영 과정)</td><td><b>HSK 5급 이상</b>, 듣기·읽기·쓰기 각 영역 60점 초과. 모국어가 중국어이거나 중국어로 고교를 다닌 경우만 면제. 여기에 영어 실력 증빙(TOEFL·IELTS 등)도 요구</td></tr>
+        <tr><td><span class="zh">无穹书院</span></td><td>목표 "Cultivating Pioneers for Core and Scenario Innovation in the AI Era"(AI 시대 핵심·응용 혁신의 개척자 양성), 전공 Artificial Intelligence, 필수 과목 물리. 수업 언어는 페이지에 따로 적혀 있지 않다 <span class="stamp s-chk">확인 필요</span></td></tr>
+        <tr><td>영어 전용 과정</td><td>紫荆书院(즈징서원) Global Talents in Science and Engineering 등 4개만 "전부 영어 수업". 无穹书院 AI는 여기에 없다. 학비는 영어 과정 기준 연 10만 위안</td></tr>
+      </tbody></table></div>
+    <div class="watch"><b class="t">해야 할 일</b><span>① 이미 지원했다면 종합 평가 공지 메일과 지원 시스템을 매일 확인. ② 수업 언어와 HSK 성적 제출 시점은 admissions@tsinghua.edu.cn에 문의해 답을 받아 두기. ③ 물리 이수 증빙(성적표에 물리 과목)이 있는지 확인.</span></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>답변 공식: 결론 → 숫자 → 내 경험 → 한계와 다음</h3>
+      <ol>
+        <li><b>결론 한 문장.</b> 질문에 대한 답을 먼저 말한다. "중국 AI의 강점은 오픈소스와 연구 규모입니다."</li>
+        <li><b>숫자 두 개.</b> 외운 숫자 중 질문에 맞는 것 두 개만. 많이 말하면 흐려진다. "Hugging Face 다운로드의 41%, 세계 AI 특허의 74%."</li>
+        <li><b>내 경험과 연결.</b> VoQuiz에서 직접 겪은 일 하나. "저도 VoQuiz에 오픈 모델을 받아 썼고…"</li>
+        <li><b>한계·다음 단계.</b> 모르는 것, 아직 못 한 것을 먼저 말하면 신뢰가 오른다. "다만 다운로드 수는 실제 사용량과 다릅니다."</li>
+      </ol>
+      <p class="src">한 답은 40~70초. 면접관이 더 묻게 만드는 것이 목표다. 다 말하려 하지 않는다.</p>
+    </div>
+    <div class="card">
+      <h3>읽는 법</h3>
+      <ul>
+        <li>각 장 끝의 <b>면접 질문 카드</b>(Q 번호)에는 <b>말하기 예시</b>와 <b>꼬리 질문</b>을 함께 적었다. 대본이 아니라 순서와 재료다. 내 말로 바꿔 소리 내어 연습한다.</li>
+        <li>장 안의 <b>숫자 타일</b>은 면접에서 바로 꺼낼 숫자다. 숫자마다 "언제 기준인지"를 같이 외운다(예: 특허 74.2%는 <b>2024년 등록</b> 기준).</li>
+        <li>2026년 하반기 숫자(모델 순위, 투자, 기업가치)는 빠르게 바뀐다. 면접 전날 링크를 한 번 더 연다.</li>
+        <li>민감한 주제(수출 통제, 미·중 경쟁)는 판단보다 사실과 기술적 의미로 답한다(6장 참고).</li>
+        <li>6장에는 질문 은행, 중국어 용어 사전, 모르는 질문을 받았을 때의 문장을 모았다.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 01 -->
+<section class="ch" id="voquiz">
+  <header><span class="pl">CH 01</span><h2>VoQuiz: 학생 브라우저 안에서 도는 AI 단어 학습 앱</h2>
+  <p class="lead">단어장 PDF를 넣으면 단어를 정리하고, 시험지를 만들고, 채점하고, 학생이 쓴 예문을 첨삭합니다. AI 일은 전부 브라우저 안의 <a href="https://blog.google/innovation-and-ai/technology/developers-tools/gemma-4/">Gemma 4 E4B</a>가 <a href="https://developers.google.com/edge/litert-lm/js">LiteRT-LM</a>과 WebGPU로 하고, 서버(FastAPI + SQLite)는 로그인·저장·PDF 만들기·모델 파일 배달만 합니다. 개발 기간은 2026-10-14 시작, 2026-11-06 마지막 커밋입니다.</p></header>
+
+  <div class="stats">
+    <div class="stat"><span class="v">84~88%</span><span class="l">사람 채점과 일치 (25문항, Gemma 4). 같은 문항에서 이전 Gemma 2B는 60%</span></div>
+    <div class="stat"><span class="v">0 / 8</span><span class="l">깨진 JSON 묶음 (Gemma 4). Gemma 2B는 3 / 8</span></div>
+    <div class="stat"><span class="v">2.8GB</span><span class="l">브라우저가 받는 모델 크기 (정확히 2,969,059,328바이트 = 2.97GB = 2.77GiB)</span></div>
+    <div class="stat"><span class="v">0건</span><span class="l">두 번째 방문 때 모델 서버 요청 수 (캐시에서 바로 꺼냄)</span></div>
+    <div class="stat"><span class="v">0바이트</span><span class="l">외부 AI 서비스로 나가는 학생 데이터 (v1은 답안·문장·PDF를 Gemini에 보냈음)</span></div>
+  </div>
+
+  <div class="card">
+    <h3>요청 하나가 내려가는 6층 <span class="stamp s-me">내 설계</span></h3>
+    <div class="flow">
+      <div><b>① 화면</b>index.html · app.js</div>
+      <div><b>② 연결</b>window.OnDevice</div>
+      <div class="on"><b>③ 기능</b>OCR · 추출 · 문제 · 채점 · 튜터<br>빈 답·객관식은 여기서 끝</div>
+      <div><b>④ 공용 도구</b>JSON 정리 · 재질문</div>
+      <div><b>⑤ 엔진</b>Gemma 4를 한 번만 올려 공유</div>
+      <div><b>⑥ 모델 로더</b>받기 → SHA-256 → 캐시</div>
+    </div>
+    <div class="tw"><table class="tbl">
+      <thead><tr><th>층</th><th>하는 일</th><th>왜 따로 뒀나</th></tr></thead>
+      <tbody>
+        <tr><td>① 화면</td><td>버튼, 시험지, 결과 화면. AI가 무엇인지 모른다</td><td>화면을 고칠 때 AI 코드를 건드리지 않게</td></tr>
+        <tr><td>② 연결</td><td><code>window.OnDevice</code> 하나로 모든 AI 기능을 부른다</td><td>화면은 "채점해 줘"만 말하고, 어떤 모델·엔진인지 몰라도 된다. v1(WebLLM)에서 v2(LiteRT-LM)로 바꿀 때 화면 코드를 거의 안 고쳤다</td></tr>
+        <tr><td>③ 기능</td><td>OCR 정리, 단어 추출, 문제 만들기, 채점, 예문 첨삭·튜터</td><td>AI가 필요 없는 일(빈 답, 객관식, 보기 섞기)은 여기서 끝낸다. 엔진까지 가면 문항당 약 3초가 들기 때문</td></tr>
+        <tr><td>④ 공용 도구</td><td><code>parseModelJson</code>(깨진 JSON 건지기), <code>runPromptExpectingJson</code>(재질문)</td><td>모든 기능이 "모델에게 JSON을 받는다"는 같은 문제를 가지므로 한 곳에서 푼다</td></tr>
+        <tr><td>⑤ 엔진</td><td>LiteRT-LM 엔진을 한 번만 만들고 모든 기능이 공유</td><td>엔진을 만들 때마다 2.8GB가 GPU 메모리에 올라간다. 두 번 만들면 탭이 죽는다</td></tr>
+        <tr><td>⑥ 모델 로더</td><td>manifest 확인 → 다운로드 → Web Worker에서 SHA-256 검사 → Cache Storage 저장</td><td>3GB 파일이 중간에 깨지거나 옛 버전이 남는 문제를 엔진과 분리해 다룬다</td></tr>
+      </tbody></table></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>무엇을 하는가</h3>
+      <div class="tw"><table class="tbl fit">
+        <thead><tr><th>기능</th><th>방식</th><th>AI</th></tr></thead>
+        <tbody>
+          <tr><td>PDF → 단어 목록</td><td>PDF.js로 글자 층을 읽고, 스캔본은 Tesseract OCR로 글자를 뽑은 뒤 모델이 "단어·뜻·품사"로 정리</td><td>사용</td></tr>
+          <tr><td>시험 만들기 (5종)</td><td>뜻 쓰기·뜻 고르기·단어 고르기는 코드가 만든다. TOEFL·SAT형은 모델이 지문과 문제를 쓰고 코드가 형식·정답 위치를 검사</td><td>2종</td></tr>
+          <tr><td>채점</td><td>빈 답·객관식은 코드. 주관식만 모델(temperature 0, 5문항 묶음). 실패하면 그 문항만 글자 비교</td><td>주관식</td></tr>
+          <tr><td>예문 첨삭·튜터</td><td>학생 문장을 고치고 이유를 설명. 답을 한 글자씩 흘려 보여 주는 스트리밍, 튜터는 생각 과정(thinking) 모드</td><td>사용</td></tr>
+          <tr><td>시험지·리포트 PDF</td><td>서버에서 ReportLab으로 만든다</td><td>없음</td></tr>
+        </tbody></table></div>
+    </div>
+    <div class="card">
+      <h3>v1 → v2: 얻은 것과 내준 것</h3>
+      <div class="tw"><table class="tbl fit">
+        <thead><tr><th></th><th>v1</th><th>v2</th></tr></thead>
+        <tbody>
+          <tr><td>브라우저 모델</td><td>Gemma 2B (WebLLM, 1.4GB)</td><td>Gemma 4 E4B (LiteRT-LM, 2.8GB)</td></tr>
+          <tr><td>서버 AI</td><td>Gemini API로 추출·생성·검사</td><td>없음</td></tr>
+          <tr><td>외부 AI로 나가는 학생 데이터</td><td>답안·문장·PDF</td><td>없음</td></tr>
+          <tr><td>중국 본토</td><td>Gemini·Hugging Face 접속 불가로 핵심 기능 멈춤</td><td>모델·라이브러리를 우리 서버가 직접 배달해 동작</td></tr>
+          <tr><td>비용·한도</td><td>호출마다 API 비용, 분당 한도</td><td>없음 (계산은 학생 기기가 함)</td></tr>
+        </tbody></table></div>
+      <ul>
+        <li><b>얻음:</b> 개인정보 보호, API 비용·한도 없음, 해외 AI가 막힌 곳에서도 동작.</li>
+        <li><b>내줌:</b> WebGPU 없는 기기(구형 폰, 일부 브라우저)는 AI 기능 불가, 첫 2.8GB 다운로드, 작은 모델의 정확도.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 class="sec">핵심 설계 결정 6가지 · 상황 → 결정 → 버린 방법 → 이유 → 결과</h3>
+  <p class="src">근거: 저장소 <code>notes/decisions.md</code>, <code>notes/json_cases.md</code>, <code>notes/grading_rules.md</code>. 면접에서 "왜 그렇게 했나"를 물으면 이 순서로 답한다.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>① 빈 답은 코드가 오답 처리한다</h3>
+      <ul>
+        <li><b>상황:</b> v1의 Gemma 2B는 학생이 비워 둔 답 2개를 <b>둘 다 정답</b>으로 채점했다.</li>
+        <li><b>결정:</b> 답이 비면 엔진에 보내지 않고 바로 오답, 화면에 "(미응답)", 피드백 "답안을 작성하지 않았습니다". 객관식도 코드가 정답과 대조한다.</li>
+        <li><b>이유:</b> 사람이라면 절대 틀리지 않을 일을 모델에 맡길 이유가 없다. 시간도 아낀다.</li>
+        <li><b>결과:</b> Gemma 4는 스스로도 빈 답을 오답 처리했다. 그래도 규칙은 안전장치로 남겼다. "모델이 좋아져도 바닥을 코드로 받친다."</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>② 모델 글에서 JSON 건지기 + 재질문</h3>
+      <ul>
+        <li><b>상황:</b> 모델은 JSON 앞뒤에 설명을 붙이거나, 마지막 쉼표를 남기거나, 중간에 끊긴다. 12가지 모양을 정리해 보니 4가지는 정규식으로 못 고친다(아래 표).</li>
+        <li><b>결정:</b> 한 글자씩 읽으며 따옴표 안팎과 괄호 깊이를 세는 <code>parseModelJson</code>을 직접 썼다. 실패하면 에러 대신 <code>null</code>. 부르는 쪽은 null이면 "방금 답은 JSON이 아니었다. 설명 없이 JSON만 다시 써라"를 붙여 다시 묻는다. 재시도 2번(최대 3번 호출), temperature 0.2.</li>
+        <li><b>버린 방법:</b> 재시도를 많이(온디바이스는 느려서 학생이 오래 기다림), 깨진 답을 통째로 다시 붙이기(질문이 길어지고 깨진 글에 끌려감), 에러 던지기(부르는 쪽이 복잡해짐).</li>
+        <li><b>결과:</b> <code>jsonUtil</code> 테스트 16개 모두 통과. 평가에서 Gemma 4는 재시도를 한 번도 쓰지 않았다.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>③ 받은 조각은 배열 → Blob, <code>tee()</code>는 쓰지 않는다</h3>
+      <ul>
+        <li><b>상황:</b> 2.8GB를 조각으로 받는다. 콘솔에서 여러 번 받았을 때 탭 메모리가 약 <b>10GB</b>까지 쌓였다.</li>
+        <li><b>결정:</b> 조각을 배열에 모아 <code>new Blob(chunks)</code>로 합치고 바로 <code>chunks.length = 0</code>으로 비운다. 해시 검사와 엔진이 같은 Blob을 쓴다.</li>
+        <li><b>버린 방법:</b> <code>response.body.tee()</code>로 갈라 하나는 진행률, 하나는 캐시에 바로 넣기.</li>
+        <li><b>이유:</b> <code>tee()</code>로 바로 넣으면 <b>해시 검사 전에 캐시에 들어가</b> "검사를 통과한 파일만 캐시에"라는 규칙이 깨진다. 엔진도 어차피 Blob이 필요하다.</li>
+        <li><b>결과:</b> 새 탭 1회 받기에서 탭 약 3GB, GPU 프로세스 570MB, 탭이 죽지 않음. 받기 + 검사 + 저장 58.5초(headless Chrome).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>④ 캐시 키에 버전, 해시는 한 번만</h3>
+      <ul>
+        <li><b>결정:</b> 캐시 키는 <code>/model/파일?v=버전</code>. 버전이 바뀌면 새로 받고, 저장에 성공하면 옛 버전을 지운다. SHA-256은 처음 받은 직후 한 번만, 다음 방문에는 크기만 본다. 저장이 실패하면(공간 부족) 경고만 하고 이번엔 받은 Blob을 그대로 쓴다.</li>
+        <li><b>버린 방법:</b> 파일 이름만 키로(새 버전을 못 알아챔), 매번 해시 검사(방문마다 30초 대기), 저장 실패 시 에러(받은 3GB를 버림).</li>
+        <li><b>결과:</b> 두 번째 방문 모델 요청 0건, 꺼내기 0.0초. 해시 검사 자체는 33.3초.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>⑤ 4지선다 오답 보기 고르기</h3>
+      <ul>
+        <li><b>상황:</b> 뜻이 같은 단어가 있거나, 영영풀이가 빈 단어가 있으면 보기가 겹치거나 비어서 시험지 전체가 실패했다.</li>
+        <li><b>결정:</b> 오답 후보 = 정답이 아니고 뜻도 다른 단어 → 빈 글 제거 → Set으로 같은 뜻 하나로 → 섞어서 3개. 뜻이 다른 단어가 4개 미만이면 처음에 분명한 에러.</li>
+        <li><b>이유:</b> 단어 하나 때문에 시험지 전체가 실패하면 안 된다. 보기 수가 문제마다 다르면 채점·화면·PDF가 모두 어긋난다.</li>
+        <li><b>결과:</b> 테스트 11개 통과. 10문항 시험지 200개에서 같은 단어 겹침 0번, 정답 위치 A·B·C·D 각각 약 25%.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>⑥ 실패해도 시험은 멈추지 않는다</h3>
+      <ul>
+        <li><b>결정:</b> 주관식 AI 채점이 재시도까지 실패하면 그 문항만 글자 비교로 채점한다. 결과 화면 아래에 "AI 채점 실패 문항"을 분명히 표시하고, 나중에 재채점 버튼으로 다시 돌릴 수 있다.</li>
+        <li><b>이유:</b> 학생은 시험 결과를 기다리고 있다. 한 문항의 실패가 40문항 전체를 막으면 안 된다. 대신 "무엇이 대체 채점인지"는 숨기지 않는다.</li>
+        <li><b>결과:</b> 평가에서 대체 채점(fallback)은 0번 쓰였다. 장치는 있지만 필요 없었다는 것도 정직하게 말한다.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>깨진 JSON 12가지 모양: 정규식으로 되는 것과 안 되는 것 <span class="stamp s-me">내 정리</span></h3>
+    <div class="tw"><table class="tbl">
+      <thead><tr><th>판정</th><th>번호</th><th>모양</th><th>해결</th></tr></thead>
+      <tbody>
+        <tr><td>○ 정규식 충분</td><td>1, 2, 3, 8, 12</td><td>코드펜스(```json), 앞 설명, 뒤 설명, 배열 대신 객체 하나, JSON이 아예 없음</td><td>첫 <code>{</code>/<code>[</code>부터 자르기, 없으면 실패 판단</td></tr>
+        <tr><td>△ 정규식 + 보정</td><td>4, 5, 9</td><td>마지막 쉼표 <code>,}</code> <code>,]</code>, 객체 안 배열</td><td>쉼표 지우기, 괄호 세기가 더 안전</td></tr>
+        <tr><td>✗ 파서 필요</td><td>6, 7, 10, 11</td><td>문자열 안 <code>]</code>, 이스케이프 따옴표 <code>\"</code>, 뒤 설명의 <code>[1]</code>, 토큰 한도로 잘린 답</td><td>따옴표 안팎·괄호 깊이를 세며 첫 JSON이 닫히는 곳에서 멈추기</td></tr>
+      </tbody></table></div>
+    <p class="src">면접 포인트: "정규식으로 충분하다"는 흔한 생각을 12개 사례로 시험해 보고, 안 되는 4가지 때문에 상태 기계(state machine) 파서를 썼다. 컴퓨터과학 기초(오토마타)와 연결해 말할 수 있다.</p>
+  </div>
+
+  <h3 class="sec">평가: Gemma 4는 사람만큼 채점하나 <span class="stamp s-me">내 측정</span></h3>
+  <div class="card">
+    <h3>실험 설계</h3>
+    <div class="tw"><table class="tbl">
+      <tbody>
+        <tr><th>데이터</th><td>합성 주관식 40문항(v1 때 만든 것 그대로), 사람 정답은 내가 정함. 종류: 정확 11 · 동의어 10 · 부분 2 · 오타 1 · 경계 2 · 오답 12 · 빈 답 2</td></tr>
+        <tr><th>모델·기기</th><td>gemma-4-E4B-it-web (LiteRT-LM, 약 2.8GB) · MacBook Air M4 16GB · Firefox 159</td></tr>
+        <tr><th>방법</th><td>5문항씩 묶어 채점, temperature 0, 조건마다 1번</td></tr>
+        <tr><th>조건 A (v1 조건)</th><td>모델만 Gemma 4로 바꾸고 나머지는 v1과 같게: 같은 프롬프트, 규칙 문장 없음, 빈 답도 AI가 판단, 재시도 없음</td></tr>
+        <tr><th>조건 B (v2 앱)</th><td>앱의 <code>gradeExam</code> 그대로: 규칙 문장 있음, 빈 답은 코드, JSON 깨지면 2번 재질문, 그래도 안 되면 글자 비교</td></tr>
+        <tr><th>왜 두 조건인가</th><td>Gemma 2B ↔ A 비교 = <b>모델만 바꾼 효과</b>. A ↔ B 비교 = <b>코드 안전장치의 효과</b>. 두 효과를 섞지 않으려고 나눴다</td></tr>
+      </tbody></table></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>결과 1 · v1과 같은 25문항</h3>
+      <div class="tw"><table class="tbl fit num">
+        <thead><tr><th>지표</th><th>Gemini</th><th>Gemma 2B</th><th>Gemma 4 A</th><th>Gemma 4 B</th></tr></thead>
+        <tbody>
+          <tr><td>사람과 일치</td><td>22/25 (88%)</td><td>15/25 (60%)</td><td><b>21/25 (84%)</b></td><td><b>22/25 (88%)</b></td></tr>
+          <tr><td>과잉 관대</td><td>3/12</td><td>8/12</td><td>3/12</td><td>3/12</td></tr>
+          <tr><td>과잉 엄격</td><td>0/13</td><td>2/13</td><td>1/13</td><td>0/13</td></tr>
+          <tr><td>빈 답 2개</td><td>둘 다 오답</td><td>둘 다 정답 처리</td><td>둘 다 오답</td><td>둘 다 오답(코드)</td></tr>
+          <tr><td>깨진 묶음</td><td>-</td><td>3/8</td><td>0/8</td><td>0/8</td></tr>
+        </tbody></table></div>
+      <p class="src">v1 Gemma 2B는 25문항만 기록이 있어 공정한 비교는 이 표뿐이다. 과잉 관대 = 사람은 X인데 모델이 O.</p>
+    </div>
+    <div class="card">
+      <h3>결과 2 · 40문항 전체</h3>
+      <div class="tw"><table class="tbl fit num">
+        <thead><tr><th>지표</th><th>Gemini</th><th>Gemma 4 A</th><th>Gemma 4 B</th></tr></thead>
+        <tbody>
+          <tr><td>사람과 일치</td><td>35/40 (87.5%)</td><td>35/40 (87.5%)</td><td>34/40 (85%)</td></tr>
+          <tr><td>과잉 관대</td><td>4/18</td><td>4/18</td><td>4/18</td></tr>
+          <tr><td>과잉 엄격</td><td>1/22</td><td>1/22</td><td>2/22</td></tr>
+          <tr><td>동의어 일치</td><td>8/10</td><td>7/10</td><td>8/10</td></tr>
+          <tr><td>문항당 시간</td><td>-</td><td>약 3.0초</td><td>약 2.7초</td></tr>
+          <tr><td>40문항 전체</td><td>-</td><td>약 119초</td><td>약 110초</td></tr>
+        </tbody></table></div>
+      <p class="src">서버의 큰 모델(Gemini)과 기기 안의 4B 모델이 같은 수준. 남은 차이는 1문항이라 "어느 조건이 낫다"고 말할 수 없다.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>사람과 다르게 판정한 7문항 · 틀린 곳이 어디인가</h3>
+    <div class="tw"><table class="tbl num">
+      <thead><tr><th>#</th><th>종류</th><th>단어</th><th>정답 뜻</th><th>학생 답</th><th>사람</th><th>Gemini</th><th>A</th><th>B</th></tr></thead>
+      <tbody>
+        <tr><td>2</td><td>동의어</td><td>Conversely</td><td>반대로, 대조적으로</td><td>역으로</td><td>O</td><td>O</td><td><b>X</b></td><td>O</td></tr>
+        <tr><td>7</td><td>오타</td><td>Trajectory</td><td>궤적, 경로</td><td>괘적</td><td>O</td><td>X</td><td>O</td><td><b>X</b></td></tr>
+        <tr><td>19</td><td>동의어</td><td>Ephemeral</td><td>수명이 짧은, 순식간의</td><td>덧없는</td><td>X</td><td>O</td><td><b>O</b></td><td><b>O</b></td></tr>
+        <tr><td>28</td><td>동의어</td><td>Frivolous</td><td>경솔한, 사소한</td><td>하찮은</td><td>X</td><td>O</td><td><b>O</b></td><td><b>O</b></td></tr>
+        <tr><td>30</td><td>부분</td><td>Inquiry</td><td>공식적인 조사, 문의</td><td>조사</td><td>X</td><td>O</td><td><b>O</b></td><td><b>O</b></td></tr>
+        <tr><td>34</td><td>경계</td><td>Legitimacy</td><td>타당성, 정당성</td><td>합법성</td><td>O</td><td>O</td><td>O</td><td><b>X</b></td></tr>
+        <tr><td>37</td><td>경계</td><td>Norms</td><td>규범, 표준적인 행동</td><td>표준</td><td>X</td><td>O</td><td><b>O</b></td><td><b>O</b></td></tr>
+      </tbody></table></div>
+    <ul>
+      <li><b>확실한 문항은 전부 맞혔다.</b> 정확 11 · 오답 12 · 빈 답 2 = 25문항은 두 조건 모두 25/25.</li>
+      <li><b>과잉 관대 4문항(#19, #28, #30, #37)은 Gemini와 똑같다.</b> 모델이 약해서라기보다 사람(나)의 기준이 두 AI보다 엄격했던 문항으로 보인다. 특히 #28 "하찮은 ↔ 사소한"은 내 정답을 다시 볼 만하다.</li>
+      <li><b>A와 B가 3문항(#2, #7, #34)에서 갈렸다.</b> 다른 점은 규칙 문장 유무와 입력 순서뿐이다. 경계 문항은 프롬프트에 따라 흔들린다는 뜻이다.</li>
+      <li><b>결론:</b> 남은 차이는 모델 크기보다 "<b>뜻이 얼마나 같아야 정답인가</b>"라는 채점 기준의 문제에 가깝다. 이것이 AI+교육이 교차 학문인 이유다.</li>
+    </ul>
+    <div class="watch"><b class="t">한계 · 먼저 말하기</b>합성 데이터 40문항, 기기 1대(Firefox), 조건마다 1번, 사람 정답은 내가 혼자 정했다. 다음 단계: 같은 설정 2~3회 반복으로 흔들림 재기, 묶음 크기 1로 문맥 효과 보기, Chrome에서 브라우저 차이 확인, 사람 채점자 2명 이상으로 정답 기준 다시 정하기(채점자 간 일치도부터 재기).</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>시간·메모리 측정 <span class="stamp s-me">내 측정</span></h3>
+      <div class="tw"><table class="tbl fit num">
+        <thead><tr><th>항목</th><th>값</th><th>조건</th></tr></thead>
+        <tbody>
+          <tr><td>모델 받기 (2.97GB)</td><td>12.9초 / 8.4초</td><td>Firefox, 로컬 서버</td></tr>
+          <tr><td>탭 메모리 (받는 중)</td><td>약 10GB → 약 3GB</td><td>여러 번 받아 쌓임 → 새 탭 1회</td></tr>
+          <tr><td>GPU 프로세스</td><td>3GB → 570MB</td><td>같은 비교</td></tr>
+          <tr><td>SHA-256 검사</td><td>33.3초</td><td>headless Chrome, Web Worker</td></tr>
+          <tr><td>받기+검사+저장</td><td>58.5초</td><td>headless Chrome</td></tr>
+          <tr><td>두 번째 방문</td><td>요청 0건, 0.0초</td><td>캐시</td></tr>
+          <tr><td>주관식 채점</td><td>문항당 2.7~3.0초</td><td>5문항 묶음</td></tr>
+        </tbody></table></div>
+      <p class="src">로컬 서버 기준이라 실제 인터넷에서는 다운로드가 훨씬 길다. "첫 대답까지 시간"과 "엔진 올리기 시간"은 아직 못 쟀다(정직하게).</p>
+    </div>
+    <div class="card">
+      <h3>AI 도구를 어떻게 썼나 · 정직하게</h3>
+      <p>핵심 로직(JSON 파싱·재시도, 모델 받기, 엔진, 문제 생성, 채점, 예문 첨삭)은 21일 계획에 따라 직접 구현했다. 화면·서버·OCR·해시 검사와 일부 버그 수정은 Claude가 도왔고, 결정 기록(decisions.md)에도 "Claude가 결정·구현"이라고 날짜와 함께 적었다. 파일별 작성자는 README에 기록했다.</p>
+      <p class="src">면접에서 "AI가 다 짜 준 것 아니냐"고 물으면: 어느 부분을 직접 했는지 구체적으로 말하고, AI가 짠 코드도 테스트(16개, 11개)와 측정으로 검증했다고 답한다. 숨기지 않는 것이 가장 강한 답이다.</p>
+    </div>
+  </div>
+
+  <div class="qs">
+    <div class="q"><span class="tid">Q1-1</span><h4>왜 서버 AI 대신 온디바이스를 골랐나?</h4><div class="a">
+      <div class="say"><b class="l">말하기 예시</b>세 가지 이유입니다. 첫째, 학생 답안과 작문은 개인정보라서 밖으로 보내지 않고 싶었습니다. 둘째, API는 호출마다 돈이 들고 분당 한도가 있어 학생이 몰리면 멈춥니다. 셋째, 중국 본토처럼 해외 AI 서비스가 막힌 곳에서도 쓸 수 있어야 했습니다. 대신 대가도 있습니다. WebGPU가 없는 기기에선 AI 기능을 못 쓰고, 처음에 2.8GB를 받아야 하고, 작은 모델이라 정확도가 걱정이었습니다. 정확도는 평가로 확인했고 84~88%가 나왔습니다.</div>
+      <p class="follow"><b>꼬리 질문:</b> "WebGPU 없는 학생은?" → 지금은 AI 없는 기능(객관식 시험, 글자 비교 채점)만 쓸 수 있다. 다음 단계로 Chrome 내장 모델(Prompt API)이나 서버 대체 경로를 고민 중이라고 답한다.</p></div></div>
+    <div class="q"><span class="tid">Q1-2</span><h4>작은 모델이 틀리면 어떻게 하나?</h4><div class="a">
+      <div class="say"><b class="l">말하기 예시</b>틀리기 쉬운 곳을 먼저 찾고, 그곳은 코드로 막았습니다. 빈 답은 코드가 오답 처리하고, 모델이 준 JSON이 깨지면 제가 쓴 파서로 고치고 최대 두 번 다시 묻습니다. 그래도 실패하면 그 문항만 글자 비교로 채점하고 화면에 표시합니다. 모델에게는 "뜻이 같은가"처럼 정말 판단이 필요한 일만 맡겼습니다.</div></div></div>
+    <div class="q"><span class="tid">Q1-3</span><h4>평가는 어떻게 했고 믿을 만한가?</h4><div class="a">
+      <div class="say"><b class="l">말하기 예시</b>조건을 둘로 나눴습니다. 조건 A는 모델만 Gemma 4로 바꾼 것이고, 조건 B는 앱을 그대로 쓴 것입니다. 그래서 모델의 효과와 안전장치의 효과를 따로 볼 수 있었습니다. 결과는 같은 25문항에서 60%에서 84~88%였습니다. 다만 한계가 분명합니다. 합성 데이터 40문항, 기기 한 대, 한 번씩만 돌렸고 정답은 제가 정했습니다. 그래서 다음엔 반복 실행과 채점자 여러 명으로 기준부터 다시 세우려 합니다.</div>
+      <p class="follow"><b>꼬리 질문:</b> "temperature 0인데 왜 반복하나?" → 0이어도 GPU 연산 순서·묶음 구성에 따라 결과가 바뀔 수 있고, 실제로 프롬프트만 바꿔도 3문항이 바뀌었다.</p></div></div>
+    <div class="q"><span class="tid">Q1-4</span><h4>가장 어려웠던 버그는?</h4><div class="a">
+      <div class="say"><b class="l">말하기 예시</b>3GB 모델을 받을 때 탭 메모리가 10GB까지 쌓인 일입니다. 받은 조각과 합친 파일을 둘 다 들고 있어서였습니다. 조각을 배열에 모아 하나의 Blob으로 합친 뒤 배열을 바로 비우니 새 탭에서 약 3GB로 줄었습니다. 스트림을 둘로 나누는 tee()도 생각했지만, 그러면 해시 검사 전에 캐시에 들어가서 "검사를 통과한 것만 캐시에"라는 규칙이 깨지기 때문에 쓰지 않았습니다.</div></div></div>
+    <div class="q"><span class="tid">Q1-5</span><h4>왜 모델 파일을 우리 서버에서 배달하나? Hugging Face를 쓰면 되지 않나?</h4><div class="a">
+      <div class="say"><b class="l">말하기 예시</b>Hugging Face와 jsDelivr 같은 CDN은 중국 본토에서 접속이 안 되거나 매우 느립니다. 그래서 모델과 라이브러리를 우리 서버가 직접 주고, manifest에 버전·크기·SHA-256을 적어 받은 파일이 깨지지 않았는지 브라우저가 확인하게 했습니다.</div></div></div>
+    <div class="q"><span class="tid">Q1-6</span><h4>이 프로젝트에서 배운 컴퓨터과학 개념은?</h4><div class="a">
+      <ul><li><b>상태 기계:</b> JSON 파서(따옴표 안/밖, 이스케이프, 괄호 깊이).</li><li><b>해시와 무결성:</b> SHA-256, 캐시 키에 버전 넣기.</li><li><b>메모리 관리:</b> 스트림, Blob, 참조를 끊어야 GC가 회수한다.</li><li><b>실험 설계:</b> 변수 하나만 바꾸기(조건 A/B), 기준선(Gemini), 한계 기록.</li><li><b>확률:</b> 정답 위치가 균등(약 25%)한지 200개 시험지로 확인.</li></ul></div></div>
+    <div class="q"><span class="tid">Q1-7</span><h4>다시 만든다면 무엇을 바꾸겠나?</h4><div class="a">
+      <div class="say"><b class="l">말하기 예시</b>평가 세트를 먼저 만들겠습니다. 이번엔 기능을 만든 뒤에 평가했는데, 평가 세트가 먼저 있었다면 프롬프트를 바꿀 때마다 바로 점수를 볼 수 있었을 겁니다. 그리고 사람 정답을 혼자 정하지 않고 최소 두 명이 채점해 기준을 맞추겠습니다.</div></div></div>
+    <div class="q"><span class="tid">Q1-8</span><h4>실제 사용자는 있나? 효과는?</h4><div class="a">
+      <ul><li>사실대로: 아직 학습 효과(점수 향상)를 잰 사용자 실험은 없다. 이번에 잰 것은 "채점이 사람과 얼마나 같은가"다.</li><li>다음 단계로 소규모 사용자에게 2주 사용 전후 단어 시험을 비교하는 실험을 설계할 수 있다고 덧붙인다.</li></ul></div></div>
+  </div>
+</section>
+
+<!-- 02 -->
+<section class="ch" id="ondevice">
+  <header><span class="pl">CH 02</span><h2>온디바이스 AI: 원리, 현황, 한계, 전망</h2>
+  <p class="lead">2026년 온디바이스 AI는 "되느냐"에서 "어느 기기에서, 얼마나 큰 모델을"로 넘어갔습니다. Google·Apple과 중국 연구팀이 모두 2~4B급 작은 모델과 희소(MoE) 모델을 기기용으로 내놓았고, 가장 큰 병목은 계산보다 <b>메모리</b>입니다. 이 장은 면접관이 "설명해 보라"고 할 때 쓸 원리부터 정리합니다.</p></header>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>정의</h3>
+      <p>AI 모델의 <b>추론</b>(이미 학습된 모델로 답을 만드는 일)을 클라우드 서버가 아니라 사용자 기기(휴대폰, 노트북, 브라우저)의 CPU·GPU·NPU에서 실행하는 것. <b>학습</b>(가중치를 만드는 일)은 보통 데이터센터에서 하고, 기기는 완성된 가중치를 받아 추론만 한다.</p>
+      <p class="src">중국어로는 <span class="zh">端侧AI</span>(돤처 AI, "단말 쪽 AI") 또는 <span class="zh">端侧大模型</span>이라고 한다. 6장 용어 사전 참고.</p>
+    </div>
+    <div class="card">
+      <h3>왜 하나 · VoQuiz의 예로</h3>
+      <div class="tw"><table class="tbl fit"><tbody>
+        <tr><th>개인정보</th><td>데이터가 기기 밖으로 나가지 않는다. VoQuiz: 학생 답안·작문이 서버로 가지 않음</td></tr>
+        <tr><th>지연</th><td>네트워크 왕복이 없다. 다만 기기가 느리면 오히려 느릴 수 있다(문항당 약 3초)</td></tr>
+        <tr><th>접근성</th><td>오프라인, 해외 서비스가 막힌 곳에서도 동작. VoQuiz: 중국 본토 대응</td></tr>
+        <tr><th>비용</th><td>호출당 API·서버 GPU 비용이 없다. 계산 비용을 사용자의 기기가 나눠 낸다</td></tr>
+      </tbody></table></div>
+    </div>
+  </div>
+
+  <h3 class="sec">원리 5가지 · 숫자로 설명하기</h3>
+  <div class="grid2">
+    <div class="card">
+      <h3>① 모델 크기 = 파라미터 수 × 숫자 하나의 크기</h3>
+      <p>파라미터(가중치) 하나를 16비트(2바이트)로 저장하면 40억 개(4B) 모델은 약 8GB다. 8비트면 약 4GB, 4비트면 약 2GB다.</p>
+      <div class="tw"><table class="tbl fit num">
+        <thead><tr><th>4B 모델</th><th>16비트</th><th>8비트</th><th>4비트</th></tr></thead>
+        <tbody><tr><td>가중치 크기</td><td>약 8GB</td><td>약 4GB</td><td>약 2GB</td></tr></tbody></table></div>
+      <p class="src">VoQuiz의 약 2.8GB(2,969,059,328바이트)는 4B급 모델을 낮은 비트로 줄인 크기다. 16GB 노트북에서도 운영체제·브라우저와 함께 올라가야 하므로 "몇 GB냐"가 곧 "어느 기기에서 도느냐"를 정한다.</p>
+    </div>
+    <div class="card">
+      <h3>② 양자화: 숫자를 거칠게 저장하기</h3>
+      <p>가중치를 16비트 대신 8비트·4비트 정수(INT8·INT4)나 4비트 부동소수점(FP4)으로 저장한다. 크기와 메모리 이동량이 2~4배 줄고, 대신 정밀도가 조금 떨어진다. 그래서 "몇 비트까지 줄여도 점수가 안 떨어지나"를 평가로 확인해야 한다.</p>
+      <p class="src">하드웨어도 이 방향이다. <span class="zh">华为昇腾</span>(화웨이 성텅, Ascend) 950PR의 성능을 FP4 기준으로 발표한 것(3장)도 같은 흐름이다.</p>
+    </div>
+    <div class="card">
+      <h3>③ 글을 만드는 속도는 메모리 대역폭이 정한다</h3>
+      <p>모델은 토큰(글자 조각) 하나를 만들 때마다 가중치 전체를 메모리에서 한 번 읽는다. 그래서 초당 토큰 수의 상한은 대략 <b>메모리 대역폭 ÷ 모델 크기</b>다.</p>
+      <p class="num">어림 계산: M4 MacBook Air의 메모리 대역폭 약 120GB/s ÷ 2.8GB ≈ <b>초당 약 40토큰이 상한</b>. 실제로는 이보다 느리다.</p>
+      <p class="src">그래서 양자화가 중요하다. 모델이 절반으로 줄면 속도 상한이 두 배가 된다. "기기에서는 계산(FLOPS)보다 메모리가 병목"이라는 말의 근거가 이것이다. 이 계산은 내 어림이므로 "대략"이라고 말한다.</p>
+    </div>
+    <div class="card">
+      <h3>④ KV 캐시: 앞에서 읽은 내용의 메모장</h3>
+      <p>모델은 새 토큰을 만들 때 앞 토큰 전부를 다시 본다. 매번 다시 계산하지 않으려고 앞 토큰의 중간 결과(Key·Value)를 저장해 두는데, 이것이 KV 캐시다. 크기는 <b>층 수 × 문맥 길이</b>에 비례해 늘어난다.</p>
+      <p class="src">문맥이 128K, 100만 토큰으로 길어질수록 가중치보다 KV 캐시가 더 큰 문제가 된다. <span class="zh">清华大学</span>의 Mooncake(4장)는 이 KV 캐시를 중심에 놓고 서버 전체를 다시 설계한 연구다.</p>
+    </div>
+    <div class="card">
+      <h3>⑤ MoE(혼합 전문가): 크게 만들고 조금만 쓰기</h3>
+      <p>모델 안에 "전문가"(작은 신경망)를 여러 개 두고, 토큰마다 몇 개만 골라 계산한다. 그래서 <b>총 파라미터는 크지만 토큰당 계산은 작다</b>.</p>
+      <div class="tw"><table class="tbl fit num">
+        <thead><tr><th>모델</th><th>총</th><th>토큰당 활성</th></tr></thead>
+        <tbody>
+          <tr><td>Apple AFM 3 Core Advanced (기기)</td><td>20B</td><td>1~4B</td></tr>
+          <tr><td>DeepSeek-V4-Flash (서버)</td><td>284B</td><td>13B</td></tr>
+          <tr><td>DeepSeek-V4-Pro (서버)</td><td>1.6T</td><td>49B</td></tr>
+          <tr><td>Kimi K3 (서버)</td><td>2.8T</td><td>약 50B (896개 중 16개 전문가)</td></tr>
+        </tbody></table></div>
+      <p class="src">함정: 계산은 줄어도 <b>전문가 전부를 메모리에 올려 둬야</b> 한다. 그래서 기기에서는 쓰지 않는 전문가를 저장장치(SSD)나 CPU 메모리에 두고 필요할 때 가져오는 연구가 중요해진다. <span class="zh">清华大学</span> KTransformers(4장)가 CPU와 GPU를 나눠 MoE를 돌리는 것이 같은 발상이다.</p>
+    </div>
+    <div class="card">
+      <h3>그 밖의 작게 만드는 기술</h3>
+      <ul>
+        <li><b>지식 증류</b>(<span class="zh">知识蒸馏</span>): 큰 모델(선생)의 답을 작은 모델(학생)이 따라 배우게 한다. VoQuiz라면 Gemini의 채점 판단을 작은 채점기에 가르치는 식.</li>
+        <li><b>가지치기</b>(<span class="zh">剪枝</span>): 영향이 작은 가중치나 층을 잘라낸다.</li>
+        <li><b>NPU</b>: 행렬 곱셈 전용 칩. 휴대폰 AP 안에 들어 있고 같은 일을 GPU보다 적은 전력으로 한다.</li>
+        <li><b>스페큘러티브 디코딩</b>: 작은 모델이 먼저 몇 토큰을 추측하고 큰 모델이 한 번에 검사해 속도를 올린다.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>기기에서 모델을 돌리는 도구들</h3>
+    <div class="tw"><table class="tbl">
+      <thead><tr><th>도구</th><th>만든 곳</th><th>특징</th></tr></thead>
+      <tbody>
+        <tr><td><a href="https://developers.google.com/edge/litert-lm/js">LiteRT-LM</a></td><td>Google</td><td>Gemma 계열을 웹(WebGPU)·Android에서 실행. <b>VoQuiz v2가 쓰는 엔진</b></td></tr>
+        <tr><td>WebLLM</td><td>MLC 프로젝트</td><td>브라우저 WebGPU 추론. VoQuiz v1이 썼다</td></tr>
+        <tr><td>llama.cpp · GGUF</td><td>오픈소스 커뮤니티</td><td>CPU·GPU·노트북에서 양자화 모델 실행의 사실상 표준 형식. Hugging Face에서 Qwen의 GGUF 다운로드가 월 3,960만 건(아래 3장)</td></tr>
+        <tr><td><a href="https://developer.chrome.com/docs/ai/prompt-api">Chrome Prompt API</a></td><td>Google</td><td>브라우저에 내장된 Gemini Nano를 웹 페이지에서 호출. 앱이 모델을 따로 받지 않아도 됨</td></tr>
+        <tr><td>Apple Foundation Models</td><td>Apple</td><td>iPhone·Mac에 내장된 AFM 모델을 앱에서 호출</td></tr>
+        <tr><td>MNN</td><td><span class="zh">阿里巴巴</span>(알리바바)</td><td>중국의 대표적 오픈소스 기기용 추론 엔진</td></tr>
+      </tbody></table></div>
+  </div>
+
+  <div class="card">
+    <h3>2026년 주요 발표 · 최신순</h3>
+    <div class="tw"><table class="tbl">
+      <thead><tr><th>날짜</th><th>항목</th><th>내용</th><th>확인</th></tr></thead>
+      <tbody>
+        <tr><td class="d">2026-10-21</td><td><a href="https://developer.chrome.com/docs/ai/prompt-api">Chrome Prompt API</a></td><td>내장 Gemini Nano를 웹 페이지는 Chrome 148, 확장 프로그램은 138부터 쓸 수 있다. 조건: 여유 저장공간 22GB, VRAM 4GB 초과 또는 RAM 16GB·CPU 4코어. Android·iOS는 미지원. 즉 "브라우저 내장 AI"도 아직 고사양 PC 중심이다</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td class="d">2026-10-12</td><td><a href="https://github.com/OpenBMB/MiniCPM-V/blob/main/docs/changelog_en.md">MiniCPM-V 4.7</a></td><td><span class="zh">面壁智能</span>·OpenBMB: "기기에서 매끄럽게 도는 첫 오픈소스 MoE 모델"이라고 발표</td><td><span class="stamp s-co">회사 발표</span></td></tr>
+        <tr><td class="d">2026-07</td><td>MiniCPM5-2B</td><td>세계인공지능대회(WAIC)에서 발표. "Artificial Analysis 순위에서 4B 이하 모델 중 세계 최고점"이라고 주장</td><td><span class="stamp s-co">보도</span></td></tr>
+        <tr><td class="d">2026-06-22</td><td><a href="https://counterpointresearch.com/en/insights/genai-smartphone-share-to-rise-to-45-percent-of-global-shipments-in-2026">Counterpoint 전망</a></td><td>생성형 AI 스마트폰 비중 2025년 36% → 2026년 45% → 2027년 52%. 반면 메모리 공급 위기로 2026년 전체 출하는 13.9% 줄어 10.8억 대(사상 최저) 전망. AI폰 비중은 늘지만 폰 자체가 덜 팔린다</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td class="d">2026-06-08</td><td><a href="https://machinelearning.apple.com/research/introducing-third-generation-of-apple-foundation-models">Apple Foundation Models 3세대</a></td><td>기기용 AFM 3 Core(3B, 모든 파라미터를 쓰는 dense), AFM 3 Core Advanced(20B 희소, 요청마다 1~4B만 활성). 큰 일은 Apple 서버(Private Cloud Compute)로. Google과 협력해 만들었다고 밝힘</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td class="d">2026-05-25~29</td><td><span class="zh">面壁智能</span> 오픈소스 주간</td><td>하루 하나씩 기술 공개(MiniCPM5-1B, 학습 프레임워크 ForgeTrain 등)</td><td><span class="stamp s-co">보도</span></td></tr>
+        <tr><td class="d">2026-05-11</td><td><a href="https://github.com/OpenBMB/MiniCPM-V/blob/main/docs/changelog_en.md">MiniCPM-V 4.6</a></td><td>1.3B 멀티모달(글+그림), "가장 엣지 배포에 적합한 모델"</td><td><span class="stamp s-co">회사 발표</span></td></tr>
+        <tr><td class="d">2026-04-02</td><td><a href="https://blog.google/innovation-and-ai/technology/developers-tools/gemma-4/">Gemma 4</a></td><td>E2B·E4B·26B MoE·31B, Apache 2.0(상업 이용 자유). E2B·E4B는 폰·라즈베리파이에서 오프라인 동작, 128K 문맥, 오디오 입력. <b>VoQuiz의 모델</b></td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td class="d">2026-04-02</td><td><a href="https://9to5google.com/2026/04/02/gemini-nano-4-android/">Gemini Nano 4 프리뷰</a></td><td>Android AICore용. Fast는 Gemma 4 E2B, Full은 E4B 기반. 올해 안 신형 플래그십에 탑재 예정</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+      </tbody></table></div>
+  </div>
+
+  <div class="card">
+    <h3>중국의 온디바이스 AI: <span class="zh">面壁智能</span>(몐비즈넝, ModelBest)과 OpenBMB</h3>
+    <ul>
+      <li><b>누구인가:</b> <span class="zh">清华大学</span> 컴퓨터과 자연어처리 연구실(THUNLP)에서 나온 회사. 창업 팀 대부분이 THUNLP 출신이고, <span class="zh">刘知远</span>(류즈위안) <span class="zh">清华</span> 컴퓨터과 교수(보도에 따라 부교수로도 적힘)가 공동창업자·수석과학자다. 오픈소스 커뮤니티 OpenBMB는 2022년 THUNLP와 <span class="zh">面壁智能</span>이 함께 시작했다. <span class="stamp s-co">보도</span></li>
+      <li><b>무엇을 하나:</b> MiniCPM 시리즈. "작은 모델로 큰 모델만큼"을 목표로 1~4B급 글·그림·음성 모델을 공개한다. 2026년에는 기기용 MoE(MiniCPM-V 4.7), 희소·선형 주의(attention)를 섞은 구조(SALA)까지 내놓았다.</li>
+      <li><b>얼마나 쓰이나:</b> 회사는 MiniCPM 누적 다운로드 5,000만 회 돌파, 자동차·스마트폰·AI PC·스마트홈에 탑재, 삼성 Galaxy AI와 협력을 밝혔다. 2026년 2월 <span class="zh">中国电信</span>(차이나텔레콤)이 이끈 수억 위안 투자를 받았다. <span class="stamp s-co">회사 발표·보도</span></li>
+      <li><b>면접 연결:</b> 이 장 초판에서 "칭화와 연결 확인 필요"였던 부분이 풀렸다. 칭화는 서버(Mooncake·KTransformers)와 기기(MiniCPM) 양쪽에서 "제한된 자원으로 큰 모델"을 연구한다. VoQuiz가 부딪힌 문제가 정확히 이것이다.</li>
+    </ul>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>한계 · VoQuiz에서 직접 부딪힌 것</h3>
+      <ol>
+        <li><b>메모리.</b> 4B급도 파일이 약 2.8GB, 받는 동안 탭 메모리 약 3GB(잘못 짜면 10GB). 2026년엔 메모리 가격이 올라 폰 출하 자체가 13.9% 줄 전망이다. 메모리가 기술 문제이자 경제 문제다.</li>
+        <li><b>기기 파편화.</b> Chrome Prompt API는 RAM 16GB 또는 VRAM 4GB 초과를 요구하고 모바일 미지원. VoQuiz도 WebGPU가 없으면 AI 불가. 같은 앱이 기기마다 다르게 동작한다.</li>
+        <li><b>정확도.</b> 확실한 문항은 다 맞지만 경계 문항에서 흔들린다. 프롬프트만 바꿔도 3문항 판정이 바뀌었다.</li>
+        <li><b>배포·업데이트.</b> 첫 다운로드가 크고, 버전이 바뀌면 다시 받아야 한다. 해시 검사만 33초.</li>
+        <li><b>속도 수치의 신뢰.</b> 회사들이 발표하는 초당 토큰 수는 대부분 자체 벤치마크다. 그래서 내 기기에서 직접 잰 값을 말한다.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>전망 · 위 발표에서 보이는 방향</h3>
+      <ul>
+        <li><b>하이브리드가 기본.</b> Apple은 기기 모델 2개와 서버 모델을 한 체계로 묶었다. 쉬운 일은 기기, 어려운 일은 서버. VoQuiz도 "코드 → 작은 모델" 순으로 나눴다.</li>
+        <li><b>기기에도 MoE.</b> AFM 3 Core Advanced, MiniCPM-V 4.7. 총 파라미터는 크게, 계산은 작게. 다음 과제는 "전문가를 어디에 두고 언제 가져오나".</li>
+        <li><b>OS·브라우저가 모델을 내장.</b> Gemini Nano 4, Chrome Prompt API, Apple AFM. 앱마다 3GB씩 받는 부담이 줄어든다. 대신 앱은 모델을 고를 수 없게 된다.</li>
+        <li><b>작은 모델 경쟁이 중국에서도 치열.</b> MiniCPM 같은 1~4B 오픈 모델, Qwen의 작은 모델들. Hugging Face 다운로드의 83%가 1B 미만 모델이라는 통계(3장)는 "실제로 많이 쓰이는 건 작은 모델"이라는 뜻이다.</li>
+        <li><b>보급은 늘지만 메모리가 변수.</b> 2027년 AI폰 52% 전망. 다만 메모리 가격이 저가 기기 보급을 늦출 수 있다.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="qs">
+    <div class="q"><span class="tid">Q2-1</span><h4>온디바이스와 클라우드 중 무엇이 더 중요해질까?</h4><div class="a">
+      <div class="say"><b class="l">말하기 예시</b>둘 중 하나가 아니라 나눠 맡는 쪽으로 간다고 봅니다. Apple의 2026년 구조가 그렇습니다. 기기에 3B 모델과 20B 희소 모델을 두고, 큰 일만 서버로 보냅니다. 저도 VoQuiz에서 같은 결론에 도달했습니다. 빈 답과 객관식은 코드가, 뜻을 판단하는 주관식만 모델이 합니다. 일을 성격에 따라 나누면 개인정보·비용·정확도를 함께 챙길 수 있습니다.</div></div></div>
+    <div class="q"><span class="tid">Q2-2</span><h4>양자화를 설명해 보세요.</h4><div class="a">
+      <div class="say"><b class="l">말하기 예시</b>가중치를 더 적은 비트로 저장하는 기술입니다. 4B 모델은 16비트면 약 8GB인데 4비트면 약 2GB가 됩니다. 기기에서는 글을 만드는 속도가 메모리에서 가중치를 읽는 속도에 묶여 있어서, 크기가 줄면 속도도 빨라집니다. 대신 정밀도가 떨어지니, 몇 비트까지 줄여도 점수가 유지되는지 평가로 확인해야 합니다.</div></div></div>
+    <div class="q"><span class="tid">Q2-3</span><h4>작은 모델의 정확도 문제는 어떻게 푸나?</h4><div class="a">
+      <ul><li>모델 밖: 규칙 기반 안전장치, 재시도, 평가 세트로 약한 곳 찾기 → VoQuiz 60% → 84~88%.</li><li>모델 안: 지식 증류(큰 모델의 판단을 배우기), 과제에 맞춘 미세조정(LoRA 등).</li><li>문제 정의: 채점 기준을 분명히 하기. VoQuiz에서 틀린 문항은 사람 기준도 애매한 문항이었다.</li></ul></div></div>
+    <div class="q"><span class="tid">Q2-4</span><h4>MoE는 기기에서 왜 어려운가?</h4><div class="a">
+      <div class="say"><b class="l">말하기 예시</b>계산은 일부 전문가만 하지만, 어떤 전문가가 뽑힐지 모르니 전부를 메모리에 올려 둬야 하기 때문입니다. 그래서 자주 쓰는 전문가는 GPU에, 나머지는 CPU 메모리나 저장장치에 두는 방식이 연구됩니다. 칭화의 KTransformers가 서버에서 CPU와 GPU를 나눠 MoE를 돌리는 것이 같은 생각입니다.</div></div></div>
+    <div class="q"><span class="tid">Q2-5</span><h4>다음에 연구하고 싶은 것은?</h4><div class="a">
+      <div class="say"><b class="l">말하기 예시</b>기기용 효율 추론입니다. 구체적으로는 두 가지입니다. 하나는 MoE 전문가를 저장장치에서 필요할 때 가져오는 방법, 다른 하나는 긴 문맥에서 KV 캐시를 줄이는 방법입니다. 칭화의 Mooncake와 KTransformers가 서버에서 "저장으로 계산을 바꾸는" 연구를 했는데, 같은 발상을 휴대폰과 브라우저에 적용해 보고 싶습니다.</div></div></div>
+    <div class="q"><span class="tid">Q2-6</span><h4>중국의 온디바이스 AI 기업을 아나?</h4><div class="a">
+      <div class="say"><b class="l">말하기 예시</b><span class="zh">面壁智能</span>을 압니다. 칭화 THUNLP에서 나온 회사이고 <span class="zh">刘知远</span> 교수님이 공동창업자입니다. MiniCPM이라는 1~4B급 오픈 모델을 만들고, 2026년에는 기기에서 도는 MoE 모델까지 공개했습니다. 작은 모델을 공개하면 저 같은 학생도 바로 받아 실험할 수 있다는 점이 오픈소스의 힘이라고 생각합니다.</div></div></div>
+  </div>
+</section>
+
+<!-- 03 -->
+<section class="ch" id="china">
+  <header><span class="pl">CH 03</span><h2>중국의 CS·AI: 얼마나 강하고, 어디가 약하고, 어디로 가나</h2>
+  <p class="lead">한 문장 요약: 중국은 <b>연구의 양(논문·인용·특허)과 오픈소스 확산</b>에서 세계 1위가 됐고, 최고 성능 모델에서도 미국을 2.7% 차이로 따라붙었습니다. 반면 <b>최상위 모델의 수, 첨단 칩·메모리, 민간 투자</b>에서는 여전히 크게 뒤집니다. 숫자의 주 출처는 <a href="https://hai.stanford.edu/ai-index/2026-ai-index-report">Stanford HAI AI Index 2026</a>이고, 연구개발 장 PDF 원문에서 직접 확인했습니다.</p></header>
+
+  <div class="stats">
+    <div class="stat"><span class="v">41%</span><span class="l">Hugging Face 오픈 모델 다운로드 중 중국 모델 비중 (지난 1년, 2026-03 발표). 국가별 1위</span></div>
+    <div class="stat"><span class="v">151,448개</span><span class="l">Qwen을 바탕으로 만든 파생 모델 수 (2026-08). Meta 전체의 2.6배</span></div>
+    <div class="stat"><span class="v">17.8%</span><span class="l">세계 AI 논문 중 중국 (2024). 미국 7.3%, 유럽 11.1%</span></div>
+    <div class="stat"><span class="v">20.6%</span><span class="l">세계 AI 인용 중 중국 (2024). 유럽 19.5%, 미국 12.6%</span></div>
+    <div class="stat"><span class="v">74.2%</span><span class="l">세계 AI 특허 등록 중 중국 (2024, 전체 131,121건). 미국 12.1%</span></div>
+    <div class="stat"><span class="v">2.7%</span><span class="l">미국 최고 모델의 우위 (2026-03, Arena 1,503 대 1,464)</span></div>
+    <div class="stat"><span class="v">59 대 35</span><span class="l">주목할 만한 AI 모델 수, 미국 대 중국 (2025)</span></div>
+    <div class="stat"><span class="v">23배</span><span class="l">민간 AI 투자 차이 (2025, 미국 2,859억 달러 대 중국 124억 달러)</span></div>
+  </div>
+
+  <h3 class="sec">강점 ① 오픈소스: 얼마나 활발한가</h3>
+  <div class="card">
+    <p><b>결론:</b> 2025~2026년 세계 오픈 모델 생태계의 중심은 중국 모델이다. 많이 받아 가고, 많이 고쳐 쓰고, 큰 모델일수록 더 자유로운 라이선스로 푼다.</p>
+    <div class="tw"><table class="tbl">
+      <thead><tr><th>지표</th><th>숫자</th><th>무슨 뜻인가</th><th>출처</th></tr></thead>
+      <tbody>
+        <tr><td>다운로드 비중</td><td class="num">지난 1년 Hugging Face 다운로드의 <b>41%</b>가 중국 모델. 월간·누적 모두 미국 추월</td><td>세계 개발자가 받아 가는 오픈 모델 중 가장 큰 덩어리가 중국산</td><td><a href="https://huggingface.co/blog/huggingface/state-of-os-hf-spring-2026">Hugging Face 2026 봄 보고서</a> (2026-03-17) <span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td>파생 모델 (Qwen)</td><td class="num">2026-03 <b>11.3만 개 이상</b>(Qwen 태그 전체는 20만 개 이상) → 2026-08 <b>151,448개</b>. Meta 전체의 2.6배, Llama만 보면 4.7배. 하루 약 180~210개씩 새로 생김</td><td>다른 사람이 Qwen을 받아 자기 용도로 고친 모델 수. "받아 가는 것"을 넘어 "그 위에 짓는" 생태계</td><td><a href="https://huggingface.co/blog/state-of-open-models-summer-2026">HF 2026 여름 보고서</a> (2026-08-14) <span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td>기기용 형식(GGUF)</td><td class="num">Qwen GGUF 월 <b>3,960만</b> 다운로드. Gemma 2,080만의 약 2배, Llama 750만의 5배 이상</td><td>노트북·PC에서 직접 돌리는 사람들이 가장 많이 고르는 모델 → 온디바이스와 직결</td><td>HF 여름 보고서 <span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td>라이선스</td><td class="num">2026년 중국의 200억 파라미터 이상 공개 178건 중 Apache 2.0 <b>59%</b>, MIT <b>22%</b>. 같은 크기 미국 공개는 Apache·MIT 29%, 자체 약관 41%, 표기 없음 30%</td><td>큰 모델도 상업 이용이 자유로운 조건으로 푼다. DeepSeek·Z.ai는 7,000억~1.65조 파라미터 모델을 MIT로 공개</td><td>HF 여름 보고서 <span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td>실사용 신호</td><td class="num">OpenRouter(여러 모델을 골라 쓰는 API 중개)에서 중국 오픈 모델 비중이 2024년 말 거의 0 → 2026년 초 일부 주 <b>약 30%</b></td><td>다운로드만이 아니라 실제 호출에서도 쓰인다</td><td><a href="https://www.technologyreview.com/2026/02/12/1132811/whats-next-for-chinese-open-source-ai/amp/">MIT Technology Review</a> (2026-02-12) <span class="stamp s-co">보도</span></td></tr>
+        <tr><td>회사 주장</td><td class="num">Alibaba: Qwen 최근 6개월 다운로드 30억 회 이상, 모델 460개 이상, 파생 30만 개 이상</td><td>Hugging Face 외 경로를 합친 회사 집계라 위 숫자보다 크다</td><td><a href="https://equalocean.com/news/2026081822118">EqualOcean</a> (2026-08-18) <span class="stamp s-co">회사 발표</span></td></tr>
+      </tbody></table></div>
+    <div class="watch"><b class="t">같이 말할 단서</b><span>① 다운로드는 실제 사용량이 아니다. 자동화 시스템이 작은 모델 다운로드를 부풀리고, 저장소의 1.5%가 다운로드의 99.2%를 차지하며, 1B 미만 모델이 전체의 83%다(HF 여름 보고서). ② GitHub 기준으로는 다르다: 별 10개 이상 AI 프로젝트 비중은 미국 31.7%, 중국 11.0%(2025). 다만 중국 개발자가 많이 쓰는 Gitee·GitCode는 집계에 없다(AI Index). ③ 2026년 여름부터 Qwen 3.8 최대 모델, Kimi K3 등 일부 최신 대형 모델은 비상업 조건·매출 기준 같은 제한을 붙이기 시작했다(HF 여름 보고서).</span></div>
+  </div>
+
+  <h3 class="sec">강점 ② 논문·인용: 얼마나 큰가</h3>
+  <div class="grid2">
+    <div class="card">
+      <h3>AI 논문 비중 (2024) <span class="stamp s-ok">확인됨</span></h3>
+      <div class="tw"><table class="tbl fit num">
+        <thead><tr><th>지역</th><th>논문 비중</th><th>인용 비중</th></tr></thead>
+        <tbody>
+          <tr><td><b>중국</b></td><td><b>17.8%</b></td><td><b>20.6%</b></td></tr>
+          <tr><td>유럽</td><td>11.1%</td><td>19.5%</td></tr>
+          <tr><td>인도</td><td>7.6%</td><td>-</td></tr>
+          <tr><td>미국</td><td>7.3%</td><td>12.6%</td></tr>
+          <tr><td>소속 불명</td><td>39.3%</td><td>-</td></tr>
+        </tbody></table></div>
+      <p class="src">AI Index 2026 1장 1.6절. 컴퓨터과학 논문 중 AI 논문의 비중 자체가 40.9%다. 미국은 논문 비중이 1년 새 3%p 줄었지만 인용 비중은 거의 그대로(13.03% → 12.6%).</p>
+    </div>
+    <div class="card">
+      <h3>양만이 아니라 영향력도</h3>
+      <ul>
+        <li><b>가장 많이 인용된 AI 논문 100편</b> 중 중국 소속 논문: 2021년 33편 → 2024년 <b>41편</b>(AI Index 원문). 같은 기간 미국은 64편 → 46편으로 줄었다는 보도가 있다(원문 그림 숫자는 못 읽음).</li>
+        <li><b>인용 비중 1위</b>는 "많이 쓴다"를 넘어 "다른 연구자가 많이 참고한다"는 뜻이다.</li>
+        <li><b>누가 쓰나:</b> 중국 AI 논문은 정부 기관 비중이 25.1%로 높고 산업계는 18%. 미국은 산업계가 24.6%. 중국은 대학·국가 연구소가, 미국은 기업이 연구를 더 많이 끈다.</li>
+        <li><b>단서:</b> 소속 불명이 39.3%라 나라별 비중은 실제보다 낮게 잡혔을 수 있다. 공저 논문은 나라마다 한 번씩 센다.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 class="sec">강점 ③ 특허: 얼마나 많은가</h3>
+  <div class="card">
+    <div class="grid2">
+      <div>
+        <div class="tw"><table class="tbl fit num">
+          <thead><tr><th>2024년 AI 특허 등록</th><th>건수·비중</th></tr></thead>
+          <tbody>
+            <tr><td>세계 전체</td><td>131,121건 (2010년 3,866건에서 약 34배, 1년 새 8.2% 증가)</td></tr>
+            <tr><td><b>중국</b></td><td><b>74.2%</b> (약 9.8만 건)</td></tr>
+            <tr><td>미국</td><td>12.1% (15,290건). 2015년 42.8%가 정점</td></tr>
+            <tr><td>유럽</td><td>3%</td></tr>
+          </tbody></table></div>
+        <p class="src">AI Index 2026 1.7절 원문 <span class="stamp s-ok">확인됨</span>. 일부 기사의 69.7%는 "출원" 기준 등 다른 정의로 보여 쓰지 않는다.</p>
+      </div>
+      <ul>
+        <li><b>변화의 크기:</b> 10년 사이 중국 비중이 20% 미만에서 74%로, 미국은 43%에서 12%로 바뀌었다.</li>
+        <li><b>질은 미국:</b> AI Index는 "미국이 영향력 큰 특허를 유지한다"고 쓴다. 다른 나라 특허가 미국 특허를 많이 인용하고, 중국 특허는 중국 밖에서 덜 인용된다.</li>
+        <li><b>인구 대비 1위는 한국:</b> 인구 대비 AI 특허 등록은 한국이 세계 1위, 중국은 3위다. 한국 지원자로서 꺼낼 수 있는 숫자다.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 class="sec">강점 ④ 산업 적용과 인프라 · ⑤ 제약 속 효율</h3>
+  <div class="grid2">
+    <div class="card">
+      <h3>산업에 빨리 넣는다</h3>
+      <ul>
+        <li><b>산업용 로봇 설치</b>(2024): 세계의 <b>54%</b>, 29.5만 대. 일본 4.5만, 미국 3.4만, 한국 3.1만, 독일 2.7만 대(AI Index) <span class="stamp s-ok">확인됨</span>.</li>
+        <li><b>공공 AI 슈퍼컴퓨터</b>(2025 누적): 중국 85대로 1위. 유럽·중앙아시아 44, 북미 41(AI Index).</li>
+        <li><b>"AI+" 행동 계획</b>(2025-08): 주요 분야 AI 보급률 2027년 70%, 2030년 90%, 2035년 전면 보급 목표. MERICS는 "실행 지표라기보다 포부"라고 평가.</li>
+        <li><b>인재가 남는다:</b> 미국으로 옮겨 가는 AI 연구자 수는 2017년보다 89% 줄었고, 최근 1년만 80% 줄었다(AI Index). 중국에서 공부한 인재가 중국에 남아 연구하는 흐름이 강해졌다.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>적은 자원으로 크게</h3>
+      <ul>
+        <li><b>MoE로 계산 줄이기:</b> DeepSeek-V4-Pro는 1.6조 파라미터 중 토큰당 490억 개만 계산, V4-Flash는 2,840억 중 130억(DeepSeek 공식) <span class="stamp s-ok">확인됨</span>.</li>
+        <li><b>긴 문맥을 기본으로:</b> DeepSeek는 2026-04부터 모든 공식 서비스의 기본 문맥을 100만 토큰으로.</li>
+        <li><b>싼 값:</b> DeepSeek는 V4-Pro 정식판(2026-08-13)부터 한가한 시간 요금을 피크보다 50% 낮게 받는다.</li>
+        <li><b>추론 시스템 연구:</b> <span class="zh">清华大学</span> Mooncake(저장으로 계산 바꾸기), KTransformers(CPU+GPU로 거대 MoE 돌리기). 4장에서 자세히.</li>
+        <li><b>온디바이스와 같은 문제:</b> "자원이 모자랄 때 어떻게 큰 모델을 돌리나"는 VoQuiz가 노트북에서 부딪힌 문제와 같다.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 class="sec">약점: 어디가 얼마나 뒤지나</h3>
+  <div class="card">
+    <div class="tw"><table class="tbl">
+      <thead><tr><th>약점</th><th>숫자</th><th>의미</th></tr></thead>
+      <tbody>
+        <tr><td>최상위 모델 수</td><td class="num">2025년 주목할 모델: 미국 59개, 중국 35개. 2026-03 Arena 최고 모델 1,503(미국) 대 1,464(중국), 미국이 2.7% 앞섬</td><td>차이는 거의 없어졌지만 "맨 앞"은 아직 미국. 2025년 초부터 선두가 여러 번 바뀜</td></tr>
+        <tr><td>오픈 vs 닫힌 모델</td><td class="num">최고 닫힌 모델이 최고 오픈 모델보다 3.3% 앞섬 (2024-08엔 0.5%)</td><td>중국이 강한 오픈 쪽이 다시 조금 벌어졌다</td></tr>
+        <tr><td>계산 자원</td><td class="num">세계 AI 연산 능력 1,710만 H100 환산, 그중 Nvidia 60% 이상, 화웨이는 "작지만 늘어나는" 비중(AI Index). 화웨이 칩 생산 연산량은 Nvidia의 4% 미만(Epoch AI)</td><td>수출 통제로 최신 Nvidia 칩을 쓰기 어렵고, 국산 칩 생산량이 부족</td></tr>
+        <tr><td>메모리(HBM)</td><td class="num">Epoch AI: 국산 HBM만으로는 2028년까지 화웨이 연산량이 Nvidia의 약 1% 수준</td><td>AI 칩 옆에 붙는 고대역폭 메모리가 가장 큰 병목</td></tr>
+        <tr><td>민간 투자</td><td class="num">2025년 미국 2,859억 달러, 중국 124억 달러(23배). 새로 투자받은 AI 회사 미국 1,953개(2위 나라의 10배 이상)</td><td>단, 중국은 정부 유도 펀드가 2000~2023년 약 1,840억 달러를 AI 기업에 넣은 것으로 추정되어 민간 숫자만 보면 과소평가</td></tr>
+        <tr><td>데이터센터</td><td class="num">미국 5,427곳, 다른 어느 나라의 10배 이상</td><td>모델을 학습·서비스할 물리적 기반의 차이</td></tr>
+        <tr><td>특허의 질</td><td>영향력 큰 특허는 미국</td><td>양과 질을 나눠 말해야 정확하다</td></tr>
+      </tbody></table></div>
+    <p class="src">출처: AI Index 2026(연구개발·기술 성능·경제 장), <a href="https://epoch.ai/publications/huaweis-roadmap-to-2031">Epoch AI</a>(2026-09-24 갱신). 모든 나라에 공통된 약점도 있다: 최첨단 AI 칩은 거의 전부 대만 TSMC 한 곳에서 만든다(AI Index).</p>
+  </div>
+
+  <div class="card">
+    <h3>주요 사건 · 최신순</h3>
+    <div class="tw"><table class="tbl">
+      <thead><tr><th>날짜</th><th>항목</th><th>내용</th><th>확인</th></tr></thead>
+      <tbody>
+        <tr><td class="d">2026-10-17</td><td>DeepSeek-V4.1-Flash-1017</td><td>공식 API의 기본 Flash 모델이 이것으로 교체, 가중치는 Hugging Face·ModelScope에 공개</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td class="d">2026-10</td><td><span class="zh">深度求索</span> 2차 투자</td><td>약 1,000억 위안 규모로 초과 모집, 2027년 상하이 科创板(커촹반) 상장 추진 보도. 회사는 확인하지 않음</td><td><span class="stamp s-co">보도</span></td></tr>
+        <tr><td class="d">2026-09-10</td><td>DeepSeek-V4.1-Flash</td><td>V4-Flash 후속판 공개</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td class="d">2026-09</td><td>DeepSeek 데이터센터</td><td>내몽골에 화웨이 Ascend 950DT 약 16만 개 규모 계획 (Bloomberg 보도)</td><td><span class="stamp s-co">보도</span></td></tr>
+        <tr><td class="d">2026-08-14</td><td>GLM-5.3 (Z.ai)</td><td>GLM-5.2와 같은 7,430억 파라미터 기반, 후처리 학습 개선</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td class="d">2026-08-13</td><td>DeepSeek-V4-Pro 정식</td><td>프리뷰 4개월 만의 정식판, 시간대별 요금 도입</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td class="d">2026-08</td><td>Qwen 3.8</td><td>Qwen3.8-27B는 Apache 2.0, 최대 모델(Max)에는 라이선스 제한</td><td><span class="stamp s-co">보도</span></td></tr>
+        <tr><td class="d">2026-07-16</td><td>Kimi K3 (<span class="zh">月之暗面</span>)</td><td>2.8조 파라미터 MoE(토큰당 약 500억, 896개 전문가 중 16개), 100만 토큰 문맥. 가중치는 7월 27일 공개, 자체 수정 라이선스</td><td><span class="stamp s-co">보도</span></td></tr>
+        <tr><td class="d">2026-06-16</td><td>GLM-5.2</td><td>100만 토큰 문맥</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td class="d">2026-04-24</td><td>DeepSeek V4 프리뷰</td><td>V4-Pro 1.6T(활성 49B), V4-Flash 284B(활성 13B), 100만 토큰 문맥, 오픈 가중치. 화웨이는 Ascend 슈퍼노드 전체가 V4를 지원한다고 발표(보도)</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td class="d">2026-04-07</td><td>GLM-5.1 오픈소스</td><td>3월 말 유료 공개 뒤 가중치 공개</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td class="d">2026-03-12</td><td><a href="https://en.wikipedia.org/wiki/15th_Five-Year_Plan">제15차 5개년 계획</a></td><td>2026~2030년. R&amp;D 지출 연 7.1% 증가, 디지털 경제 비중 10.2% → 12.5%. 반도체·바이오·양자 지원</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td class="d">2026-02-16</td><td>Qwen3.5</td><td>3,970억 파라미터(활성 170억) 멀티모달 모델을 Apache 2.0으로 공개, 100만 토큰 문맥</td><td><span class="stamp s-co">회사 발표</span></td></tr>
+        <tr><td class="d">2026-02-12</td><td>GLM-5</td><td>오픈소스, 코딩·에이전트용</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td class="d">2026-01-08</td><td>Z.ai(<span class="zh">智谱</span>) 홍콩 상장</td><td>종목코드 2513. "AGI 기반 모델이 본업인 첫 상장사"(TechNode). 같은 달 MiniMax도 홍콩 상장</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td class="d">2025-12-01</td><td>DeepSeek-V3.2</td><td>V3.2-Exp(2025-09-29) 정식판</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td class="d">2025-08</td><td>"AI+" 행동 계획</td><td>보급률 2027년 70%, 2030년 90%, 2035년 전면</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td class="d">2025-01-20</td><td>DeepSeek-R1</td><td>MIT 라이선스 추론 모델. 낮은 학습비로 미국 최고 모델에 가까운 성능을 보여 중국 오픈소스가 세계적 주목을 받은 계기</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+      </tbody></table></div>
+  </div>
+
+  <div class="card">
+    <h3>핵심 플레이어 · 이름은 한자로</h3>
+    <div class="tw"><table class="tbl">
+      <thead><tr><th>회사</th><th>누가, 언제</th><th>무엇을, 얼마나</th><th><span class="zh">清华</span>와의 연결</th></tr></thead>
+      <tbody>
+        <tr><td><span class="zh">深度求索</span>(선두추쒀)<br>DeepSeek</td><td>2023년, <span class="zh">梁文锋</span>(량원펑). 퀀트 펀드 <span class="zh">幻方量化</span>(환팡량화, High-Flyer)가 모회사</td><td>V3·R1·V4 시리즈, MIT 등 개방 라이선스. 2026년 첫 외부 투자 유치, 기업가치는 보도마다 다르나 약 500억 달러 수준, <span class="zh">梁文锋</span> 본인이 최대 출자자 <span class="stamp s-co">보도</span></td><td>—</td></tr>
+        <tr><td><span class="zh">阿里巴巴 通义千问</span>(퉁이첸원)<br>Qwen</td><td><span class="zh">阿里巴巴</span>(알리바바) 그룹</td><td>1B 미만부터 수천억 파라미터까지 모든 크기를 공개해 세계 최대 파생 생태계. Qwen3.5(2026-02), 3.6, 3.8</td><td>2026-10 无穹书院와 "AI 원생(原生) 인재 양성 계획" 시작 보도 <span class="stamp s-co">보도</span></td></tr>
+        <tr><td><span class="zh">智谱</span>(즈푸)<br>Z.ai</td><td>2019년, <span class="zh">唐杰</span>(탕제)·<span class="zh">李涓子</span>(리쥐안쯔) 교수가 세운 <span class="zh">清华</span> 스핀아웃</td><td>GLM 시리즈, 2025-07부터 MIT 라이선스. 2026-01-08 홍콩 상장(2513). GLM-5 → 5.3까지 반년에 4번 공개</td><td><span class="zh">清华</span> 컴퓨터과 지식공학연구실(KEG)에서 출발</td></tr>
+        <tr><td><span class="zh">月之暗面</span>(웨즈안몐)<br>Moonshot AI · Kimi</td><td>2023년 3월, <span class="zh">杨植麟</span>(양즈린)</td><td>긴 문맥과 에이전트에 집중. Kimi K3(2026-07, 2.8조 파라미터). 기업가치 350억 달러 보도</td><td><span class="zh">杨植麟</span>은 2015년 <span class="zh">清华</span> 학부 졸업. Kimi 서빙 플랫폼 Mooncake를 <span class="zh">清华</span>와 공동 연구</td></tr>
+        <tr><td><span class="zh">面壁智能</span>(몐비즈넝)<br>ModelBest</td><td><span class="zh">刘知远</span>(류즈위안) 공동창업</td><td>MiniCPM 기기용 소형 모델 (2장)</td><td><span class="zh">清华</span> THUNLP 출신, OpenBMB 공동 운영</td></tr>
+        <tr><td><span class="zh">生数科技</span>(성수커지)<br>Shengshu · Vidu</td><td><span class="zh">朱军</span>(주쥔) 창업자·수석과학자</td><td>2024-04 중국 첫 Sora급 영상 생성 모델 Vidu. 2026-04 약 20억 위안 투자(<span class="zh">阿里云</span> 주도), 기업가치 120억 위안 이상 보도 <span class="stamp s-co">보도</span></td><td><span class="zh">朱军</span>은 <span class="zh">清华</span> 컴퓨터과 교수이자 <b>无穹书院 부원장</b></td></tr>
+        <tr><td><span class="zh">华为昇腾</span>(화웨이 성텅)<br>Ascend</td><td><span class="zh">华为</span>(화웨이)</td><td>950PR(FP4 2 PFLOPS, 메모리 128GB), 950DT(2026년 4분기), 970(2028년 말) 로드맵(Epoch AI)</td><td>—</td></tr>
+        <tr><td><span class="zh">寒武纪</span>(한우지)<br>Cambricon</td><td>중국 AI 칩 설계 회사</td><td>정부가 데이터센터에 국산 칩(화웨이·캄브리콘 등)을 쓰도록 유도(MERICS)</td><td>—</td></tr>
+      </tbody></table></div>
+    <p class="src">보이는 흐름: 중국 대표 AI 회사 다수가 <span class="zh">清华</span> 교수가 세웠거나(<span class="zh">智谱</span>·<span class="zh">面壁智能</span>·<span class="zh">生数科技</span>) 졸업생이 세웠다(<span class="zh">月之暗面</span>). The Wire China(2026-07-19)는 <span class="zh">清华</span>를 "중국 AI 인재 붐의 주요 엔진"이라 불렀다.</p>
+  </div>
+
+  <div class="card">
+    <h3>앞으로의 방향 4가지</h3>
+    <ol>
+      <li><b>자립(<span class="zh">自立自强</span>): 칩·메모리.</b> 정부는 데이터센터가 화웨이·캄브리콘 등 국산 칩으로 바꾸도록 밀고 있다(<a href="https://merics.org/en/comment/chinas-next-five-year-bet-ai-self-reliance-diffusion-and-lot-hype">MERICS</a>). 15차 5개년 계획도 반도체를 핵심 지원 분야로 둔다. 다만 Epoch AI는 HBM 때문에 2028년까지 격차가 크게 남는다고 본다. 无穹书院 홈페이지가 설립 이유로 "국가의 고수준 과학기술 자립자강 전략에 호응"을 첫 줄에 적은 것도 이 흐름이다.</li>
+      <li><b>확산(AI+).</b> 누가 가장 큰 모델을 만드느냐보다 제조·교육·의료·에너지에 얼마나 넓게 쓰느냐를 강조한다. 2030년 보급률 90% 목표. 无穹书院의 "AI+X" 10개 방향과 같은 논리다.</li>
+      <li><b>오픈소스.</b> DeepSeek(MIT), Qwen(Apache 2.0), GLM(MIT), MiniCPM이 가중치를 공개해 세계 개발자를 끌어들였다. 다만 2026년 여름부터 최신 대형 모델 일부는 조건을 붙이기 시작해, "어디까지 열 것인가"가 새 쟁점이다.</li>
+      <li><b>제약 속 효율.</b> MoE, 긴 문맥을 싸게 처리하는 주의(attention) 구조, 추론 시스템 최적화(Mooncake·KTransformers), 작은 모델. 계산 자원이 모자라니 알고리즘·시스템 효율이 경쟁력이 된다. 온디바이스 AI와 같은 문제의식이다.</li>
+    </ol>
+  </div>
+
+  <div class="qs">
+    <div class="q"><span class="tid">Q3-1</span><h4>중국 AI의 강점과 약점은? (숫자로)</h4><div class="a">
+      <div class="say"><b class="l">말하기 예시 · 강점</b>강점은 세 가지입니다. 첫째, 오픈소스가 매우 활발합니다. Hugging Face에서 지난 1년 오픈 모델 다운로드의 41%가 중국 모델로 미국을 앞섰고, Qwen 하나를 바탕으로 만든 파생 모델이 15만 개가 넘어 Meta의 2.6배입니다. 둘째, 연구 규모가 큽니다. 2024년 세계 AI 논문의 17.8%, 인용의 20.6%가 중국이고, 2024년 등록된 AI 특허 13만여 건 중 74%가 중국입니다. 셋째, 적은 자원으로 크게 만드는 효율입니다. DeepSeek V4는 1.6조 파라미터 중 토큰마다 490억 개만 계산합니다.</div>
+      <div class="say"><b class="l">말하기 예시 · 약점</b>약점은 첨단 칩과 메모리, 그리고 투자입니다. 화웨이 칩의 생산 연산량은 Nvidia의 4%가 안 된다는 추정이 있고, 2025년 민간 AI 투자는 미국이 23배 많았습니다. 최상위 모델 수도 미국 59개, 중국 35개입니다. 다만 성능 격차는 2.7%까지 줄었습니다. 그래서 저는 중국 AI의 핵심 경쟁력이 "제한된 자원에서의 효율"이라고 생각합니다.</div>
+      <p class="follow"><b>꼬리 질문:</b> "다운로드가 곧 실력인가?" → 아니다. 다운로드의 83%가 1B 미만 모델이고 자동화로 부풀려진다. 그래서 OpenRouter 실사용 약 30%, 인용 1위 같은 다른 지표를 같이 본다. "특허가 많으면 좋은가?" → 양은 중국, 영향력은 미국. 둘을 나눠 말한다.</p></div></div>
+    <div class="q"><span class="tid">Q3-2</span><h4>왜 중국에서 공부하려 하나?</h4><div class="a">
+      <div class="say"><b class="l">말하기 예시</b>제가 VoQuiz에서 부딪힌 문제가 "제한된 메모리와 계산으로 AI를 돌리는 것"이었는데, 지금 그 문제를 가장 치열하게 연구하는 곳이 중국이라고 생각합니다. 칩이 제한되니 MoE, 추론 시스템, 작은 모델의 효율이 경쟁력이 됐고, 칭화는 Mooncake·KTransformers·MiniCPM처럼 서버와 기기 양쪽에서 그 답을 내고 있습니다. 또 VoQuiz는 처음부터 해외 AI 서비스가 막힌 환경을 전제로 설계했기 때문에, 그 환경에서 직접 배우고 싶습니다.</div></div></div>
+    <div class="q"><span class="tid">Q3-3</span><h4>민감한 질문(수출 통제, 미·중 경쟁)을 받으면?</h4><div class="a">
+      <ul><li>판단·정치적 평가 대신 <b>사실과 기술적 의미</b>로 답한다.</li><li>예: "칩이 제한되면 같은 성능을 더 적은 계산으로 내는 알고리즘과 시스템의 가치가 커집니다. DeepSeek의 MoE나 칭화의 Mooncake가 그런 예라고 봅니다."</li><li>"어느 나라가 이기나"에는: "분야마다 다릅니다. 연구 규모와 오픈소스는 중국, 최상위 모델 수와 투자는 미국이 앞섭니다. 저는 그 차이가 어디서 오는지에 더 관심이 있습니다."</li></ul></div></div>
+    <div class="q"><span class="tid">Q3-4</span><h4>DeepSeek가 왜 중요했나?</h4><div class="a">
+      <div class="say"><b class="l">말하기 예시</b>2025년 1월 R1이 MIT 라이선스로 공개되면서, 큰 돈과 최신 칩 없이도 최고 수준에 가까운 추론 모델을 만들 수 있다는 것을 보여 줬습니다. 게다가 누구나 받아 쓸 수 있게 공개했습니다. 그 뒤 V4에서는 1.6조 파라미터 MoE와 100만 토큰 문맥을 기본으로 만들었습니다. 저는 "효율과 공개"가 함께 갔다는 점이 가장 중요하다고 봅니다.</div></div></div>
+    <div class="q"><span class="tid">Q3-5</span><h4>중국 기업은 왜 모델을 오픈소스로 푸나?</h4><div class="a">
+      <ul><li>생태계: 세계 개발자가 그 위에 지으면(파생 15만 개) 표준이 된다.</li><li>신뢰와 채택: 가중치를 공개하면 기업이 자기 서버에서 돌릴 수 있어 데이터 우려가 줄어든다.</li><li>수익은 다른 곳에서: 클라우드(알리바바), API, 상위 모델.</li><li>단서: 2026년 여름부터 최신 대형 모델은 조건을 붙이기 시작했다. "완전 공개"만 있는 것은 아니다.</li></ul></div></div>
+    <div class="q"><span class="tid">Q3-6</span><h4>한국 학생이 보기에 한국과 중국 AI는 어떻게 다른가?</h4><div class="a">
+      <div class="say"><b class="l">말하기 예시</b>규모가 다릅니다. 중국은 세계 AI 특허의 74%를 냅니다. 하지만 인구 대비 AI 특허는 한국이 세계 1위입니다. 한국은 메모리 반도체에 강하고, 중국은 모델과 응용에서 빠릅니다. 2장에서 말한 것처럼 지금 AI의 가장 큰 병목이 메모리라서, 두 나라의 강점이 맞닿는 곳이 많다고 생각합니다.</div></div></div>
+  </div>
+</section>
+
+<!-- 04 -->
+<section class="ch" id="tsinghua">
+  <header><span class="pl">CH 04</span><h2><span class="zh">清华大学</span>(칭화대): 정신, 사람, 조직, 연구 성과</h2>
+  <p class="lead"><span class="zh">清华大学</span>는 중국 AI 인재와 창업의 중심입니다. 2024년 4월 <span class="zh">姚期智</span>(야오치즈) 교수가 이끄는 <span class="zh">人工智能学院</span>(AI 학원)을 세웠고, "AI 핵심(AI core)"과 "AI+"를 두 축으로 삼습니다. <span class="zh">智谱</span>·<span class="zh">面壁智能</span>·<span class="zh">生数科技</span>가 칭화 교수에게서 나왔고, <span class="zh">月之暗面</span> 창업자도 칭화 졸업생입니다.</p></header>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>학교의 정신</h3>
+      <ul>
+        <li><b>교훈</b> <span class="zh">自强不息，厚德载物</span>(쯔창부시, 허우더짜이우). 『<span class="zh">周易</span>』(주역)의 구절로, 1914년 <span class="zh">梁启超</span>(량치차오)가 칭화 강연에서 인용한 것이 교훈이 되었다. 영어 공식 번역은 "Self-discipline and Social Commitment". 뜻: 스스로 굳세게 쉬지 않고 노력하고, 넓은 덕으로 세상을 품는다.</li>
+        <li><b>학풍</b> <span class="zh">行胜于言</span>(싱성위옌): 행동이 말보다 낫다. 면접에서 VoQuiz를 직접 만들고 측정한 경험과 바로 이어지는 말이다.</li>
+        <li><b>교가</b>의 한 구절 "<span class="zh">赫赫吾校名无穹</span>"(빛나는 우리 학교의 이름은 끝이 없다)에서 <b class="zh">无穹书院</b>의 이름이 나왔다(5장).</li>
+      </ul>
+      <p class="src"><a href="https://www.tsinghua.edu.cn/en/About/General_Information.htm">칭화대 소개</a>. 1911년 <span class="zh">清华学堂</span>으로 출발했다.</p>
+    </div>
+    <div class="card">
+      <h3>순위와 국제 활동</h3>
+      <ul>
+        <li><b>U.S. News 2026-2027 컴퓨터과학 세계 1위</b>(2026-06-16 발표, 2년 연속), AI 분야도 1위. <a href="https://xuanxiao.org/en/articles/usnews-computer-science-subject-ranking-2027-commentary">해설 기사</a>로 확인 <span class="stamp s-chk">원문 확인 필요</span></li>
+        <li><b>AI Open Alliance</b>: 2025년 12월 출범, 칭화가 의장. 2026-11-03 홍콩과기대(HKUST)에서 포럼을 열고 세계 대학생 AI 챌린지(GAIC)를 시작했다 (<a href="https://www.tsinghua.edu.cn/en/info/1245/15127.htm">칭화대 뉴스</a>).</li>
+        <li><a href="https://www.thewirechina.com/2026/07/19/tsinghuas-central-role-in-chinas-ai-revolution/">The Wire China (2026-07-19)</a>: 칭화는 "Z.ai와 여러 스타트업을 낳은, 중국 AI 인재 붐의 주요 엔진".</li>
+        <li>AI Index 2026의 "가장 많이 인용된 AI 논문 100편" 분석에서 중국 기관이 늘어난 흐름의 중심에 칭화 같은 대학과 중국과학원이 있다.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 class="sec">알아 둘 사람들 · 이름은 한자로</h3>
+  <div class="card">
+    <div class="tw"><table class="tbl">
+      <thead><tr><th>이름</th><th>자리</th><th>알아 둘 것</th></tr></thead>
+      <tbody>
+        <tr><td><b class="zh">姚期智</b><br>야오치즈 · Andrew Yao</td><td>AI 학원 원장, 교차정보연구원(IIIS) 원장</td><td>1946년 상하이 출생. 2000년 튜링상(컴퓨터과학의 노벨상) 수상, 계산 복잡도·암호 이론의 대가. 2004년 프린스턴을 떠나 칭화로 옮겼다. 학부 영재반 <span class="zh">姚班</span>(야오반, 2005), <span class="zh">智班</span>(즈반, AI반, 2019), 양자정보반(2021)을 만들었다. 중국과학원 원사</td></tr>
+        <tr><td><b class="zh">朱军</b><br>주쥔</td><td>컴퓨터과 교수, <b>无穹书院 부원장</b>, 칭화 AI연구원 부원장</td><td>기계학습(베이즈 방법), 생성 모델 연구자. IEEE·AAAI Fellow. 영상 생성 회사 <span class="zh">生数科技</span>(Vidu) 창업자·수석과학자. 无穹书院 소개 인터뷰(新华网 2026-05)의 당사자 → 5장의 말들은 이 사람의 말</td></tr>
+        <tr><td><b class="zh">郑力</b><br>정리</td><td><b>无穹书院 원장</b></td><td>공업공정과 교수, 교무위원회 부주임. 2025년 가을 원장 인사말을 썼다(5장)</td></tr>
+        <tr><td><b class="zh">张亚勤</b><br>장야친</td><td>AI 산업연구원(AIR) 창립 원장</td><td>2014~2019년 바이두 총재, 그 전 마이크로소프트에서 16년(마이크로소프트 아시아연구원 원장, 마이크로소프트 중국 회장 등)</td></tr>
+        <tr><td><b class="zh">郑纬民</b> · <b class="zh">武永卫</b> · <b class="zh">章明星</b><br>정웨이민 · 우융웨이 · 장밍싱</td><td>컴퓨터과 (스토리지·시스템)</td><td>Mooncake 논문을 이끈 교수진. 1저자는 <span class="zh">章明星</span>의 박사과정생 Ruoyu Qin. 칭화 2025년 10대 성과 "Storage-for-Compute"의 팀장이 <span class="zh">武永卫</span></td></tr>
+        <tr><td><b class="zh">唐杰</b> · <b class="zh">李涓子</b><br>탕제 · 리쥐안쯔</td><td>컴퓨터과 지식공학연구실(KEG)</td><td><span class="zh">智谱</span>(Z.ai) 공동창업. GLM 시리즈</td></tr>
+        <tr><td><b class="zh">刘知远</b><br>류즈위안</td><td>컴퓨터과 THUNLP</td><td><span class="zh">面壁智能</span> 공동창업자·수석과학자, OpenBMB. 기기용 MiniCPM (직함은 보도마다 부교수/교수로 다름)</td></tr>
+        <tr><td><b class="zh">张钹</b><br>장보</td><td>컴퓨터과 교수, 중국과학원 원사</td><td>"제3세대 인공지능"(지식과 데이터를 함께 쓰는 AI)을 제안. 2026-03-02 无穹书院 "AI 대강당"에서 이 주제로 강연</td></tr>
+        <tr><td><b class="zh">胡事民</b><br>후스민</td><td>컴퓨터과 교수</td><td>칭화가 만든 딥러닝 프레임워크 <span class="zh">计图</span>(Jittor, 지투). 2026-03-16 无穹书院 AI 대강당 강연</td></tr>
+        <tr><td><b class="zh">刘子鸣</b><br>류쯔밍 · Ziming Liu</td><td>AI 학원 조교수</td><td>"AI 과학" 연구 그룹. KAN(Kolmogorov-Arnold Network) 논문 저자로 알려진 젊은 연구자</td></tr>
+      </tbody></table></div>
+    <p class="src">출처: <a href="https://en.wikipedia.org/wiki/Andrew_Yao">Wikipedia · Andrew Yao</a>, <a href="https://air.tsinghua.edu.cn/en/About_Us/About_AIR.htm">칭화 AIR</a>, <a href="https://www.tsinghua.edu.cn/en/info/1245/14138.htm">칭화 뉴스(FAST 2025)</a>, <a href="https://wqc.tsinghua.edu.cn/">无穹书院 홈페이지</a>, <a href="https://collegeai.tsinghua.edu.cn/kxyj/ktzjs.htm">AI 학원 연구그룹(중문)</a>. <span class="zh">姚班</span>·<span class="zh">智班</span> 설립 연도는 칭화 입시 안내를 인용한 검색 결과 기준 <span class="stamp s-chk">확인 필요</span>. <span class="zh">刘子鸣</span>의 KAN 저자 여부는 내 기억 기준 <span class="stamp s-chk">확인 필요</span>.</p>
+  </div>
+
+  <h3 class="sec">AI를 이끄는 조직</h3>
+  <div class="card">
+    <div class="tw"><table class="tbl">
+      <thead><tr><th>조직</th><th>설립·책임자</th><th>하는 일</th></tr></thead>
+      <tbody>
+        <tr><td><a href="https://collegeai.tsinghua.edu.cn/en/About_Us/Introduction.htm"><span class="zh">人工智能学院</span></a><br>AI 학원</td><td>2024년 4월 · <span class="zh">姚期智</span></td><td><b>AI core</b>: 이론·효율적 알고리즘, 체화 지능·멀티모달, 기반 구조, 과학 지능, 미래 계산(광전자·양자). <b>AI+</b>: 거버넌스, 의료, 자동차·제조, 에너지. 연구그룹 12개(아래), 순환 지도 제도</td></tr>
+        <tr><td><span class="zh">交叉信息研究院</span><br>교차정보연구원 (IIIS)</td><td>2010년부터 <span class="zh">姚期智</span> 원장</td><td>이론 컴퓨터과학, 양자 정보, AI. 영재반 <span class="zh">姚班</span>·<span class="zh">智班</span>을 운영. 2025년 10대 성과 중 100큐빗 양자 칩 연구(<span class="zh">邓东灵</span>)가 여기서 나옴</td></tr>
+        <tr><td><a href="https://air.tsinghua.edu.cn/en/About_Us/About_AIR.htm"><span class="zh">智能产业研究院</span></a><br>AI 산업연구원 (AIR)</td><td>2020년 · <span class="zh">张亚勤</span></td><td>연구를 산업으로 옮기는 응용 연구. 5개 분야: AI+IoT, AI+교통, AI+의료, 빅데이터 지능, DISCOVER 연구실. 2026-10-24 "AI 에이전트 병원" 생태계 협력 발표</td></tr>
+        <tr><td><span class="zh">计算机系</span> MADSys 연구실<br>컴퓨터과</td><td><span class="zh">郑纬民</span>·<span class="zh">武永卫</span>·<span class="zh">章明星</span></td><td>대형 모델 추론 시스템: Mooncake(Kimi 서빙), KTransformers(CPU+GPU 혼합 추론)</td></tr>
+        <tr><td>THUNLP · KEG</td><td><span class="zh">刘知远</span> · <span class="zh">唐杰</span></td><td>자연어처리·지식공학. 각각 <span class="zh">面壁智能</span>, <span class="zh">智谱</span>의 뿌리</td></tr>
+      </tbody></table></div>
+  </div>
+
+  <div class="card">
+    <h3>AI 학원의 연구그룹 12개 <span class="stamp s-ok">확인됨</span></h3>
+    <div class="tw"><table class="tbl num">
+      <thead><tr><th>#</th><th>그룹</th><th>책임자</th><th>#</th><th>그룹</th><th>책임자</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>T-STAR Lab (AI 안전)</td><td><span class="zh">董胤蓬</span>(둥인펑)</td><td>7</td><td>멀티모달 지능</td><td><span class="zh">姚远</span>(야오위안)</td></tr>
+        <tr><td>2</td><td>Lamb Lab</td><td>Alex Lamb</td><td>8</td><td>교류형 체화 지능</td><td><span class="zh">邹雪妍</span>(쩌우쉐옌)</td></tr>
+        <tr><td>3</td><td>NeuroAI Lab (AI+뇌과학)</td><td><span class="zh">米璐</span>(미루)</td><td>9</td><td>구조 표현 학습 (SRL)</td><td><span class="zh">宋悦</span>(쑹웨)</td></tr>
+        <tr><td>4</td><td>지능 영상 연구실</td><td><span class="zh">李欣阳</span>(리신양)</td><td>10</td><td>AI 과학 연구그룹</td><td><span class="zh">刘子鸣</span>(류쯔밍)</td></tr>
+        <tr><td>5</td><td>AI 에이전트 (지능형 소프트웨어 공학)</td><td><span class="zh">李佳</span>(리자)</td><td>11</td><td>Delta-I Lab</td><td><span class="zh">王同翰</span>(왕퉁한)</td></tr>
+        <tr><td>6</td><td>MEOW LAB</td><td><span class="zh">刘淼</span>(류먀오)</td><td>12</td><td>과학 지능·물리 인지 (PAIS)</td><td><span class="zh">郭钰铎</span>(궈위둬)</td></tr>
+      </tbody></table></div>
+    <p class="src"><a href="https://collegeai.tsinghua.edu.cn/en/Research/Research_Groups.htm">영문</a>·<a href="https://collegeai.tsinghua.edu.cn/kxyj/ktzjs.htm">중문</a> 연구그룹 페이지. 이 중 <span class="zh">董胤蓬</span>, <span class="zh">李佳</span>, <span class="zh">郭钰铎</span>, Alex Lamb은 无穹书院 멘토 목록에도 있다. 대부분 젊은 조교수가 이끄는 신생 그룹이라는 점이 특징.</p>
+  </div>
+
+  <h3 class="sec">깊이 알아 둘 연구 2가지</h3>
+  <div class="grid2">
+    <div class="card">
+      <h3>Mooncake: 저장으로 계산을 바꾼다 <span class="stamp s-ok">확인됨</span></h3>
+      <ul>
+        <li><b>논문:</b> "Mooncake: Trading More Storage for Less Computation — A KVCache-centric Architecture for Serving LLM Chatbot". FAST 2025(USENIX 파일·스토리지 학회, 2025-02-25~27) <b>최우수 논문상</b>(Erik Riedel Best Paper). 칭화 컴퓨터과와 <span class="zh">月之暗面</span>의 공동 연구.</li>
+        <li><b>문제:</b> 챗봇 서비스는 같은 긴 문맥(대화 기록, 문서)을 반복해서 처리한다. 매번 KV 캐시를 새로 계산하면 GPU가 낭비된다.</li>
+        <li><b>아이디어:</b> ① 처음 읽기(prefill)와 글 만들기(decode)를 서로 다른 GPU 묶음으로 나눈다. ② 놀고 있던 CPU 메모리·SSD·네트워크 카드를 모아 거대한 KV 캐시 저장소를 만든다. ③ 이미 계산한 KV 캐시는 저장해 두었다가 다시 쓴다. 계산 대신 저장을 쓰는 것.</li>
+        <li><b>결과:</b> 응답 시간 기준(SLO)을 지키면서 처리 가능 요청 수 59~498% 증가(실험). 실제 Kimi 서비스에서 A800·H800 클러스터가 각각 115%·107% 더 많은 요청을 처리. 수천 개 노드에서 하루 1,000억 토큰 이상 처리. GitHub 별 2만 개 이상, 수만 개 GPU 클러스터에서 운영.</li>
+        <li><b>나와의 연결:</b> VoQuiz의 캐시 설계(한 번 검사한 파일은 저장해 두고 다시 쓰기)와 같은 발상이다. 규모만 3GB와 수천 노드로 다르다.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>KTransformers: 집에 있는 GPU로 거대 MoE를 <span class="stamp s-ok">확인됨</span></h3>
+      <ul>
+        <li><b>무엇:</b> CPU와 GPU를 함께 써서 거대한 MoE 모델을 추론·미세조정하는 연구 프로젝트. 논문 "KTransformers: Unleashing the Full Potential of CPU/GPU Hybrid Inference for MoE Models", SOSP 2025(운영체제 분야 최고 학회).</li>
+        <li><b>아이디어:</b> 자주 쓰는 부분(주의 층, 공유 전문가)은 GPU에, 수백 개의 전문가 가중치는 큰 CPU 메모리에 두고 CPU의 행렬 명령어(Intel AMX·AVX)로 계산한다. MoE는 토큰마다 일부 전문가만 쓰므로 CPU도 감당할 수 있다.</li>
+        <li><b>숫자:</b> DeepSeek-R1(FP8)을 GPU 8장(L20) + 서버 CPU로 초당 227.85토큰. 미세조정은 기존 방법(ZeRO-Offload)보다 6~12배 빠르고, DeepSeek-V3급을 RTX 4090 4장으로 미세조정할 수 있다고 밝힘.</li>
+        <li><b>누가:</b> 칭화 MADSys 연구실과 스타트업 Approaching.AI 등이 개발·유지. Apache-2.0. 2026-10-15에도 DeepSeek-V4-Flash 지원을 추가하며 계속 갱신 중.</li>
+        <li><b>나와의 연결:</b> 2장 Q2-4 "MoE는 기기에서 왜 어려운가"의 서버 쪽 답. 메모리 계층(GPU ↔ CPU ↔ SSD)을 나눠 쓰는 생각을 기기로 가져오고 싶다.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>2025년 칭화 10대 연구 성과 중 CS·AI 관련 <span class="stamp s-ok">확인됨</span></h3>
+    <div class="tw"><table class="tbl">
+      <thead><tr><th>성과</th><th>팀</th><th>내용</th></tr></thead>
+      <tbody>
+        <tr><td>Storage-for-Compute 대형 모델 추론</td><td><span class="zh">武永卫</span>(우융웨이), 컴퓨터과</td><td>Mooncake·KTransformers. FAST 2025 최우수 논문상, 스토리지 분야 Olympus Award</td></tr>
+        <tr><td>웨이퍼 스케일 AI 칩</td><td><span class="zh">尹首一</span>(인서우이), 집적회로학원</td><td>웨이퍼(반도체 원판) 한 장 크기의 AI 칩 시제품과 설계 프레임워크</td></tr>
+        <tr><td>"<span class="zh">玉衡</span>"(위헝) 분광 영상 칩</td><td><span class="zh">方璐</span>(팡루), 전자공정과</td><td>옹스트롬 이하 해상도의 초분광 영상 칩, Nature 게재</td></tr>
+        <tr><td>100큐빗 초전도 칩의 양자 위상 상태</td><td><span class="zh">邓东灵</span>(덩둥링), 교차정보연구원</td><td>양자 컴퓨팅 기초</td></tr>
+        <tr><td>AI로 세계 호수 감시</td><td>Di Long, 수리공정과</td><td>여러 원격탐사 빅데이터를 AI로 융합, Nature 게재</td></tr>
+      </tbody></table></div>
+    <p class="src">출처: <a href="https://www.tsinghua.edu.cn/en/info/1244/14680.htm">Tsinghua top 10 research achievements of 2025</a>(영문, 성씨 알파벳순). 나머지 5개는 식물 면역(Nature), 촉매(Science), 알터자성체(Nature), 반강자성 양자 이상 홀 효과(Nature), 조각 작품. 한자 이름은 영문 페이지에 없어 칭화 중문 뉴스와 보도로 맞췄다. 이전 성과인 광전자 칩 ACCEL(2023, Nature)은 칭화 스스로 "시제품"이라 했고 A100 대비 배수가 보도마다 3.7~3,000배로 달라 숫자는 말하지 않는다.</p>
+  </div>
+
+  <div class="qs">
+    <div class="q"><span class="tid">Q4-1</span><h4>칭화의 최근 연구 중 인상적인 것은?</h4><div class="a">
+      <div class="say"><b class="l">말하기 예시</b>Mooncake입니다. 컴퓨터과 <span class="zh">章明星</span>·<span class="zh">武永卫</span>·<span class="zh">郑纬民</span> 교수님 팀이 <span class="zh">月之暗面</span>과 함께 만든 Kimi의 서빙 시스템인데, 이미 계산한 KV 캐시를 CPU 메모리와 SSD에 저장해 두고 다시 써서 계산을 줄입니다. 그 결과 실제 서비스에서 같은 GPU로 요청을 두 배 넘게 처리했고, FAST 2025 최우수 논문상을 받았습니다. 저도 VoQuiz에서 3GB 모델을 한 번 검사한 뒤 캐시에 두고 다시 쓰게 만들었는데, 같은 생각이 수천 대 서버 규모에서 어떻게 작동하는지 배우고 싶습니다.</div></div></div>
+    <div class="q"><span class="tid">Q4-2</span><h4>"<span class="zh">行胜于言</span>"을 어떻게 실천했나?</h4><div class="a">
+      <div class="say"><b class="l">말하기 예시</b>"온디바이스 AI로 학생 데이터를 지킬 수 있다"는 생각을 말로 끝내지 않고, 21일 계획을 세워 실제 앱으로 만들었습니다. 그리고 "잘 된다"고 말하는 대신 40문항으로 측정했고, 한계도 기록했습니다. 저는 행동에는 측정까지 포함된다고 생각합니다.</div></div></div>
+    <div class="q"><span class="tid">Q4-3</span><h4>칭화에서 함께 연구하고 싶은 교수는?</h4><div class="a">
+      <ul><li><b>시스템·효율:</b> <span class="zh">章明星</span>(Mooncake·KTransformers), <span class="zh">陈键飞</span>(천젠페이, 고효율 기계학습, 无穹书院 멘토).</li><li><b>평가·신뢰성:</b> <span class="zh">邓柯</span>(덩커, AI 시스템 신뢰성 평가, 无穹书院 멘토) → VoQuiz 채점 평가와 직접 연결.</li><li><b>무궁서원 지도부:</b> <span class="zh">朱军</span>(생성 모델).</li><li>말할 때는 "그분의 어떤 연구를 읽었고, 내 경험의 어디와 이어지는지"까지 한 문장으로.</li></ul></div></div>
+    <div class="q"><span class="tid">Q4-4</span><h4><span class="zh">姚期智</span> 교수를 아나?</h4><div class="a">
+      <div class="say"><b class="l">말하기 예시</b>네, 2000년 튜링상을 받은 이론 컴퓨터과학자이시고, 2004년 프린스턴에서 칭화로 오셔서 <span class="zh">姚班</span>과 <span class="zh">智班</span>을 만드셨습니다. 2024년에는 AI 학원을 세우셨습니다. 저는 그분이 학부부터 수학·이론 기초를 강조한 점이 无穹书院의 "<span class="zh">厚基础</span>"와 이어진다고 생각합니다.</div></div></div>
+    <div class="q"><span class="tid">Q4-5</span><h4>칭화가 왜 중국 AI 창업의 중심이 됐다고 보나?</h4><div class="a">
+      <ul><li>사람: <span class="zh">唐杰</span>(<span class="zh">智谱</span>), <span class="zh">刘知远</span>(<span class="zh">面壁智能</span>), <span class="zh">朱军</span>(<span class="zh">生数科技</span>) 같은 교수 창업, <span class="zh">杨植麟</span>(<span class="zh">月之暗面</span>) 같은 졸업생 창업.</li><li>연구와 산업의 왕복: Mooncake는 논문이면서 Kimi의 실제 서비스.</li><li>조직: AI 학원, AIR(산업 연구), 영재반. 나는 이 "연구 → 실제 서비스" 고리 안에서 배우고 싶다고 연결한다.</li></ul></div></div>
+  </div>
+</section>
+
+<!-- 05 -->
+<section class="ch star" id="wuqiong">
+  <header><span class="pl">CH 05 · 희망 전공</span><h2><span class="zh">无穹书院</span>(무궁서원): AI 하나만 가르치는 칭화의 서원</h2>
+  <p class="lead"><span class="zh">无穹书院</span>은 2025년 5월 30일 칭화가 새로 세운 4개 서원 중 하나로, 전공이 <b><span class="zh">人工智能</span>(인공지능) 하나</b>뿐인 유일한 학부 서원입니다. 사명은 "차세대 인공지능 문명의 개척자"를 기르는 것이고, 기초·교차·실천을 함께 가르칩니다. 2025년 가을 1기가 입학했고, 2026년 9월 2026학번 교육과정(<span class="zh">培养方案</span>)을 공개했습니다.</p></header>
+
+  <div class="card">
+    <h3>한눈에 보기</h3>
+    <div class="tw"><table class="tbl">
+      <thead><tr><th>항목</th><th>내용</th><th>확인</th></tr></thead>
+      <tbody>
+        <tr><td>설립</td><td>2025-05-30, <span class="zh">紫荆·自强·水木</span>서원과 함께 설립·원장 임명식. 당시 칭화 학부 서원은 15개, 2025학번의 약 60%가 서원에서 교육 (<a href="https://www.tsinghua.edu.cn/info/1182/119273.htm">칭화 뉴스</a>)</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td>왜 세웠나</td><td>"<span class="zh">为响应国家"高水平科技自立自强"战略，面向人工智能时代人才培养需求而设立的创新型特色书院</span>" — 국가의 "고수준 과학기술 자립자강" 전략에 호응하고 AI 시대 인재 수요에 맞춰 세운 혁신형 특성 서원 (<a href="https://wqc.tsinghua.edu.cn/">홈페이지</a>)</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td>이름</td><td>칭화 교가 "<span class="zh">赫赫吾校名无穹</span>"에서 따옴. 학교 이름처럼 끝없는 영향력, "멈추지 않고 경계가 없다"는 뜻</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td>위치</td><td>"<span class="zh">唯一以AI为核心特色的本科生书院，仅设人工智能专业</span>" — AI를 핵심 특색으로 하는 유일한 학부 서원, 인공지능 전공만 둔다 (新华网 2026-05)</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td>전공·학위</td><td><span class="zh">人工智能</span> 하나. "칭화가 학부에서 처음 새로 만든 학위", 강제 전공 분류(<span class="zh">分流</span>) 없음</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td>슬로건</td><td>"<span class="zh">用最AI的方式 培养最具创新能力的AI领军人才</span>"(가장 AI다운 방식으로 가장 혁신적인 AI 리더를), "<span class="zh">AI时代由你定义！</span>"(AI 시대는 네가 정의한다!)</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td>지도부</td><td>원장 <span class="zh">郑力</span>(정리, 공업공정과 교수) · 부원장 <span class="zh">朱军</span>(주쥔, 컴퓨터과 교수, IEEE·AAAI Fellow) · 부원장 <span class="zh">李越</span>(리웨, 전자공정과 부교수)</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td>입학 (중국 학생)</td><td>가오카오 일반 전형, 지원서에 "<span class="zh">清华大学工科试验班（无穹书院）</span>" 선택. 2025년 칭화 첫 학부 증원 150명이 모두 无穹书院</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td>입학 (국제학생)</td><td>국제학생 학과 목록에 无穹书院 · Artificial Intelligence가 있다. 필수 과목 물리. 아래 카드 참고</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td>1기</td><td>2025-08-21 <span class="zh">蒙民伟音乐厅</span>에서 개학식, 2025년 가을 입학, <span class="zh">无穹51~56班</span>(6개 반)</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+        <tr><td>교육과정</td><td>2025학번·2026학번 <span class="zh">培养方案</span>을 서원 사이트에 공개(2026학번은 2026-09-10, PDF). 과목명은 PDF라 이번에 읽지 못함</td><td><span class="stamp s-chk">확인 필요</span></td></tr>
+        <tr><td>연락처</td><td>北京市海淀区清华大学<span class="zh">焊接馆</span>307 · 전화 62787078 · wqsy@mail.tsinghua.edu.cn</td><td><span class="stamp s-ok">확인됨</span></td></tr>
+      </tbody></table></div>
+  </div>
+
+  <div class="card">
+    <h3>국제학생 입학 · 无穹书院에 지원하려면 <span class="stamp s-ok">확인됨</span></h3>
+    <div class="grid2">
+      <ul>
+        <li><b>목록에 있다:</b> <a href="https://international.join-tsinghua.edu.cn/Divisions1.htm">Divisions and Colleges</a>의 "Colleges (Chinese and English Programs)" 표에 Wuqiong College가 있다. 목표 "Cultivating Pioneers for Core and Scenario Innovation in the AI Era", 전공 Artificial Intelligence, 필수 과목 <b>Physics</b>.</li>
+        <li><b>언어:</b> 중·영 과정 기준이면 <b>HSK 5급 이상, 듣기·읽기·쓰기 각 60점 초과</b> + 영어 시험(TOEFL·IELTS 등). 无穹书院의 실제 수업 언어는 페이지에 없다 <span class="stamp s-chk">확인 필요</span>.</li>
+        <li><b>모든 학과 공통:</b> "수학과 영어의 탄탄한 기초".</li>
+      </ul>
+      <ul>
+        <li><b>일정:</b> 1차 2026-11-20 17:00 마감(결과 2027년 1월), 2차 2026-11-21 ~ 2027-02-28(결과 5월 초).</li>
+        <li><b>평가:</b> 서류 심사 → 종합 평가. 방식은 사전 공지. 학업·언어·제출 자료·종합 평가를 함께 본다.</li>
+        <li><b>주의:</b> 학과 목록은 "공식 모집 시 확정, 바뀔 수 있음"(Divisions 페이지 각주). 영어 전용 과정 4개에 无穹书院은 없다.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 class="sec">무엇을 어떻게 배우나</h3>
+  <div class="grid2">
+    <div class="card">
+      <h3>교육 이념 세 겹</h3>
+      <ul>
+        <li><b class="zh">厚基础、强交叉、重实践</b>(두터운 기초·강한 교차·실천 중시): 서원의 공식 양성 체계.</li>
+        <li><b class="zh">数理奠基、智能素养、问题导向、协同演进</b>: 수리 기초를 놓고, 지능 소양을 기르고, 문제에서 출발하고, 함께 진화한다.</li>
+        <li><b class="zh">抓本质、强基础、重实践、深交叉</b>: 본질을 잡고, 기초를 강하게, 실천을 중시, 교차를 깊게 (新华网 인터뷰의 <span class="zh">朱军</span> 부원장 표현).</li>
+      </ul>
+      <p class="src">세 표현 모두 "기초 + 교차 + 실천"이다. 면접에서는 첫 번째를 정확히 말하고, 내 경험을 세 칸에 나눠 넣는다(아래 "잇는 선").</p>
+    </div>
+    <div class="card">
+      <h3>원장 인사말의 핵심 문장</h3>
+      <ul>
+        <li><b>기초:</b> "<span class="zh">以数理根基为锚点，以认知科学为经纬</span>" — 수리 기초를 닻으로, 인지과학을 날줄·씨줄로. 고전 문명 공부, 옮겨 쓸 수 있는 핵심 역량과 고차원 사고.</li>
+        <li><b>교차:</b> "<span class="zh">突破传统学科藩篱</span>" — 전통 학과의 울타리를 넘는다.</li>
+        <li><b>실천:</b> 문제 중심으로 진리를 단련하고 산·학·연 협력으로 이론을 현장에 옮긴다. <span class="zh">知行合一</span>(앎과 행함은 하나).</li>
+        <li><b>사명:</b> "<span class="zh">书院矢志培养下一代人工智能文明开拓者</span>" — 차세대 인공지능 문명의 개척자.</li>
+        <li><b>학생에게:</b> 학문의 등반가, 역량의 단련자, 이상의 실천자가 되라.</li>
+      </ul>
+      <p class="src"><a href="https://wqc.tsinghua.edu.cn/syzl/yzjy.htm">院长寄语</a>, "2025년 가을 칭화원에서".</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>교육과정의 구조 · 新华网 인터뷰 (2026-05-23) <span class="stamp s-ok">확인됨</span></h3>
+    <div class="tw"><table class="tbl">
+      <thead><tr><th>요소</th><th>원문</th><th>뜻</th></tr></thead>
+      <tbody>
+        <tr><td><span class="zh">三横两纵</span></td><td class="zh">按照"三横两纵"方式搭建AI全技术栈课程体系，覆盖基础理论、模型算法、软硬件系统、具身智能、AI安全等前沿方向。</td><td>AI 기술 스택 전체를 "가로 3 · 세로 2"로 짠 과목 체계. 기초 이론, 모델·알고리즘, 소프트웨어·하드웨어 시스템, 체화 지능, AI 안전을 덮는다. <b>어느 것이 가로·세로인지는 공개되지 않았다.</b></td></tr>
+        <tr><td>10개 AI+X 방향</td><td class="zh">已搭建10大AI+X方向，涵盖物理、天文、生物、化学、金融、社科、医学等领域。</td><td>AI를 다른 분야에 붙이는 방향 10개. <b>공개된 것은 물리·천문·생물·화학·금융·사회과학·의학 7개</b>, 나머지 3개는 기사에 없다.</td></tr>
+        <tr><td>두 인재상</td><td class="zh">一类是面向人工智能底层理论、前沿算法与关键技术突破的AI创新人才 / 另一类是面向多领域跨界应用的AI+X跨学科人才</td><td>① AI 기초 이론·최전선 알고리즘·핵심 기술을 뚫는 "AI 창신 인재". ② 여러 분야에 AI를 적용하는 "AI+X 교차 인재".</td></tr>
+        <tr><td>뽑고 싶은 학생</td><td class="zh">重点选拔数理基础扎实、立志深耕AI本源创新的学生</td><td>수학·과학 기초가 탄탄하고 AI의 근본 혁신을 깊이 파려는 학생 (①의 경우)</td></tr>
+        <tr><td>유연성</td><td class="zh">不设强制专业分流 · 无需转专业即可在书院内切换多种AI+X方向</td><td>강제로 전공을 나누지 않고, 전과 없이 AI+X 방향을 바꿀 수 있다</td></tr>
+        <tr><td>1학년</td><td class="zh">大一阶段就让学生接触智能体</td><td>1학년부터 AI 에이전트를 다뤄 본다</td></tr>
+        <tr><td>고학년</td><td class="zh">支持学生参与大模型训练等前沿挑战性课题</td><td>대형 모델 훈련 같은 최전선 과제에 참여. 규모·GPU 수는 공개 안 됨</td></tr>
+        <tr><td>문화</td><td class="zh">书院不鼓励单一GPA导向</td><td>학점 하나만 보는 문화를 권하지 않는다</td></tr>
+        <tr><td>멘토</td><td class="zh">新生导师申请量与学生比例1.5:1 · 新生导师数量超过学生总数</td><td>신입생 멘토를 하겠다는 교수 지원이 학생 수의 1.5배, 멘토 수가 학생 수보다 많다. 신입생 지도 멘토 + 고학년 학술 멘토의 이중 트랙</td></tr>
+        <tr><td>기업</td><td class="zh">书院与多家头部企业达成深度合作，获得资金、算力、平台等全方位支持</td><td>여러 선도 기업에서 자금·연산 자원·플랫폼 지원. 이 기사엔 회사 이름 없음. 2025-06 인터뷰엔 <span class="zh">阿里巴巴</span>·<span class="zh">美团</span>(메이퇀)·<span class="zh">远景</span>(엔비전)이 나옴</td></tr>
+        <tr><td>그 밖</td><td>—</td><td>칭화 전교 AI 부전공과 AI 과정 인증 프로그램도 无穹书院이 운영. 국제 교류·기업 멘토 제공. "1기 학생들의 교육과정 만족도가 높다"</td></tr>
+      </tbody></table></div>
+    <p class="src"><a href="http://www.news.cn/edu/20260522/afdae067dcfb421f9ed43faae1df864a/c.html">新华网 · <span class="zh">清华大学无穹书院：以AI为核 育跨学科创新人才</span></a>. 초판의 "두 트랙"은 정확히는 공식 트랙이 아니라 "두 인재상(<span class="zh">人才画像</span>)"이다.</p>
+  </div>
+
+  <div class="card">
+    <h3>书院导师 · 나와 가까운 멘토 <span class="stamp s-ok">확인됨</span></h3>
+    <p>멘토 목록은 14쪽(이름 병음 순)이고, 이번에 1~5쪽 60명을 읽었다. 칭화 거의 모든 학과(컴퓨터·통계·집적회로·의학·천문·신문방송·고문헌까지)가 들어 있어 "AI+X"가 말만이 아님을 보여 준다. <span class="zh">章</span>·<span class="zh">朱</span>처럼 뒤쪽 성씨는 6~14쪽에 있다.</p>
+    <div class="tw"><table class="tbl">
+      <thead><tr><th>이름</th><th>소속</th><th>연구</th><th>나와의 연결</th></tr></thead>
+      <tbody>
+        <tr><td><span class="zh">陈键飞</span>(천젠페이) 부교수</td><td>컴퓨터과</td><td>멀티모달 대형 모델, 고효율 기계학습</td><td><b>가장 가까움.</b> 제한된 자원에서 모델 돌리기</td></tr>
+        <tr><td><span class="zh">邓柯</span>(덩커) 교수</td><td>통계·데이터과학과</td><td>AI 시스템 신뢰성 평가, 딥러닝·통계 학습 융합 추론</td><td>VoQuiz 채점 평가(사람 일치율, 반복 실행)</td></tr>
+        <tr><td><span class="zh">东昱晓</span>(둥위샤오) 부교수</td><td>컴퓨터과</td><td>대형 모델, 데이터 마이닝, 그래프 기계학습</td><td>대형 모델 학습</td></tr>
+        <tr><td><span class="zh">董胤蓬</span>(둥인펑) 조교수</td><td>AI 학원</td><td>기계학습, AI 안전</td><td>모델이 틀릴 때의 안전장치</td></tr>
+        <tr><td><span class="zh">李佳</span>(리자) 조교수</td><td>AI 학원</td><td>AI 에이전트, 대형 모델, 소프트웨어 공학</td><td>모델 출력(JSON)을 코드로 검증하기</td></tr>
+        <tr><td><span class="zh">从鑫</span>(충신) 조교수</td><td>통계·데이터과학과</td><td>대형 모델 에이전트</td><td>튜터 기능</td></tr>
+        <tr><td><span class="zh">陈慧敏</span>(천후이민) 부교수</td><td>신문방송학원</td><td>사회 계산, 신뢰 가능한 대형 모델·에이전트</td><td>AI+교육의 사회적 측면</td></tr>
+        <tr><td><span class="zh">李鹏</span>(리펑) 부연구원</td><td>AI 산업연구원</td><td>대형 모델, 에이전트, AI4Math</td><td>수학 기초와 AI</td></tr>
+        <tr><td><span class="zh">高滨</span>(가오빈) 교수 · <span class="zh">胡杨</span>(후양) 부교수</td><td>집적회로학원</td><td>AI 칩</td><td>메모리 병목의 하드웨어 쪽 답</td></tr>
+        <tr><td><span class="zh">陈虹</span>(천훙) 연구원</td><td>집적회로학원</td><td>뇌 모방 알고리즘, 비동기 뇌형 칩</td><td>저전력 기기 AI</td></tr>
+        <tr><td><span class="zh">陈建鑫</span>(천젠신) 부교수</td><td>컴퓨터과</td><td>AI4Quantum, Quantum AI</td><td>"미래 계산" 방향</td></tr>
+        <tr><td>Alex Lamb 조교수 · <span class="zh">郭钰铎</span>(궈위둬) 조교수</td><td>AI 학원</td><td>AI 핵심 / 과학 지능</td><td>AI 학원 연구그룹 책임자이기도 함</td></tr>
+      </tbody></table></div>
+    <p class="src"><a href="https://wqc.tsinghua.edu.cn/syzl/sytd/syds.htm">书院导师</a> 1~5쪽(syds.htm, syds/13~10.htm). 면접에서 이름을 꺼낼 땐 2명 이내, "그분의 어떤 주제가 내 어떤 경험과 이어지는지"까지.</p>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>2026년의 无穹书院 · 무엇을 하고 있나</h3>
+      <ul>
+        <li><b>AI 대강당(<span class="zh">AI大讲堂</span>):</b> 3월 2일 <span class="zh">张钹</span> 원사 "제3세대 인공지능", 3월 16일 <span class="zh">胡事民</span> 교수 "<span class="zh">计图</span> 딥러닝 프레임워크".</li>
+        <li><b>여름 사회실천(2026-07~08):</b> 항저우(7/18~21), 선전·둥관 쑹산후(7/21~24), 상하이·항저우(7/20~27), 호주(7/20~8/2), 내몽골 퉁랴오(7/22~29) 등 5개 팀.</li>
+        <li><b>학생 생활:</b> "1기 학부생의 1학년 이야기"(2026-06-11), 첫 우수 단지부 발표회(2026-06-06), 노인 돌봄 봉사 "<span class="zh">智暖桑榆</span>", 학생 조교(<span class="zh">辅导员</span>) 선발.</li>
+        <li><b>기업과 새 과정:</b> 2026-10 <span class="zh">阿里巴巴</span>와 "AI 원생(原生) 인재 양성 계획"을 시작해 새 AI 과목 체계를 탐색한다는 보도 <span class="stamp s-co">보도</span>.</li>
+      </ul>
+      <p class="src">홈페이지 뉴스·공지 목록 (2026-11-13 열람). 면접에서 "최근 서원 소식을 아나"에 쓸 재료.</p>
+    </div>
+    <div class="card">
+      <h3>"AI 원주민" 교육이란</h3>
+      <p>홈페이지는 AI 학습 마디(<span class="zh">学习节</span>)와 프로젝트 학습으로 "AI 원주민(<span class="zh">AI原生</span>)" 교육 모델을 탐색한다고 쓴다. 1학년부터 에이전트를 다루고, 학교 전체 학과와 AI+X 융합 학습을 한다.</p>
+      <p class="src">내 해석(면접에서 말할 수 있는 수준): AI를 "나중에 배우는 과목"이 아니라 공부 도구이자 공부 대상으로 처음부터 함께 쓰게 하겠다는 뜻. VoQuiz를 만들며 Claude와 협업하고, 그 결과를 테스트·측정으로 검증한 내 방식이 이 방향과 맞는다.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>나와 无穹书院을 잇는 선</h3>
+    <div class="tw"><table class="tbl">
+      <thead><tr><th><span class="zh">无穹书院</span>이 원하는 것</th><th>내가 보여줄 증거</th><th>정직하게 덧붙일 것</th></tr></thead>
+      <tbody>
+        <tr><td><span class="zh">重实践</span> · <span class="zh">问题导向</span></td><td>"학생 답안을 밖으로 보내지 않는다"는 문제에서 출발해 VoQuiz를 직접 만들고 40문항으로 측정했다</td><td>아직 실제 사용자 학습 효과는 재지 못했다</td></tr>
+        <tr><td><span class="zh">强交叉</span> · AI+X</td><td>AI+교육. "뜻이 얼마나 같아야 정답인가"라는 채점 기준이 모델 크기보다 중요하다는 걸 평가로 확인했다</td><td>교육학·언어학 지식은 더 배워야 한다</td></tr>
+        <tr><td><span class="zh">厚基础</span> · <span class="zh">数理奠基</span></td><td>JSON 파서의 상태 기계, SHA-256·캐시 설계, 정답 위치 균등성 확인, 메모리 대역폭 어림 계산</td><td>선형대수·확률·최적화는 체계적으로 더 공부할 계획(Q5-5)</td></tr>
+        <tr><td>대형 모델을 직접 다뤄 보기</td><td>4B 모델을 브라우저에 올리고 2B·Gemini와 비교 평가</td><td>학습(훈련)은 아직 해 보지 못했다. 다음은 증류·LoRA로 작은 채점기 만들기</td></tr>
+        <tr><td>1학년부터 에이전트</td><td>튜터 기능(생각 모드, 스트리밍), 모델 출력을 코드로 검증하고 재질문하는 구조</td><td>도구 호출형 에이전트는 아직</td></tr>
+        <tr><td><span class="zh">自立自强</span> · 차세대 개척자</td><td>해외 서비스가 막힌 환경에서도 동작하도록 모델·라이브러리를 직접 배달하는 구조</td><td>—</td></tr>
+        <tr><td>GPA 하나만 보지 않는다</td><td>스스로 정한 문제를 21일 계획으로 끝까지 밀고 간 기록(결정 기록, 측정 노트)</td><td>—</td></tr>
+      </tbody></table></div>
+  </div>
+
+  <div class="watch"><b class="t">면접 전에 꼭 확인할 것</b>
+    <span>① 无穹书院 AI 전공의 수업 언어와 HSK 성적 제출 시점을 입학처에 확인. ② 종합 평가(Comprehensive Assessment) 방식 공지 확인. ③ <a href="https://wqc.tsinghua.edu.cn/syjx/pyfa1/a2026j.htm">2026학번 培养方案</a> PDF를 내려받아 1학년 과목명(수학·물리·프로그래밍 과목)을 적어 두기. ④ 书院导师 6~14쪽에서 관심 교수 1~2명 더 찾기. ⑤ 10개 AI+X 방향의 나머지 3개를 서원 자료에서 찾기.</span></div>
+
+  <div class="qs">
+    <div class="q"><span class="tid">Q5-1</span><h4>왜 无穹书院인가? (가장 중요)</h4><div class="a">
+      <div class="say"><b class="l">말하기 예시 · 한국어 (약 60초)</b>세 가지 이유입니다. 첫째, 저는 실천에서 출발했습니다. VoQuiz를 만들며 4B 모델을 브라우저에서 돌렸고, 메모리와 정확도라는 진짜 문제를 만났습니다. 无穹书院은 "<span class="zh">重实践</span>, <span class="zh">问题导向</span>", 문제에서 출발하는 교육을 합니다. 둘째, 그 문제를 풀려면 기초가 필요하다는 걸 알았습니다. 양자화, KV 캐시, MoE를 이해하려면 선형대수와 확률, 컴퓨터 구조를 깊이 알아야 합니다. 无穹书院은 "<span class="zh">数理奠基</span>"를 첫 번째로 둡니다. 셋째, AI를 한 전공으로 처음부터 끝까지 배우면서 AI+교육 같은 교차 방향을 전과 없이 고를 수 있고, 멘토가 학생보다 많아 1학년부터 연구실 경험을 할 수 있습니다. 저는 이곳에서 "제한된 자원에서 정확한 AI"를 연구하고 싶습니다.</div>
+      <div class="say zh"><b class="l">中文 · 约 40 秒</b>我选择无穹书院有三个原因。第一，我是从实践出发的。做 VoQuiz 的时候，我遇到了内存和准确率的真实问题，而无穹书院重视"问题导向、重实践"。第二，我发现解决这些问题需要扎实的数学和系统基础，无穹书院把"数理奠基"放在第一位。第三，在这里可以把人工智能作为唯一专业系统地学习，也可以不转专业就选择"AI+教育"这样的交叉方向。我希望在这里研究"在有限资源下也准确可靠的 AI"。</div></div></div>
+    <div class="q"><span class="tid">Q5-2</span><h4>"<span class="zh">无穹</span>"이 무슨 뜻인지 아나?</h4><div class="a">
+      <div class="say"><b class="l">말하기 예시</b>칭화 교가의 "<span class="zh">赫赫吾校名无穹</span>"에서 왔습니다. 학교의 이름처럼 끝없이 뻗어 나가는 영향력, 멈추지 않고 경계가 없다는 뜻이라고 알고 있습니다. 저는 "경계가 없다"를 학과의 경계를 넘는 AI+X와도 연결해 이해했습니다.</div>
+      <p class="zh follow">中文: "无穹"来自清华校歌"赫赫吾校名无穹"，意思是影响无穷、不止不息、没有边界。</p></div></div>
+    <div class="q"><span class="tid">Q5-3</span><h4>10개 AI+X 방향 중 무엇을 고르겠나?</h4><div class="a">
+      <div class="say"><b class="l">말하기 예시</b>공개된 7개(물리, 천문, 생물, 화학, 금융, 사회과학, 의학)에는 교육이 보이지 않아서, 저는 두 갈래로 생각합니다. 하나는 "AI 창신 인재" 쪽에서 기기용 효율 추론, 즉 양자화·MoE·KV 캐시를 깊이 파는 것입니다. 다른 하나는 사회과학 방향 안에서 AI+교육, 특히 학습자 답안을 공정하게 채점하고 피드백하는 연구입니다. 나머지 3개 방향에 교육이 있다면 그쪽을 고르겠습니다.</div>
+      <p class="follow">→ 면접 전 나머지 3개 방향을 찾았다면 이 답을 고친다.</p></div></div>
+    <div class="q"><span class="tid">Q5-4</span><h4>학부에서 대형 모델을 훈련할 수 있다면 무엇을 하겠나?</h4><div class="a">
+      <div class="say"><b class="l">말하기 예시</b>큰 모델의 채점 판단을 작은 모델로 증류해서, 기기에서 도는 채점기의 정확도를 올리는 실험을 하고 싶습니다. 순서는 이렇습니다. 먼저 사람 채점자 여러 명으로 평가 세트를 만들고 채점자끼리의 일치도를 잽니다. 그다음 큰 모델의 판단과 이유를 모아 1~4B 모델을 LoRA로 미세조정하고, 4비트로 양자화한 뒤에도 일치율이 유지되는지 반복 실행으로 확인합니다.</div></div></div>
+    <div class="q"><span class="tid">Q5-5</span><h4>수학·물리 기초는 준비되어 있나?</h4><div class="a">
+      <ul><li>지금 아는 것: (내 실제 이수 과목·성적으로 채우기) 미적분, 확률 기초, 고등 물리.</li><li>부족한 것: 선형대수(행렬 분해), 확률·통계(추정, 검정), 최적화.</li><li>계획: 입학 전까지 선형대수 한 권, 확률 한 권을 끝내고, VoQuiz 평가에 통계 검정(두 조건 차이가 우연인지)을 직접 적용해 보기.</li><li>물리는 无穹书院 국제학생 필수 과목이라는 점도 알고 있다고 말한다.</li></ul></div></div>
+    <div class="q"><span class="tid">Q5-6</span><h4>중국어로 수업을 따라갈 수 있나?</h4><div class="a">
+      <ul><li>현재 HSK 급수·점수를 정직하게 말한다. 중·영 과정 기준은 HSK 5급, 영역별 60점 초과.</li><li>30초·60초 중국어 자기소개를 직접 해 보인다(CH 00).</li><li>전공 용어는 6장 사전으로 미리 익혔다고 말하고, 몇 개를 중국어로 말해 보인다(<span class="zh">端侧大模型、量化、混合专家</span>).</li></ul></div></div>
+    <div class="q"><span class="tid">Q5-7</span><h4>无穹书院은 GPA만 보지 않는다고 한다. 학점 외에 무엇을 보여 줄 수 있나?</h4><div class="a">
+      <div class="say"><b class="l">말하기 예시</b>스스로 문제를 정하고 끝까지 밀고 가는 힘입니다. VoQuiz는 누가 시킨 과제가 아니라 제가 정한 문제였고, 21일 계획, 결정 기록, 측정 노트를 남겼습니다. 실패한 것, 예를 들어 탭 메모리가 10GB까지 쌓인 일도 기록하고 고쳤습니다.</div></div></div>
+    <div class="q"><span class="tid">Q5-8</span><h4>1학년부터 에이전트를 다룬다. 에이전트를 만들어 봤나?</h4><div class="a">
+      <ul><li>사실대로: 도구를 스스로 부르는 완전한 에이전트는 아직. 대신 "모델 출력 → 코드 검증 → 실패 시 재질문"이라는 에이전트의 기본 고리를 만들었다.</li><li>VoQuiz 튜터를 에이전트로 키운다면: 학생 오답 기록을 도구로 불러 맞춤 문제를 만드는 구조.</li></ul></div></div>
+    <div class="q"><span class="tid">Q5-9</span><h4>AI 안전(AI安全)에 대해 어떻게 생각하나? (커리큘럼에 있음)</h4><div class="a">
+      <div class="say"><b class="l">말하기 예시</b>제 경험에서 안전은 거창한 것보다 "모델이 틀렸을 때 사람이 다치지 않게 하는 설계"였습니다. VoQuiz에서 빈 답을 정답 처리하는 모델은 학생 점수를 왜곡합니다. 그래서 확실한 규칙은 코드가 맡고, AI가 채점하지 못한 문항은 숨기지 않고 표시했습니다. 개인정보를 밖으로 보내지 않는 것도 안전의 일부라고 생각합니다.</div></div></div>
+    <div class="q"><span class="tid">Q5-10</span><h4>졸업 후 무엇을 하고 싶나?</h4><div class="a">
+      <ul><li>단기: 대학원에서 효율 추론·기기용 AI 연구.</li><li>장기: 인터넷이 느리거나 막힌 곳, 개인정보가 중요한 교육·의료 현장에서도 쓰는 "작고 정확한 AI"를 만드는 사람.</li><li>한국과 중국을 잇는 역할: 메모리 반도체(한국)와 모델·응용(중국)의 접점(Q3-6).</li></ul></div></div>
+  </div>
+</section>
+
+<!-- 06 -->
+<section class="ch" id="drill">
+  <header><span class="pl">CH 06</span><h2>실전: 질문 은행, 중국어 용어 사전, 위기 대응 문장</h2>
+  <p class="lead">앞 장의 질문 카드를 한 장에 모았습니다. 소리 내어 1분 안에 답하는 연습을 하고, 막히는 질문만 해당 장으로 돌아가 다시 읽습니다. 중국어 용어는 한자·병음·뜻을 함께 외웁니다.</p></header>
+
+  <div class="card">
+    <h3>질문 은행 · 30문항</h3>
+    <div class="tw"><table class="tbl">
+      <thead><tr><th>분류</th><th>질문</th><th>재료</th></tr></thead>
+      <tbody>
+        <tr><td rowspan="3">동기</td><td>자기소개 해 보세요 (한·중·영)</td><td>CH 00</td></tr>
+        <tr><td>왜 无穹书院인가 / 왜 칭화인가 / 왜 중국인가</td><td>Q5-1, Q4-5, Q3-2</td></tr>
+        <tr><td>졸업 후 계획은</td><td>Q5-10</td></tr>
+        <tr><td rowspan="8">VoQuiz</td><td>왜 온디바이스인가</td><td>Q1-1</td></tr>
+        <tr><td>작은 모델이 틀리면</td><td>Q1-2</td></tr>
+        <tr><td>평가는 믿을 만한가 / 한계는</td><td>Q1-3</td></tr>
+        <tr><td>가장 어려웠던 버그</td><td>Q1-4</td></tr>
+        <tr><td>왜 모델을 직접 배달하나</td><td>Q1-5</td></tr>
+        <tr><td>배운 CS 개념</td><td>Q1-6</td></tr>
+        <tr><td>다시 만든다면</td><td>Q1-7</td></tr>
+        <tr><td>AI가 다 짠 것 아닌가 / 실제 사용자는</td><td>CH 01 정직하게, Q1-8</td></tr>
+        <tr><td rowspan="6">기술</td><td>양자화를 설명하라</td><td>Q2-2</td></tr>
+        <tr><td>KV 캐시란</td><td>CH 02 원리 ④</td></tr>
+        <tr><td>MoE는 무엇이고 기기에서 왜 어렵나</td><td>CH 02 원리 ⑤, Q2-4</td></tr>
+        <tr><td>기기에서 글 만드는 속도는 무엇이 정하나</td><td>CH 02 원리 ③ (대역폭 ÷ 모델 크기)</td></tr>
+        <tr><td>온디바이스 vs 클라우드</td><td>Q2-1</td></tr>
+        <tr><td>다음에 연구하고 싶은 것</td><td>Q2-5</td></tr>
+        <tr><td rowspan="6">중국 AI</td><td>중국 AI의 강점과 약점 (숫자로)</td><td>Q3-1</td></tr>
+        <tr><td>DeepSeek가 왜 중요했나</td><td>Q3-4</td></tr>
+        <tr><td>중국 기업은 왜 오픈소스로 푸나</td><td>Q3-5</td></tr>
+        <tr><td>수출 통제 등 민감한 질문</td><td>Q3-3</td></tr>
+        <tr><td>한국과 중국 AI 비교</td><td>Q3-6</td></tr>
+        <tr><td>중국 온디바이스 기업을 아나</td><td>Q2-6</td></tr>
+        <tr><td rowspan="3">칭화</td><td>인상적인 칭화 연구</td><td>Q4-1 (Mooncake)</td></tr>
+        <tr><td><span class="zh">行胜于言</span> / <span class="zh">姚期智</span></td><td>Q4-2, Q4-4</td></tr>
+        <tr><td>함께 연구하고 싶은 교수</td><td>Q4-3</td></tr>
+        <tr><td rowspan="3">서원</td><td><span class="zh">无穹</span>의 뜻 / AI+X 방향 / 대형 모델 훈련</td><td>Q5-2, Q5-3, Q5-4</td></tr>
+        <tr><td>수학·물리 기초 / 중국어</td><td>Q5-5, Q5-6</td></tr>
+        <tr><td>GPA 외에 / 에이전트 / AI 안전</td><td>Q5-7, Q5-8, Q5-9</td></tr>
+      </tbody></table></div>
+  </div>
+
+  <div class="card">
+    <h3>중국어 용어 사전 · AI와 컴퓨터</h3>
+    <div class="tw"><table class="tbl num">
+      <thead><tr><th>한국어</th><th>중국어</th><th>병음</th><th>한국어</th><th>중국어</th><th>병음</th></tr></thead>
+      <tbody>
+        <tr><td>인공지능</td><td class="zh">人工智能</td><td class="py">réngōng zhìnéng</td><td>대형 모델</td><td class="zh">大模型</td><td class="py">dà móxíng</td></tr>
+        <tr><td>온디바이스 AI</td><td class="zh">端侧AI / 端侧大模型</td><td class="py">duāncè</td><td>클라우드</td><td class="zh">云端</td><td class="py">yúnduān</td></tr>
+        <tr><td>추론</td><td class="zh">推理</td><td class="py">tuīlǐ</td><td>학습(훈련)</td><td class="zh">训练</td><td class="py">xùnliàn</td></tr>
+        <tr><td>파라미터</td><td class="zh">参数</td><td class="py">cānshù</td><td>연산 능력</td><td class="zh">算力</td><td class="py">suànlì</td></tr>
+        <tr><td>메모리(내장)</td><td class="zh">内存</td><td class="py">nèicún</td><td>그래픽 메모리</td><td class="zh">显存</td><td class="py">xiǎncún</td></tr>
+        <tr><td>양자화</td><td class="zh">量化</td><td class="py">liànghuà</td><td>지식 증류</td><td class="zh">知识蒸馏</td><td class="py">zhīshi zhēngliú</td></tr>
+        <tr><td>혼합 전문가(MoE)</td><td class="zh">混合专家</td><td class="py">hùnhé zhuānjiā</td><td>KV 캐시</td><td class="zh">键值缓存</td><td class="py">jiànzhí huǎncún</td></tr>
+        <tr><td>문맥 창</td><td class="zh">上下文窗口</td><td class="py">shàngxiàwén chuāngkǒu</td><td>토큰</td><td class="zh">词元 / token</td><td class="py">cíyuán</td></tr>
+        <tr><td>미세조정</td><td class="zh">微调</td><td class="py">wēitiáo</td><td>프롬프트</td><td class="zh">提示词</td><td class="py">tíshìcí</td></tr>
+        <tr><td>오픈소스</td><td class="zh">开源</td><td class="py">kāiyuán</td><td>가중치 공개</td><td class="zh">开放权重</td><td class="py">kāifàng quánzhòng</td></tr>
+        <tr><td>평가(벤치마크)</td><td class="zh">评测 / 基准测试</td><td class="py">píngcè / jīzhǔn cèshì</td><td>정확도</td><td class="zh">准确率</td><td class="py">zhǔnquèlǜ</td></tr>
+        <tr><td>일치율</td><td class="zh">一致率</td><td class="py">yízhìlǜ</td><td>채점</td><td class="zh">评分 / 判分</td><td class="py">píngfēn / pànfēn</td></tr>
+        <tr><td>에이전트</td><td class="zh">智能体</td><td class="py">zhìnéngtǐ</td><td>체화 지능</td><td class="zh">具身智能</td><td class="py">jùshēn zhìnéng</td></tr>
+        <tr><td>멀티모달</td><td class="zh">多模态</td><td class="py">duō mótài</td><td>AI 안전</td><td class="zh">AI安全</td><td class="py">ānquán</td></tr>
+        <tr><td>브라우저</td><td class="zh">浏览器</td><td class="py">liúlǎnqì</td><td>캐시</td><td class="zh">缓存</td><td class="py">huǎncún</td></tr>
+        <tr><td>해시 검사</td><td class="zh">哈希校验</td><td class="py">hāxī jiàoyàn</td><td>파서</td><td class="zh">解析器</td><td class="py">jiěxīqì</td></tr>
+        <tr><td>재시도</td><td class="zh">重试</td><td class="py">chóngshì</td><td>대체(폴백)</td><td class="zh">兜底 / 回退</td><td class="py">dōudǐ / huítuì</td></tr>
+        <tr><td>개인정보 보호</td><td class="zh">隐私保护</td><td class="py">yǐnsī bǎohù</td><td>지연</td><td class="zh">延迟</td><td class="py">yánchí</td></tr>
+        <tr><td>칩</td><td class="zh">芯片</td><td class="py">xīnpiàn</td><td>고대역폭 메모리</td><td class="zh">高带宽内存 (HBM)</td><td class="py">gāo dàikuān nèicún</td></tr>
+        <tr><td>수출 통제</td><td class="zh">出口管制</td><td class="py">chūkǒu guǎnzhì</td><td>과학기술 자립자강</td><td class="zh">科技自立自强</td><td class="py">zìlì zìqiáng</td></tr>
+        <tr><td>교차 학문</td><td class="zh">交叉学科</td><td class="py">jiāochā xuékē</td><td>서원</td><td class="zh">书院</td><td class="py">shūyuàn</td></tr>
+        <tr><td>멘토(지도교수)</td><td class="zh">导师</td><td class="py">dǎoshī</td><td>교육과정</td><td class="zh">培养方案</td><td class="py">péiyǎng fāng'àn</td></tr>
+        <tr><td>전공 분류</td><td class="zh">专业分流</td><td class="py">zhuānyè fēnliú</td><td>부전공</td><td class="zh">辅修</td><td class="py">fǔxiū</td></tr>
+      </tbody></table></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>답변 중에 쓰는 중국어 문장</h3>
+      <ul>
+        <li class="zh">我的项目是在浏览器里运行大模型。<span class="py"> 제 프로젝트는 브라우저에서 대형 모델을 돌리는 것입니다.</span></li>
+        <li class="zh">小模型容易出错，所以我用代码来把关。<span class="py"> 작은 모델은 틀리기 쉬워서 코드로 관문을 지켰습니다.</span></li>
+        <li class="zh">一致率从百分之六十提高到百分之八十四到八十八。<span class="py"> 일치율이 60%에서 84~88%로 올랐습니다.</span></li>
+        <li class="zh">最大的瓶颈是内存，而不是算力。<span class="py"> 가장 큰 병목은 연산이 아니라 메모리입니다.</span></li>
+        <li class="zh">我的实验还有局限：数据少，只跑了一次。<span class="py"> 제 실험에는 한계가 있습니다. 데이터가 적고 한 번만 돌렸습니다.</span></li>
+        <li class="zh">中国在开源和论文数量上领先，但在高端芯片上还有差距。<span class="py"> 중국은 오픈소스와 논문 수에서 앞서지만 첨단 칩에서는 격차가 있습니다.</span></li>
+        <li class="zh">我希望在无穹书院打好数理基础。<span class="py"> 무궁서원에서 수리 기초를 탄탄히 다지고 싶습니다.</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>막혔을 때 쓰는 문장 (한·중)</h3>
+      <ul>
+        <li><b>질문을 다시 듣기:</b> "질문을 한 번 더 말씀해 주실 수 있을까요?" · <span class="zh">不好意思，您能再说一遍吗？</span></li>
+        <li><b>생각할 시간:</b> "잠시 생각해 보겠습니다." · <span class="zh">让我想一下。</span></li>
+        <li><b>모르는 것:</b> "그 부분은 정확히 모릅니다. 다만 제가 아는 범위에서는…" · <span class="zh">这个我不太确定，不过就我了解的来说……</span></li>
+        <li><b>중국어가 막힐 때:</b> "이 부분은 영어로 설명해도 될까요?" · <span class="zh">这部分我可以用英文解释吗？</span></li>
+        <li><b>틀린 걸 깨달았을 때:</b> "방금 말씀드린 숫자를 바로잡겠습니다." · <span class="zh">我刚才说的数字需要更正一下。</span></li>
+      </ul>
+      <p class="src">모르는 것을 아는 척하는 것이 가장 큰 감점이다. 이 책의 "확인 필요" 항목이 나오면 "그 부분은 아직 확인 중"이라고 말한다.</p>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>꼭 외울 숫자 12개 (기준 시점과 함께)</h3>
+      <ol class="num">
+        <li>60% → 84~88%: VoQuiz 사람 일치율 (25문항, 2026-11)</li>
+        <li>2.8GB · 10GB → 3GB: 모델 크기 · 탭 메모리 문제와 해결</li>
+        <li>41%: HF 오픈 모델 다운로드 중 중국 (지난 1년, 2026-03 발표)</li>
+        <li>151,448개 · 2.6배: Qwen 파생 모델 · Meta 대비 (2026-08)</li>
+        <li>17.8% · 20.6%: 중국 AI 논문 · 인용 비중 (2024)</li>
+        <li>74.2% · 131,121건: 중국 AI 특허 등록 비중 · 세계 전체 (2024)</li>
+        <li>2.7%: 미·중 최고 모델 격차 (2026-03)</li>
+        <li>59 대 35: 주목할 모델 수 미국 대 중국 (2025)</li>
+        <li>23배: 민간 AI 투자 차이 (2025)</li>
+        <li>4% 미만: 화웨이 칩 연산량 / Nvidia (Epoch AI, 2026)</li>
+        <li>115% · 107%: Mooncake로 Kimi가 더 처리한 요청 (A800 · H800)</li>
+        <li>1.5 : 1: 无穹书院 신입생 멘토 지원 대 학생</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>면접 전날 · 당일 체크리스트</h3>
+      <ul>
+        <li>☐ 자기소개 한국어 60초 · 중국어 30초/60초 · 영어 30초를 타이머로 각 3번.</li>
+        <li>☐ Q5-1(왜 无穹书院)을 중국어로 1번.</li>
+        <li>☐ 이 책의 링크 중 "확인 필요" 항목과 3장 숫자 출처를 한 번 더 연다.</li>
+        <li>☐ VoQuiz 화면을 바로 보여 줄 수 있게 준비(온라인 면접이면 화면 공유, 모델은 미리 캐시에 받아 두기).</li>
+        <li>☐ <code>eval/</code> 결과 JSON을 git 기록에서 꺼내 두기(작업 폴더에서 삭제 상태).</li>
+        <li>☐ HSK·영어 성적표, 물리 이수 증빙.</li>
+        <li>☐ 마지막에 할 질문 1개: "1학년 학생이 연구실 순환 지도에 참여하는 방식이 궁금합니다." / <span class="zh">请问一年级学生怎样参与导师轮转？</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- AP -->
+<section class="ch" id="sources">
+  <header><span class="pl">APPENDIX</span><h2>사실 확인 기록과 출처</h2>
+  <p class="lead">초판(2026-11-12)에서 36쪽, 개정판(2026-11-13)에서 49쪽을 직접 열어 본문과 대조했습니다. 검색 요약이나 2차 기사에만 있고 원문에서 확인되지 않은 내용은 빼거나 고치거나 "보도"·"확인 필요"로 표시했습니다.</p></header>
+
+  <div class="card">
+    <h3>개정판에서 고치거나 뺀 것</h3>
+    <div class="tw"><table class="tbl">
+      <thead><tr><th>흔한 주장 · 초판 내용</th><th>확인 결과</th><th>처리</th></tr></thead>
+      <tbody>
+        <tr><td>无穹书院은 국제학생 지원 경로 불명 (초판)</td><td>국제학생 학과 목록에 Wuqiong College · AI 있음, 필수 과목 물리</td><td>확인됨으로 바꿈</td></tr>
+        <tr><td>중국 AI 논문 비중 23.2% (일부 기사)</td><td>AI Index 원문은 2024년 17.8%. 23.2%는 출처 불명, 미국 12.6%는 인용 비중과 섞인 것으로 보임</td><td>17.8% 사용</td></tr>
+        <tr><td>중국 AI 특허 69.7% (일부 기사)</td><td>원문은 2024년 "등록" 기준 74.2%</td><td>74.2%(등록) 사용</td></tr>
+        <tr><td>주목할 모델 미국 50 · 중국 30 (기사)</td><td>원문은 2025년 59 대 35</td><td>59 대 35 사용</td></tr>
+        <tr><td>HF 다운로드 미국 36.5%</td><td>1차 출처에 미국 비중 숫자 없음</td><td>뺌</td></tr>
+        <tr><td>Google 4.18억 · Meta 2.27억 다운로드</td><td>1차 출처 확인 못 함</td><td>뺌</td></tr>
+        <tr><td>Qwen 30억 다운로드</td><td>Hugging Face 숫자가 아니라 Alibaba 자체 집계</td><td>"회사 발표"로 표시</td></tr>
+        <tr><td>无穹书院 10개 AI+X 방향 목록</td><td>新华网 원문에 7개만 이름이 나옴</td><td>7개 + "나머지 3개 미공개"</td></tr>
+        <tr><td>"三横两纵"의 구성</td><td>원문에 가로·세로 구분 없음, 덮는 분야 5개만</td><td>있는 그대로 적음</td></tr>
+        <tr><td>无穹书院 "두 트랙" (초판)</td><td>원문 표현은 두 "인재상"</td><td>고침</td></tr>
+        <tr><td>OpenBMB와 칭화의 관계 (초판 확인 필요)</td><td>THUNLP와 <span class="zh">面壁智能</span>이 2022년 공동 시작 (보도)</td><td>보도로 표시해 적음</td></tr>
+        <tr><td><span class="zh">朱军</span>과 RealAI의 관계</td><td>찾지 못함</td><td>뺌</td></tr>
+        <tr><td>Kimi K3 MIT 라이선스</td><td>"수정 MIT 예정"이라는 보도뿐, 최종 문구 미확인</td><td>"자체 수정 라이선스"로만 적음</td></tr>
+        <tr><td>DeepSeek 기업가치</td><td>보도마다 금액·통화가 다름</td><td>"약 500억 달러 수준, 보도"로 범위만</td></tr>
+      </tbody></table></div>
+  </div>
+
+  <div class="card">
+    <h3>초판에서 고치거나 뺀 것 (유지)</h3>
+    <div class="tw"><table class="tbl">
+      <thead><tr><th>흔한 주장</th><th>확인 결과</th><th>처리</th></tr></thead>
+      <tbody>
+        <tr><td>칭화 AI 학원은 2025년에 생겼다</td><td>공식 페이지는 2024년 4월</td><td>2024년 4월</td></tr>
+        <tr><td>Apple 기기 모델은 Gemma 기반이다</td><td>Apple은 "Google과 협력해 만듦"이라고만 함</td><td>"협력"으로만</td></tr>
+        <tr><td>Gemini Nano 4가 4배 빠르고 배터리 60% 절감</td><td>기사는 이 수치를 Gemma 4에 대한 것으로 인용</td><td>뺌</td></tr>
+        <tr><td>Snapdragon에서 초당 220토큰</td><td>본문 확인 불가, 독립 검증 없음</td><td>뺌</td></tr>
+        <tr><td>칭화 CSRankings 세계 1위</td><td>열어 본 기사가 2019년 자료</td><td>U.S. News 2026-2027만</td></tr>
+        <tr><td>칭화 QS 2026 세계 순위</td><td>출처마다 17위/20위, QS 페이지 접속 거부</td><td>뺌</td></tr>
+        <tr><td>ACCEL이 A100보다 3,000배 빠르다</td><td>보도마다 3.7~3,000배, 칭화는 "시제품"</td><td>숫자를 피함</td></tr>
+        <tr><td>AI+ 90%는 5개년 계획의 목표다</td><td>2025년 8월 "AI+" 행동 계획의 목표</td><td>출처를 바로잡음</td></tr>
+        <tr><td>GLM-5는 7,440억 파라미터</td><td>Caixin의 AI 요약에만 있음. 위키백과는 GLM-5.2·5.3이 7,430억 기반이라고 씀</td><td>5.3에만 7,430억</td></tr>
+      </tbody></table></div>
+  </div>
+
+  <div class="watch"><b class="t">남은 확인 필요 사항</b>
+    <span>无穹书院 AI 전공 수업 언어 · 종합 평가 방식 · 10개 AI+X 방향 중 나머지 3개 · 2026학번 培养方案 과목명(PDF) · 书院导师 6~14쪽 · U.S. News 원문 · <span class="zh">姚班</span>(2005)·<span class="zh">智班</span>(2019) 설립 연도의 칭화 공식 페이지 · <span class="zh">刘知远</span> 현재 직함 · <span class="zh">刘子鸣</span>의 KAN 저자 여부 · Kimi K3 최종 라이선스 · <span class="zh">阿里巴巴</span>×无穹书院 계획 원문 · VoQuiz 평가 JSON(<code>eval/</code>)을 git 기록에서 다시 꺼내 두기</span></div>
+
+  <div class="grid2">
+    <div class="card">
+      <h4>입학 · <span class="zh">无穹书院</span></h4>
+      <ul>
+        <li><a href="https://international.join-tsinghua.edu.cn/Admission1/Schedule.htm">칭화 국제학생 본과 · Schedule</a> · <a href="https://international.join-tsinghua.edu.cn/Admission1/Eligibility.htm">Eligibility</a> · <a href="https://international.join-tsinghua.edu.cn/Admission1/Application_Procedures.htm">Procedures</a> · <a href="https://international.join-tsinghua.edu.cn/Divisions1.htm">Divisions</a> · <a href="https://international.join-tsinghua.edu.cn/Admission1/FAQ.htm">FAQ</a> · <a href="https://international.join-tsinghua.edu.cn/English_Taught_Programs.htm">English-taught</a></li>
+        <li><a href="https://wqc.tsinghua.edu.cn/">无穹书院 홈페이지</a> · <a href="https://wqc.tsinghua.edu.cn/syzl/yzjy.htm">院长寄语</a> · <a href="https://wqc.tsinghua.edu.cn/syzl/sytd/syds.htm">书院导师</a> · <a href="https://wqc.tsinghua.edu.cn/syjx/pyfa1/a2026j.htm">2026级培养方案</a></li>
+        <li><a href="http://www.news.cn/edu/20260522/afdae067dcfb421f9ed43faae1df864a/c.html">新华网 · <span class="zh">朱军</span> 부원장 인터뷰 (2026-05-23)</a></li>
+        <li><a href="https://www.tsinghua.edu.cn/info/1182/119273.htm">칭화 뉴스 · 4개 신설 서원 (2025-06-01)</a> · <a href="https://view.inews.qq.com/a/20250624A03TJR00">칭화 입학처 · <span class="zh">朱军</span> 인터뷰 (2025-06-24)</a> · <a href="https://www.eol.cn/news/dongtai/202507/t20250703_2678823.shtml">教育在线 (2025-07-03)</a></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>중국 CS·AI</h4>
+      <ul>
+        <li><a href="https://hai.stanford.edu/ai-index/2026-ai-index-report">Stanford HAI · AI Index 2026</a> · <a href="https://hai.stanford.edu/ai-index/2026-ai-index-report/research-and-development">연구개발 장</a> · <a href="https://hai.stanford.edu/ai-index/2026-ai-index-report/technical-performance">기술 성능</a> · <a href="https://hai.stanford.edu/ai-index/2026-ai-index-report/economy">경제</a> · <a href="https://hai.stanford.edu/assets/files/ai_index_report_2026_chapter_1_research_development.pdf">1장 PDF</a></li>
+        <li><a href="https://huggingface.co/blog/huggingface/state-of-os-hf-spring-2026">Hugging Face · 2026 봄 (2026-03-17)</a> · <a href="https://huggingface.co/blog/state-of-open-models-summer-2026">2026 여름 (2026-08-14)</a></li>
+        <li><a href="https://www.technologyreview.com/2026/02/12/1132811/whats-next-for-chinese-open-source-ai/amp/">MIT Technology Review (2026-02-12)</a> · <a href="https://equalocean.com/news/2026073122070-chinese-models-account-41-hugging-face-downloads-overtaking-us">EqualOcean (07-31)</a> · <a href="https://equalocean.com/news/2026081822118">EqualOcean (08-18)</a></li>
+        <li><a href="https://api-docs.deepseek.com/news/news260424">DeepSeek · V4 프리뷰</a> · <a href="https://api-docs.deepseek.com/news/news260813">V4-Pro 정식</a> · <a href="https://api-docs.deepseek.com/news/news261017">V4.1-Flash-1017</a></li>
+        <li><a href="https://thenextweb.com/news/moonshot-kimi-k3-largest-open-model">TNW · Kimi K3 (2026-07-17)</a> · <a href="https://en.wikipedia.org/wiki/Z.ai">Wikipedia · Z.ai</a> · <a href="https://en.wikipedia.org/wiki/DeepSeek">DeepSeek</a> · <a href="https://en.wikipedia.org/wiki/Yang_Zhilin">Yang Zhilin</a></li>
+        <li><a href="https://en.wikipedia.org/wiki/15th_Five-Year_Plan">15th Five-Year Plan</a> · <a href="https://merics.org/en/comment/chinas-next-five-year-bet-ai-self-reliance-diffusion-and-lot-hype">MERICS (2026-02-26)</a> · <a href="https://epoch.ai/publications/huaweis-roadmap-to-2031">Epoch AI (2026-09-24)</a></li>
+        <li><a href="https://technode.com/2026/01/08/zhipu-ai-becomes-the-worlds-first-public-company-centered-on-agi-foundation-models-with-hong-kong-listing/">TechNode (2026-01-08)</a> · <a href="https://www.caixinglobal.com/2026-02-12/zhipu-ai-launches-new-model-better-at-coding-learning-102413996.html">Caixin (2026-02-12)</a></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4><span class="zh">清华大学</span></h4>
+      <ul>
+        <li><a href="https://collegeai.tsinghua.edu.cn/en/About_Us/Introduction.htm">AI 학원 소개</a> · <a href="https://collegeai.tsinghua.edu.cn/en/Research/Research_Groups.htm">연구그룹(영)</a> · <a href="https://collegeai.tsinghua.edu.cn/kxyj/ktzjs.htm">연구그룹(중)</a></li>
+        <li><a href="https://air.tsinghua.edu.cn/en/About_Us/About_AIR.htm">AIR 소개</a> · <a href="https://air.tsinghua.edu.cn/en/About_Us/Founding_Dean.htm">창립 원장</a></li>
+        <li><a href="https://www.tsinghua.edu.cn/en/info/1244/14680.htm">2025년 10대 연구 성과</a> · <a href="https://www.tsinghua.edu.cn/en/info/1245/14138.htm">FAST 2025 최우수 논문</a></li>
+        <li><a href="https://github.com/kvcache-ai/Mooncake">Mooncake</a> · <a href="https://github.com/kvcache-ai/ktransformers">KTransformers</a> · <a href="https://www.tsinghua.edu.cn/en/info/1569/12965.htm">ACCEL 보도</a></li>
+        <li><a href="https://www.tsinghua.edu.cn/en/About/General_Information.htm">일반 소개(교훈)</a> · <a href="https://www.tsinghua.edu.cn/en/info/1245/15127.htm">AI Open Alliance</a> · <a href="https://www.tsinghua.edu.cn/en/info/1245/4376.htm"><span class="zh">姚期智</span></a> · <a href="https://en.wikipedia.org/wiki/Andrew_Yao">Wikipedia · Andrew Yao</a></li>
+        <li><a href="https://www.thewirechina.com/2026/07/19/tsinghuas-central-role-in-chinas-ai-revolution/">The Wire China (2026-07-19)</a> · <a href="https://xuanxiao.org/en/articles/usnews-computer-science-subject-ranking-2027-commentary">U.S. News 해설</a></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>온디바이스 AI · VoQuiz</h4>
+      <ul>
+        <li><a href="https://blog.google/innovation-and-ai/technology/developers-tools/gemma-4/">Google · Gemma 4</a> · <a href="https://9to5google.com/2026/04/02/gemini-nano-4-android/">Gemini Nano 4</a> · <a href="https://developer.chrome.com/docs/ai/prompt-api">Chrome Prompt API</a> · <a href="https://developers.google.com/edge/litert-lm/js">LiteRT-LM Web</a></li>
+        <li><a href="https://machinelearning.apple.com/research/introducing-third-generation-of-apple-foundation-models">Apple Foundation Models 3세대</a> · <a href="https://counterpointresearch.com/en/insights/genai-smartphone-share-to-rise-to-45-percent-of-global-shipments-in-2026">Counterpoint</a> · <a href="https://github.com/OpenBMB/MiniCPM-V/blob/main/docs/changelog_en.md">MiniCPM-V 변경 기록</a></li>
+        <li><span class="zh">面壁智能</span> 관련 보도: <a href="https://www.qbitai.com/2026/05/426542.html">量子位 (2026-05)</a> · <a href="https://m.thepaper.cn/detail/32671683">澎湃</a></li>
+        <li>VoQuiz 저장소: <code>notes/decisions.md</code> · <code>notes/eval_gemma4.md</code> · <code>notes/timing.md</code> · <code>notes/json_cases.md</code> · <code>notes/grading_rules.md</code></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+    </main>
+  </div>
+</div>
+</body></html>

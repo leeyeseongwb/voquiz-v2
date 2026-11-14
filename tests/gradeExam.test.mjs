@@ -103,3 +103,17 @@ test('철자 채점(grading exact): AI 안 부르고 대소문자 · 앞뒤 공�
   assert.deepEqual(out.results.map(r => r.correct), [true, false, false]);
   assert.equal(out.graded_by, 'local');
 });
+
+// ---- 화면 언어: 주관식 AI 채점 피드백 언어 ----
+import { buildPrompt } from '../static/app/ondevice/gradeExam.js';
+test('buildPrompt: 피드백 언어를 고를 수 있다 (기본은 한국어)', () => {
+  assert.match(buildPrompt([]), /'feedback' must be short and in Korean\./);
+  assert.match(buildPrompt([], 'en'), /'feedback' must be short and in English\./);
+  assert.match(buildPrompt([], 'zh'), /'feedback' must be short and in Chinese/);
+});
+test('gradeExam: opts.feedbackLang 이 AI 질문 글에 들어간다', async () => {
+  let sent = '';
+  const ask = async (system, user) => { sent = user; return '[{"correct": true, "feedback": "Correct!"}]'; };
+  await gradeExam([WR], { 0: 'a realist' }, () => {}, { useModel: true, ask, feedbackLang: 'en' });
+  assert.match(sent, /in English\./);
+});

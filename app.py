@@ -41,10 +41,6 @@ def _is_admin_email(email):
 # HTTPS 배포 시 .env에 SESSION_SECURE=1 → 세션 쿠키를 HTTPS에서만 전송(보안)
 SESSION_SECURE = os.getenv("SESSION_SECURE", "0") == "1"
 
-# 베타 가입 키: 회원가입 시 이메일 인증에 더해 이 키가 필요. .env의 SIGNUP_KEY로만 설정.
-# (비어 있으면 가입 키 게이트 없음 — 로컬 개발용. 운영 서버는 반드시 .env에 설정)
-SIGNUP_KEY = os.getenv("SIGNUP_KEY", "")
-
 # 시험지 형식 → 화면에 보여줄 이름 (프론트 선택지와 1:1)
 FORMAT_LABELS = {
     "toefl": "TOEFL Style",
@@ -130,7 +126,6 @@ def current_user(request: Request):
 class SignupBody(BaseModel):
     email: str
     password: str
-    key: str = ""  # 베타 가입 키
 
 
 class VerifyBody(BaseModel):
@@ -145,8 +140,6 @@ class LoginBody(BaseModel):
 
 @app.post("/api/signup")
 def signup(body: SignupBody):
-    if SIGNUP_KEY and (body.key or "").strip() != SIGNUP_KEY:
-        raise HTTPException(403, "가입 키가 올바르지 않아요. 베타 키를 확인해주세요.")
     email = body.email.strip().lower()
     if "@" not in email:
         raise HTTPException(400, "올바른 이메일 형식이 아닙니다.")
@@ -716,12 +709,205 @@ def pilot_device(body: PilotDeviceBody, request: Request, user=Depends(current_u
     return {"status": "success"}
 
 
-@app.get("/api/admin/pilot")
-def admin_pilot(user=Depends(current_user)):
-    """관리자 콘솔: 파일럿 데이터(채점 모드 분포·온디바이스 성공률·기기)."""
+def admin_user(user=Depends(current_user)):
+    """관리자만 통과. 관리자 = .env 의 ADMIN_EMAILS 에 있는 이메일."""
     full = auth.get_user_full(user["id"])
-    if not _is_admin_email(full["email"]):
+    if not full or not _is_admin_email(full["email"]):
         raise HTTPException(403, "관리자만 접근할 수 있습니다.")
+    return user
+
+
+# ==================================================================
+# 공지 (관리자가 쓰고, 대시보드에 작게 보인다)
+# ==================================================================
+ANNOUNCE_LEVELS = ("info", "update", "important")
+ANNOUNCE_PEEK_MODES = ("title", "first", "custom")   # 접힌 줄: 제목만 / 제목+본문 첫 줄 / 제목+직접 쓴 한 줄
+
+
+@app.get("/api/announcements")
+def list_announcements(user=Depends(current_user)):
+    """대시보드용: 게시 중인 공지 최신 3개."""
+    return {"announcements": db.query_all(
+        "SELECT id, title, body, level, peek_mode, peek, created_at FROM announcements "
+        "WHERE active=1 ORDER BY created_at DESC LIMIT 3")}
+
+
+class AnnouncementBody(BaseModel):
+    title: str | None = None
+    body: str | None = None
+    level: str | None = None
+    peek_mode: str | None = None
+    peek: str | None = None
+    active: bool | None = None
+
+
+def _clean_announcement(body: AnnouncementBody):
+    """입력 검사 후 바꿀 칸만 dict 로."""
+    out = {}
+    if body.title is not None:
+        t = body.title.strip()
+        if not (1 <= len(t) <= 80):
+            raise HTTPException(400, "제목은 1~80자여야 합니다.")
+        out["title"] = t
+    if body.body is not None:
+        b = body.body.strip()
+        if len(b) > 5000:
+            raise HTTPException(400, "내용은 5000자 이하여야 합니다.")
+        out["body"] = b
+    if body.level is not None:
+        if body.level not in ANNOUNCE_LEVELS:
+            raise HTTPException(400, "알 수 없는 공지 종류입니다.")
+        out["level"] = body.level
+    if body.peek_mode is not None:
+        if body.peek_mode not in ANNOUNCE_PEEK_MODES:
+            raise HTTPException(400, "알 수 없는 표시 방식입니다.")
+        out["peek_mode"] = body.peek_mode
+    if body.peek is not None:
+        p = " ".join(body.peek.split())   # 한 줄로
+        if len(p) > 120:
+            raise HTTPException(400, "접힌 줄 문구는 120자 이하여야 합니다.")
+        out["peek"] = p
+    if body.active is not None:
+        out["active"] = 1 if body.active else 0
+    return out
+
+
+@app.get("/api/admin/announcements")
+def admin_list_announcements(user=Depends(admin_user)):
+    return {"announcements": db.query_all(
+        "SELECT id, title, body, level, peek_mode, peek, active, created_at, updated_at FROM announcements "
+        "ORDER BY created_at DESC")}
+
+
+@app.post("/api/admin/announcements")
+def admin_create_announcement(body: AnnouncementBody, user=Depends(admin_user)):
+    f = _clean_announcement(body)
+    if "title" not in f:
+        raise HTTPException(400, "제목을 입력해주세요.")
+    new_id = db.execute(
+        "INSERT INTO announcements (title, body, level, peek_mode, peek, active, created_by, created_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (f["title"], f.get("body", ""), f.get("level", "info"), f.get("peek_mode", "first"), f.get("peek", ""),
+         f.get("active", 1), user["id"], _now()),
+        commit=True)
+    return {"status": "success", "id": new_id}
+
+
+@app.patch("/api/admin/announcements/{ann_id}")
+def admin_update_announcement(ann_id: int, body: AnnouncementBody, user=Depends(admin_user)):
+    if not db.query_one("SELECT id FROM announcements WHERE id=?", (ann_id,)):
+        raise HTTPException(404, "공지를 찾을 수 없습니다.")
+    f = _clean_announcement(body)
+    if not f:
+        return {"status": "success"}
+    cols = ", ".join(f"{k}=?" for k in f)   # 키는 _clean_announcement 가 정한 것만 (SQL 주입 없음)
+    db.execute(f"UPDATE announcements SET {cols}, updated_at=? WHERE id=?",
+               (*f.values(), _now(), ann_id), commit=True)
+    return {"status": "success"}
+
+
+@app.delete("/api/admin/announcements/{ann_id}")
+def admin_delete_announcement(ann_id: int, user=Depends(admin_user)):
+    db.execute("DELETE FROM announcements WHERE id=?", (ann_id,), commit=True)
+    return {"status": "success"}
+
+
+# ==================================================================
+# 관리자: 사용자 통계
+# ==================================================================
+def _days_ago(n):
+    return (datetime.now(timezone.utc) - _timedelta(days=n)).isoformat()
+
+
+def _daily_counts(table, days=14, where="", params=()):
+    """최근 days 일 동안 날짜별(UTC) 행 수. 빈 날도 0 으로 채운다."""
+    since = (datetime.now(timezone.utc) - _timedelta(days=days - 1)).date()
+    rows = db.query_all(
+        f"SELECT substr(created_at, 1, 10) d, COUNT(*) c FROM {table} "
+        f"WHERE created_at >= ? {where} GROUP BY d", (since.isoformat(), *params))
+    got = {r["d"]: r["c"] for r in rows}
+    out = []
+    for i in range(days):
+        d = (since + _timedelta(days=i)).isoformat()
+        out.append({"date": d, "count": got.get(d, 0)})
+    return out
+
+
+@app.get("/api/admin/overview")
+def admin_overview(user=Depends(admin_user)):
+    """관리자 콘솔 '개요' · '사용자' 탭: 가입·활동·콘텐츠 통계와 사용자 목록. 관리자 계정은 숫자에서 뺀다."""
+    admins = sorted(ADMIN_EMAILS) or [""]
+    ph = ",".join("?" * len(admins))
+    not_admin = f"lower(email) NOT IN ({ph})"
+    uid_not_admin = f"user_id NOT IN (SELECT id FROM users WHERE lower(email) IN ({ph}))"
+
+    def one(sql, params=()):
+        return db.query_one(sql, params)["c"]
+
+    users_total = one(f"SELECT COUNT(*) c FROM users WHERE {not_admin}", admins)
+    verified = one(f"SELECT COUNT(*) c FROM users WHERE is_verified=1 AND {not_admin}", admins)
+    new_7 = one(f"SELECT COUNT(*) c FROM users WHERE created_at >= ? AND {not_admin}", (_days_ago(7), *admins))
+    new_30 = one(f"SELECT COUNT(*) c FROM users WHERE created_at >= ? AND {not_admin}", (_days_ago(30), *admins))
+
+    # 활동 = 로그인(세션 발급) · 응시 · 단어장 · 시험지 만들기 중 하나라도
+    activity = (
+        "SELECT user_id, created_at FROM sessions UNION ALL "
+        "SELECT user_id, created_at FROM attempts UNION ALL "
+        "SELECT user_id, created_at FROM wordbooks UNION ALL "
+        "SELECT user_id, created_at FROM exams")
+
+    def active_since(days):
+        return one(f"SELECT COUNT(DISTINCT user_id) c FROM ({activity}) WHERE created_at >= ? AND {uid_not_admin}",
+                   (_days_ago(days), *admins))
+
+    agg = db.query_one(
+        f"SELECT COUNT(*) c, ROUND(AVG(score)) avg FROM attempts WHERE {uid_not_admin}", admins)
+    totals = {
+        "wordbooks": one(f"SELECT COUNT(*) c FROM wordbooks WHERE {uid_not_admin}", admins),
+        "words": one(f"SELECT COUNT(*) c FROM words w JOIN wordbooks wb ON wb.id=w.wordbook_id "
+                     f"WHERE wb.{uid_not_admin}", admins),
+        "exams": one(f"SELECT COUNT(*) c FROM exams WHERE {uid_not_admin}", admins),
+        "attempts": agg["c"],
+        "avg_score": agg["avg"],
+    }
+
+    formats = db.query_all(
+        f"SELECT format k, COUNT(*) c FROM exams WHERE {uid_not_admin} GROUP BY format ORDER BY c DESC", admins)
+    for f in formats:
+        f["label"] = FORMAT_LABELS.get(f["k"], f["k"])
+    languages = db.query_all(
+        f"SELECT COALESCE(language,'en') k, COUNT(*) c FROM wordbooks WHERE {uid_not_admin} "
+        "GROUP BY k ORDER BY c DESC", admins)
+
+    users = db.query_all(
+        "SELECT u.id, u.email, u.nickname, u.is_verified, u.created_at, "
+        "  (SELECT MAX(s.created_at) FROM sessions s WHERE s.user_id=u.id) last_login, "
+        f"  (SELECT MAX(x.created_at) FROM ({activity}) x WHERE x.user_id=u.id) last_active, "
+        "  (SELECT COUNT(*) FROM wordbooks wb WHERE wb.user_id=u.id) wordbooks, "
+        "  (SELECT COUNT(*) FROM words w JOIN wordbooks wb ON wb.id=w.wordbook_id WHERE wb.user_id=u.id) words, "
+        "  (SELECT COUNT(*) FROM exams e WHERE e.user_id=u.id) exams, "
+        "  (SELECT COUNT(*) FROM attempts a WHERE a.user_id=u.id) attempts, "
+        "  (SELECT ROUND(AVG(a.score)) FROM attempts a WHERE a.user_id=u.id) avg_score, "
+        "  d.webgpu, d.model_loaded "
+        "FROM users u LEFT JOIN pilot_devices d ON d.user_id=u.id "
+        f"WHERE lower(u.email) NOT IN ({ph}) "
+        "ORDER BY u.created_at DESC", admins)
+
+    return {
+        "users": {"total": users_total, "verified": verified, "new_7d": new_7, "new_30d": new_30,
+                  "active_7d": active_since(7), "active_30d": active_since(30)},
+        "totals": totals,
+        "signups_daily": _daily_counts("users", where=f"AND {not_admin}", params=admins),
+        "attempts_daily": _daily_counts("attempts", where=f"AND {uid_not_admin}", params=admins),
+        "formats": formats,
+        "languages": languages,
+        "user_list": users,
+    }
+
+
+@app.get("/api/admin/pilot")
+def admin_pilot(user=Depends(admin_user)):
+    """관리자 콘솔: 파일럿 데이터(채점 모드 분포·온디바이스 성공률·기기)."""
     modes = db.query_all(
         "SELECT COALESCE(NULLIF(graded_by,''),'(none)') m, COUNT(*) c FROM attempts GROUP BY m")
     mode_map = {m["m"]: m["c"] for m in modes}
@@ -763,14 +949,32 @@ def admin_pilot(user=Depends(current_user)):
 # ==================================================================
 # PDF 다운로드
 # ==================================================================
+class LangBody(BaseModel):
+    lang: str = "ko"   # PDF 문구 언어 = 앱 화면 언어 (ko | en | zh)
+
+
+# 다운로드 파일 이름에 붙는 말 (화면 언어별)
+PDF_NAMES = {
+    "ko": {"progress": "학습리포트", "result": "결과", "answers": "정답", "exam": "시험"},
+    "en": {"progress": "Progress_Report", "result": "Results", "answers": "Answers", "exam": "Test"},
+    "zh": {"progress": "学习报告", "result": "结果", "answers": "答案", "exam": "测验"},
+}
+
+
+def _pdf_lang(body):
+    lang = (body.lang if body else "ko") or "ko"
+    return lang if lang in PDF_NAMES else "ko"
+
+
 @app.post("/api/report/pdf")
-def download_progress_pdf(user=Depends(current_user)):
+def download_progress_pdf(user=Depends(current_user), body: LangBody | None = None):
     """전체 학습 진도 리포트 PDF — 웹 리포트(report.html)와 동일한 데이터·디자인."""
     uid = user["id"]
+    lang = _pdf_lang(body)
     data = _build_report(uid)
     out = os.path.join(UPLOAD_DIR, f"progress_{uid}.pdf")
-    pdf_export.create_progress_pdf(data, out)
-    return FileResponse(out, filename="학습리포트.pdf", media_type="application/pdf")
+    pdf_export.create_progress_pdf(data, out, lang=lang)
+    return FileResponse(out, filename=f"{PDF_NAMES[lang]['progress']}.pdf", media_type="application/pdf")
 
 
 class PdfOptions(BaseModel):
@@ -805,23 +1009,25 @@ def download_exam_pdf(exam_id: int, user=Depends(current_user), opts: PdfOptions
     suffix = "_answers" if kind == "answers" else ""
     out = os.path.join(UPLOAD_DIR, f"quiz_{exam_id}{suffix}.pdf")
     pdf_export.create_quiz_pdf(json.loads(exam["questions"]), out, options=o)
-    fname = f"{o['title']}{'_정답' if kind == 'answers' else ''}.pdf"
+    names = PDF_NAMES.get(o.get("lang"), PDF_NAMES["ko"])
+    fname = f"{o['title']}{'_' + names['answers'] if kind == 'answers' else ''}.pdf"
     return FileResponse(out, filename=fname, media_type="application/pdf")
 
 
 @app.post("/api/attempts/{attempt_id}/pdf")
-def download_report_pdf(attempt_id: int, user=Depends(current_user)):
+def download_report_pdf(attempt_id: int, user=Depends(current_user), body: LangBody | None = None):
     att = db.query_one("SELECT * FROM attempts WHERE id=? AND user_id=?", (attempt_id, user["id"]))
     if not att:
         raise HTTPException(404, "응시 기록을 찾을 수 없습니다.")
     exam = db.query_one("SELECT name, format FROM exams WHERE id=?", (att["exam_id"],)) or {}
     data = {"score": att["score"], "correct": att["correct"], "total": att["total"],
             "results": json.loads(att["results"]),
-            "exam_name": exam.get("name") or "시험", "format": exam.get("format"),
+            "exam_name": exam.get("name") or PDF_NAMES[_pdf_lang(body)]["exam"], "format": exam.get("format"),
             "created_at": att["created_at"], "time_taken": att["time_taken"]}
     out = os.path.join(UPLOAD_DIR, f"report_{attempt_id}.pdf")
-    pdf_export.create_report_pdf(data, out)
-    return FileResponse(out, filename=f"{data['exam_name']}_결과.pdf", media_type="application/pdf")
+    lang = _pdf_lang(body)
+    pdf_export.create_report_pdf(data, out, lang=lang)
+    return FileResponse(out, filename=f"{data['exam_name']}_{PDF_NAMES[lang]['result']}.pdf", media_type="application/pdf")
 
 
 # ==================================================================

@@ -6,8 +6,11 @@
     <title>VoQuiz — AI 단어 학습</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Gowun+Dodum&family=Nanum+Gothic:wght@400;700&family=Nanum+Myeongjo:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=62">
+    <link rel="stylesheet" href="style.css?v=66">
     <link rel="icon" href="Favicon.png?v=4">
+    <!-- 화면 언어 (한국어 · English · 中文). app.js 보다 먼저 -->
+    <script src="../i18n/i18n.js?v=2"></script>
+    <script src="../i18n/app.dict.js?v=2"></script>
 </head>
 <body>
 
@@ -17,9 +20,10 @@
 <div id="view-auth" class="auth-wrap">
     <a href="/" class="auth-home">← 메인으로</a>
     <button class="icon-btn theme-toggle-btn auth-theme-toggle" onclick="toggleTheme()" title="테마 전환">🌙</button>
+    <div class="auth-lang" data-lang-menu></div>
     <div class="auth-card">
         <img src="VoQuiz_Logo_Light.png?v=4" alt="VoQuiz" class="auth-logo">
-        <p class="auth-tagline">단어장을 찍으면, AI가 시험을 만들어 드려요</p>
+        <p class="auth-tagline">단어장 PDF를 올리면, AI가 시험을 만들어 드려요</p>
 
         <!-- 로그인 -->
         <div id="pane-login" class="auth-pane">
@@ -40,14 +44,13 @@
                 <li data-rule="special">특수문자 포함</li>
             </ul>
             <input type="password" id="signup-password2" placeholder="비밀번호 확인" autocomplete="new-password">
-            <input type="text" id="signup-key" placeholder="🔑 가입 키 (베타)" autocomplete="off">
             <button class="btn-primary" onclick="doSignup()">인증 코드 받기</button>
             <div class="auth-switch">이미 계정이 있으신가요? <a onclick="showAuthPane('login')">로그인</a></div>
         </div>
 
         <!-- 이메일 인증 -->
         <div id="pane-verify" class="auth-pane hidden">
-            <p class="verify-msg"><span class="ico" data-icon="mail"></span> <span id="verify-target"></span> 로 보낸<br>인증 코드 6자리를 입력하세요.</p>
+            <p class="verify-msg" data-i18n-html><span class="ico" data-icon="mail"></span> <span id="verify-target"></span> 로 보낸<br>인증 코드 6자리를 입력하세요.</p>
             <input type="text" id="verify-code" placeholder="인증 코드 6자리" maxlength="6" inputmode="numeric">
             <div id="dev-code-box" class="dev-code hidden"></div>
             <button class="btn-primary" onclick="doVerify()">인증하고 시작하기</button>
@@ -80,16 +83,16 @@
 
         <!-- 내비게이션 -->
         <nav class="side-nav">
-            <button class="side-link active" data-nav="dashboard" onclick="navTo('dashboard')"><span class="side-ico" data-icon="home"></span> <span data-i18n="nav.dashboard">대시보드</span></button>
-            <button class="side-link" data-nav="wordbooks" onclick="navTo('wordbooks')"><span class="side-ico" data-icon="book"></span> <span data-i18n="nav.wordbooks">내 단어장</span></button>
-            <button class="side-link" data-nav="exams" onclick="navTo('exams')"><span class="side-ico" data-icon="doc"></span> <span data-i18n="nav.exams">내 시험지</span></button>
+            <button class="side-link active" data-nav="dashboard" onclick="navTo('dashboard')"><span class="side-ico" data-icon="home"></span> <span>대시보드</span></button>
+            <button class="side-link" data-nav="wordbooks" onclick="navTo('wordbooks')"><span class="side-ico" data-icon="book"></span> <span>내 단어장</span></button>
+            <button class="side-link" data-nav="exams" onclick="navTo('exams')"><span class="side-ico" data-icon="doc"></span> <span>내 시험지</span></button>
             <button class="side-link" data-nav="tutor" onclick="navTo('tutor')"><span class="side-ico" data-icon="chat"></span> <span>AI 튜터</span></button>
-            <button class="side-link hidden" id="nav-admin" onclick="openAdminView()"><span class="side-ico"><span class="ico" data-icon="tools"></span></span> <span>파일럿 데이터</span></button>
+            <button class="side-link hidden" id="nav-admin" onclick="openAdminView()" data-no-i18n><span class="side-ico"><span class="ico" data-icon="tools"></span></span> <span>관리자 콘솔</span></button>
         </nav>
 
         <!-- 하단: 설정 -->
         <div class="side-bottom">
-            <button class="side-link" onclick="openProfile()"><span class="side-ico" data-icon="gear"></span> <span data-i18n="nav.settings">설정</span></button>
+            <button class="side-link" onclick="openProfile()"><span class="side-ico" data-icon="gear"></span> <span>설정</span></button>
         </div>
     </aside>
 
@@ -116,6 +119,8 @@
             </div>
             <!-- 통계 개요 -->
             <div class="dash-stats">
+                <!-- 공지 (관리자가 관리자 콘솔 '공지' 탭에서 작성 · 누르면 팝업으로 전체) -->
+                <div id="dash-notices" class="dash-notices hidden" aria-label="공지"></div>
                 <h1 id="dash-greeting" class="dash-greeting">안녕하세요 👋</h1>
 
 
@@ -381,7 +386,7 @@
                             <button class="btn-ghost" onclick="ecStep(1)">← 이전</button>
                             <span class="wz-seg" data-tip="‘단어→뜻’, ‘뜻→단어’, ‘주관식’에서 뜻을 어떤 언어로 낼지 정해요">
                                 <span class="muted">뜻 표기</span>
-                                <label><input type="radio" name="meaningLang" value="ko" checked><span>한국어</span></label>
+                                <label><input type="radio" name="meaningLang" value="ko" checked><span data-i18n="뜻 표기: 단어장 뜻">한국어</span></label>
                                 <label><input type="radio" name="meaningLang" value="en"><span>영어(영영풀이)</span></label>
                             </span>
                         </div>
@@ -724,12 +729,18 @@
             </div>
         </div>
 
-        <!-- 관리자: 파일럿 데이터 -->
-        <section id="view-admin" class="hidden">
+        <!-- 관리자 콘솔: 개요 · 사용자 · 공지 · 파일럿 데이터 (app.js 의 loadAdminPanel 이 채운다) -->
+        <section id="view-admin" class="hidden" data-no-i18n>
             <div class="card">
                 <div class="panel-head">
-                    <div><h2><span class="ico" data-icon="tools"></span> 파일럿 데이터</h2><p class="sub">채점 모드·온디바이스 성공률·기기</p></div>
+                    <div><h2><span class="ico" data-icon="tools"></span> 관리자 콘솔</h2><p class="sub">가입·활동 통계 · 사용자 · 공지 · 파일럿 데이터 <span class="muted">(관리자 계정은 숫자에서 빠져요)</span></p></div>
                     <button class="btn-mini" onclick="loadAdminPanel()">새로고침</button>
+                </div>
+                <div class="admin-tabs" role="tablist">
+                    <button class="admin-tab on" data-atab="overview" onclick="adminTab('overview')">개요</button>
+                    <button class="admin-tab" data-atab="users" onclick="adminTab('users')">사용자</button>
+                    <button class="admin-tab" data-atab="notices" onclick="adminTab('notices')">공지</button>
+                    <button class="admin-tab" data-atab="pilot" onclick="adminTab('pilot')">파일럿 데이터</button>
                 </div>
                 <div id="admin-body"><p class="muted">불러오는 중…</p></div>
             </div>
@@ -758,6 +769,19 @@
                     <input type="file" id="avatar-input" accept="image/*" hidden onchange="uploadAvatar()">
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- 공지 팝업 (대시보드 공지 줄을 누르면 전체 내용 · 마크다운) -->
+    <div id="notice-modal" class="modal-overlay hidden" onclick="closeNotice()">
+        <div class="modal-card notice-modal-card" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="notice-modal-title" onclick="event.stopPropagation()">
+            <div class="notice-modal-head">
+                <span id="notice-modal-tag" class="notice-tag"></span>
+                <time id="notice-modal-date" class="notice-date"></time>
+                <button class="btn-close" onclick="closeNotice()" aria-label="닫기">×</button>
+            </div>
+            <h2 id="notice-modal-title" class="notice-modal-title"></h2>
+            <div id="notice-modal-body" class="notice-md"></div>
         </div>
     </div>
 
@@ -807,6 +831,11 @@
                 </section>
 
                 <div class="settings-stack">
+                    <section class="settings-block compact">
+                        <h3><span class="ico" data-icon="globe"></span> 언어</h3>
+                        <div data-lang-menu></div>
+                        <p class="muted" style="margin-top:8px">화면 글자와 AI가 쓰는 뜻 · 해설 · 피드백의 언어예요.</p>
+                    </section>
                     <section class="settings-block compact">
                         <h3><span class="ico" data-icon="folder"></span> 데이터 관리</h3>
                         <button class="btn-ghost danger" style="width:100%" onclick="resetStats()"><span class="ico" data-icon="chart"></span> 통계 초기화 (응시 기록·숙련도 삭제)</button>
@@ -1045,8 +1074,8 @@
 
 <!-- 온디바이스 AI 진입점(ES 모듈). 핵심 로직은 ondevice/ 폴더의 각 파일에 있고, 이 파일이 window.OnDevice 로 묶어 app.js 에 넘긴다. -->
 <!-- OCR 라이브러리(PDF.js / Tesseract.js)는 ocr.js 를 구현하면서 여기에 <script> 로 추가할 것. 중국 접속을 고려해 자체 서버에서 서빙 권장. -->
-<script type="module" src="ondevice/index.js?v=6"></script>
-<script src="app.js?v=72"></script>
-<script src="chat.js?v=2"></script>
+<script type="module" src="ondevice/index.js?v=7"></script>
+<script src="app.js?v=75"></script>
+<script src="chat.js?v=3"></script>
 </body>
 </html>

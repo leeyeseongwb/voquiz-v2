@@ -4,14 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VoQuiz — 온디바이스 AI 단어 학습</title>
-<meta name="description" content="단어 추출부터 시험 생성, 채점, AI 튜터까지 — 단어 공부의 모든 AI가 브라우저 안에서 실행돼요. 사진과 답안은 외부 AI로 나가지 않아요.">
+<meta name="description" content="단어 추출부터 시험 생성, 채점, 예문 첨삭, AI 튜터까지 — 단어 공부의 모든 AI가 브라우저 안에서 실행돼요. 단어장과 답안은 외부 AI로 나가지 않아요.">
 <link rel="icon" href="assets/favicon.png?v=2">
 <script>document.documentElement.classList.add("js")</script>
+<!-- 화면 언어 (한국어 · English · 中文). 관리자 편집 중에는 한국어로만 (편집 키가 한국어 글자로 만들어짐) -->
+<script src="i18n/i18n.js?v=2"></script>
+<script src="i18n/landing.dict.js?v=1"></script>
+<script>try { if (sessionStorage.getItem("vs_admin") === "1") I18N.lang = "ko"; } catch (e) {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 
@@ -50,9 +54,9 @@
     </defs>
 </svg>
 
-<!-- ============ 상단 고정 (베타 바 + 내비) ============ -->
+<!-- ============ 상단 고정 (업데이트 바 + 내비) ============ -->
 <div class="topfix">
-<div class="beta-bar" id="beta-bar">현재 <b>비공개 베타 테스트</b> 중 · 회원가입은 <b>초대받은 분</b>만 가능해요</div>
+<div class="beta-bar" id="update-bar" data-i18n-html><b>업데이트</b> · TOEFL·SAT 실전 형식 · AI 예문 첨삭 · 6개 언어 단어장 · 이제 <b>누구나 가입</b>할 수 있어요 <a href="#news">소식 보기 →</a></div>
 
 <nav id="nav">
     <div class="nav-inner">
@@ -64,6 +68,7 @@
             <li><a href="#news">소식</a></li>
             <li><a href="#faq">FAQ</a></li>
         </ul>
+        <span class="nav-lang" data-lang-menu></span>
         <a href="/app/" class="nav-cta">시작하기 <svg class="ic"><use href="#i-arrow"/></svg></a>
     </div>
 </nav>
@@ -76,14 +81,14 @@
         <div class="hero-copy">
             <p class="eyebrow">온디바이스 AI 단어 학습 플랫폼</p>
             <h1 class="hero-title">내 단어장이 시험지로,<br><span class="hl-chip">기기 안에서만.</span></h1>
-            <p class="hero-sub">단어장을 찍으면 그 단어로 시험지가 만들어지고, 채점까지 끝나요. 단어 추출·출제·채점·튜터 전부 <b>당신 브라우저 안의 AI</b>가 해서, 사진과 답안은 기기 밖으로 나가지 않습니다.</p>
+            <p class="hero-sub" data-i18n-html>단어장 PDF를 올리면 그 단어로 시험지가 만들어지고, 채점까지 끝나요. 단어 추출·출제·채점·첨삭·튜터 전부 <b>당신 브라우저 안의 AI</b>가 해서, 단어장 파일과 답안은 외부 AI로 나가지 않습니다.</p>
             <div class="hero-cta">
                 <a href="/app/" class="btn-primary">무료로 시작하기 <svg class="ic"><use href="#i-arrow"/></svg></a>
                 <a href="#ondevice" class="btn-link">온디바이스가 뭔가요?</a>
             </div>
             <ul class="pillars">
-                <li><span class="pi"><svg class="ic"><use href="#i-cpu"/></svg></span><div><b>온디바이스 AI</b><small>추출·출제·채점·튜터 모두 기기 안에서</small></div></li>
-                <li><span class="pi"><svg class="ic"><use href="#i-book"/></svg></span><div><b>단어 학습</b><small>5가지 시험 · 8가지 학습 모드 · 영어·중국어</small></div></li>
+                <li><span class="pi"><svg class="ic"><use href="#i-cpu"/></svg></span><div><b>온디바이스 AI</b><small>추출·출제·채점·첨삭·튜터 모두 기기 안에서</small></div></li>
+                <li><span class="pi"><svg class="ic"><use href="#i-book"/></svg></span><div><b>단어 학습</b><small>5가지 시험 · 8가지 학습 모드 · 6개 언어</small></div></li>
                 <li><span class="pi"><svg class="ic"><use href="#i-wifi-off"/></svg></span><div><b>오프라인 <em class="soon">곧 지원</em></b><small>모델을 받아두면 인터넷 없이도</small></div></li>
             </ul>
         </div>
@@ -99,7 +104,7 @@
             <div class="od-device">
                 <div class="od-bar"><i></i><i></i><i></i><em>내 브라우저 · WebGPU</em><span class="od-off"><svg class="ic"><use href="#i-wifi-off"/></svg>offline · soon</span></div>
                 <div class="od-body">
-                    <div class="od-q"><span class="mono">Q3</span> <b>permeate</b>의 뜻을 쓰세요.</div>
+                    <div class="od-q" data-i18n-html><span class="mono">Q3</span> <b>permeate</b>의 뜻을 쓰세요.</div>
                     <div class="od-input"><span class="od-typed">퍼지다, 스며들다</span><i class="caret"></i></div>
 
                     <div class="od-flow"><i class="pk p1"></i><i class="pk p2"></i><i class="pk p3"></i></div>
@@ -129,8 +134,8 @@
     <div class="wrap stats-grid">
         <div class="stat reveal"><b data-count="5">5</b><p>시험 형식</p><small>TOEFL · SAT · 4지선다 · 주관식</small></div>
         <div class="stat reveal"><b data-count="8">8</b><p>학습 모드</p><small>플래시카드부터 게임까지</small></div>
-        <div class="stat reveal hot"><b>0</b><p>외부 AI로 보내는 데이터</p><small>사진·답안 모두 기기 안에서 처리</small></div>
-        <div class="stat reveal"><b data-count="2">2</b><p>지원 언어</p><small>영어 · 중국어 · 더 많은 언어 추가 예정</small></div>
+        <div class="stat reveal hot"><b>0</b><p>외부 AI로 보내는 데이터</p><small>단어장·답안 모두 기기 안에서 처리</small></div>
+        <div class="stat reveal"><b data-count="6">6</b><p>단어장 언어</p><small>영어 · 중국어 · 일본어 · 스페인어 · 프랑스어 · 독일어</small></div>
     </div>
 </section>
 
@@ -139,26 +144,26 @@
     <div class="wrap">
         <div class="sec-head reveal">
             <p class="kicker">기능</p>
-            <h2 class="sec-title">사진 한 장에서<br>시험·채점·복습까지.</h2>
+            <h2 class="sec-title">단어장 PDF 하나로<br>시험·채점·복습까지.</h2>
         </div>
 
         <div class="bento">
             <article class="tile t-od reveal">
                 <div class="tile-ico brand"><svg class="ic"><use href="#i-cpu"/></svg></div>
                 <h3>모든 AI가 기기 안에서</h3>
-                <p>단어 추출부터 문제 생성, 채점, 튜터까지 AI 모델이 브라우저 안에서 실행돼요. 서버에는 학습 기록만 남아요.</p>
+                <p>단어 추출부터 문제 생성, 채점, 예문 첨삭, 튜터까지 AI 모델이 브라우저 안에서 실행돼요. 서버에는 학습 기록만 남아요.</p>
                 <div class="mini-od">
                     <div class="mo-row"><span><svg class="ic"><use href="#i-camera"/></svg>단어 추출</span><em class="ok">기기 안</em></div>
-                    <div class="mo-row"><span><svg class="ic"><use href="#i-spark"/></svg>문제 생성</span><em class="ok">기기 안</em></div>
-                    <div class="mo-row"><span><svg class="ic"><use href="#i-check"/></svg>채점 · 해설</span><em class="ok">기기 안</em></div>
-                    <div class="mo-row"><span><svg class="ic"><use href="#i-chat"/></svg>AI 단어 튜터</span><em class="ok">기기 안</em></div>
+                    <div class="mo-row"><span><svg class="ic"><use href="#i-spark"/></svg>TOEFL · SAT 문제 생성</span><em class="ok">기기 안</em></div>
+                    <div class="mo-row"><span><svg class="ic"><use href="#i-check"/></svg>주관식 채점</span><em class="ok">기기 안</em></div>
+                    <div class="mo-row"><span><svg class="ic"><use href="#i-chat"/></svg>예문 첨삭 · AI 튜터</span><em class="ok">기기 안</em></div>
                 </div>
             </article>
 
             <article class="tile t-scan reveal">
                 <div class="tile-ico"><svg class="ic"><use href="#i-camera"/></svg></div>
-                <h3>사진·PDF로 단어 추출</h3>
-                <p>단어장을 찍거나 PDF를 올리면 단어·뜻·예문·페이지를 표로 정리해요. 페이지 범위 지정, 수정·제외도 돼요.</p>
+                <h3>PDF로 단어 추출 · 6개 언어</h3>
+                <p>단어장 PDF를 올리면 단어·뜻·예문·페이지를 표로 정리해요. 스캔본은 OCR로 읽고, 중국어 병음·일본어 후리가나까지. 뜻은 한국어·영어·일본어·중국어 중에서 골라요.</p>
                 <div class="scan">
                     <div class="scan-line"></div>
                     <div class="sl"><b>permeate</b><em>스며들다</em><i>P.1</i></div>
@@ -170,37 +175,37 @@
             <article class="tile reveal">
                 <div class="tile-ico"><svg class="ic"><use href="#i-target"/></svg></div>
                 <h3>5가지 시험 형식</h3>
-                <p>TOEFL·SAT 스타일부터 4지선다, 주관식까지.</p>
+                <p>2026 개정 TOEFL·Digital SAT 형식부터 4지선다, 주관식까지.</p>
             </article>
 
             <article class="tile reveal">
                 <div class="tile-ico"><svg class="ic"><use href="#i-cards"/></svg></div>
                 <h3>8가지 학습 모드</h3>
-                <p>가리고 외우기·받아쓰기·스피드 퀴즈·게임.</p>
+                <p>플래시카드·가리고 외우기·받아쓰기·게임.</p>
+            </article>
+
+            <article class="tile reveal">
+                <div class="tile-ico"><svg class="ic"><use href="#i-pen"/></svg></div>
+                <h3>AI 예문 첨삭</h3>
+                <p>카드를 뒤집고 예문을 쓰면 용법을 짚고 고쳐줘요.</p>
             </article>
 
             <article class="tile reveal">
                 <div class="tile-ico"><svg class="ic"><use href="#i-chat"/></svg></div>
                 <h3>AI 단어 튜터</h3>
-                <p>용법·뉘앙스를 바로 질문. 어휘 밖 질문엔 답하지 않아요.</p>
+                <p>용법·뉘앙스를 바로 질문. 생각 모드와 대화 기록까지.</p>
             </article>
 
             <article class="tile reveal">
                 <div class="tile-ico"><svg class="ic"><use href="#i-chart"/></svg></div>
                 <h3>진도 리포트</h3>
-                <p>점수 추이·취약 단어를 한눈에, 링크로 공유.</p>
+                <p>시험지별 성적을 한눈에, 링크·PDF로 공유.</p>
             </article>
 
             <article class="tile reveal">
                 <div class="tile-ico"><svg class="ic"><use href="#i-printer"/></svg></div>
                 <h3>시험지 PDF</h3>
-                <p>1단/2단, 글꼴 선택, 정답·해설지 별도 저장.</p>
-            </article>
-
-            <article class="tile reveal">
-                <div class="tile-ico"><svg class="ic"><use href="#i-globe"/></svg></div>
-                <h3>영어 · 중국어 <em class="soon-l">+ 추가 예정</em></h3>
-                <p>중국어는 한자와 병음(pinyin)까지 추출. 지원 언어는 계속 늘려갈 예정이에요.</p>
+                <p>최대 4단 표, 서체·글자 크기, 정답·해설지 별도.</p>
             </article>
         </div>
     </div>
@@ -211,15 +216,15 @@
     <div class="wrap">
         <div class="sec-head reveal">
             <p class="kicker">온디바이스 AI</p>
-            <h2 class="sec-title">AI가 서버가 아니라,<br><span class="sky-t">당신 브라우저 안에</span> 있어요.</h2>
-            <p class="sec-sub">AI 학습 서비스는 보통 사진과 답안을 외부 AI 서버로 보내서 처리해요. VoQuiz는 AI 모델을 기기로 내려받아 단어 추출·문제 생성·채점·튜터를 모두 브라우저 안에서 실행해요.</p>
+            <h2 class="sec-title" data-i18n-html>AI가 서버가 아니라,<br><span class="sky-t">당신 브라우저 안에</span> 있어요.</h2>
+            <p class="sec-sub">AI 학습 서비스는 보통 단어장과 답안을 외부 AI 서버로 보내서 처리해요. VoQuiz는 AI 모델(Gemma 4)을 기기로 내려받아 단어 추출·문제 생성·채점·첨삭·튜터를 모두 브라우저 안에서 실행해요.</p>
         </div>
 
         <div class="pipes">
             <div class="pipe bad reveal">
                 <div class="pipe-label"><svg class="ic"><use href="#i-x"/></svg>일반적인 AI 학습 서비스</div>
                 <div class="pipe-row">
-                    <div class="node"><svg class="ic"><use href="#i-pen"/></svg>사진·답안</div>
+                    <div class="node"><svg class="ic"><use href="#i-pen"/></svg>단어장·답안</div>
                     <div class="wire"><i></i></div>
                     <div class="node"><svg class="ic"><use href="#i-globe"/></svg>인터넷</div>
                     <div class="wire"><i></i></div>
@@ -227,12 +232,12 @@
                     <div class="wire"><i></i></div>
                     <div class="node"><svg class="ic"><use href="#i-check"/></svg>결과</div>
                 </div>
-                <p>사진과 답안 원문이 기기 밖으로 이동해요.</p>
+                <p>단어장과 답안 원문이 기기 밖으로 이동해요.</p>
             </div>
             <div class="pipe good reveal">
                 <div class="pipe-label"><svg class="ic"><use href="#i-check"/></svg>VoQuiz 온디바이스</div>
                 <div class="pipe-row">
-                    <div class="node"><svg class="ic"><use href="#i-pen"/></svg>사진·답안</div>
+                    <div class="node"><svg class="ic"><use href="#i-pen"/></svg>단어장·답안</div>
                     <div class="wire"><i></i></div>
                     <div class="node main"><svg class="ic"><use href="#i-cpu"/></svg>브라우저 안 AI</div>
                     <div class="wire"><i></i></div>
@@ -243,9 +248,9 @@
         </div>
 
         <div class="od-specs">
-            <div class="up reveal"><svg class="ic"><use href="#i-download"/></svg><h3>처음 한 번만 내려받기</h3><p>AI 모델을 VoQuiz 서버에서 한 번 내려받아 브라우저에 저장해요. 다음부터는 바로 실행.</p></div>
+            <div class="up reveal"><svg class="ic"><use href="#i-download"/></svg><h3>처음 한 번만 내려받기</h3><p>AI 모델(약 3GB)을 VoQuiz 서버에서 한 번 내려받아 지문(sha256)을 확인한 뒤 브라우저에 저장해요. 다음부터는 바로 실행.</p></div>
             <div class="up reveal"><svg class="ic"><use href="#i-zap"/></svg><h3>WebGPU로 실행</h3><p>기기의 GPU로 모델을 돌려서, 서버를 거치지 않고 기기에서 결과가 나와요.</p></div>
-            <div class="up reveal"><svg class="ic"><use href="#i-shield"/></svg><h3>데이터 최소 수집</h3><p>학습 기록에 필요한 것만 저장하고, 사진과 답안 원문은 외부 AI로 보내지 않아요.</p></div>
+            <div class="up reveal"><svg class="ic"><use href="#i-shield"/></svg><h3>데이터 최소 수집</h3><p>학습 기록에 필요한 것만 저장하고, 단어장 파일과 답안 원문은 외부 AI로 보내지 않아요.</p></div>
             <div class="up reveal"><svg class="ic"><use href="#i-globe"/></svg><h3>어디서나 받을 수 있게</h3><p>모델을 해외 CDN이 아닌 VoQuiz 서버에서 직접 배포해 접속 환경에 덜 좌우돼요.</p></div>
         </div>
     </div>
@@ -283,7 +288,7 @@
                         </div>
                         <div class="off-quiz">
                             <small>Q2 · 주관식</small>
-                            <p><b>meticulous</b>의 뜻은?</p>
+                            <p data-i18n-html><b>meticulous</b>의 뜻은?</p>
                             <div class="off-input">꼼꼼한, 세심한</div>
                         </div>
                         <div class="off-row ok"><svg class="ic"><use href="#i-check"/></svg>기기 안 AI 채점 완료</div>
@@ -316,13 +321,13 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr><th scope="row">내 교재 단어로 시작</th><td><svg class="ic y"><use href="#i-check"/></svg>직접 필기</td><td><svg class="ic p"><use href="#i-half"/></svg>직접 입력</td><td><svg class="ic p"><use href="#i-half"/></svg>복사·붙여넣기</td><td class="me"><svg class="ic y"><use href="#i-check"/></svg>사진·PDF 자동 추출</td></tr>
+                    <tr><th scope="row">내 교재 단어로 시작</th><td><svg class="ic y"><use href="#i-check"/></svg>직접 필기</td><td><svg class="ic p"><use href="#i-half"/></svg>직접 입력</td><td><svg class="ic p"><use href="#i-half"/></svg>복사·붙여넣기</td><td class="me"><svg class="ic y"><use href="#i-check"/></svg>PDF 자동 추출 · 6개 언어</td></tr>
                     <tr><th scope="row">실전 형식 문항</th><td><svg class="ic n"><use href="#i-x"/></svg>없음</td><td><svg class="ic p"><use href="#i-half"/></svg>단순 퀴즈</td><td><svg class="ic p"><use href="#i-half"/></svg>매번 요청</td><td class="me"><svg class="ic y"><use href="#i-check"/></svg>5가지 형식 + 해설</td></tr>
                     <tr><th scope="row">주관식 채점</th><td><svg class="ic p"><use href="#i-half"/></svg>스스로</td><td><svg class="ic n"><use href="#i-x"/></svg>철자 일치만</td><td><svg class="ic y"><use href="#i-check"/></svg>가능</td><td class="me"><svg class="ic y"><use href="#i-check"/></svg>뜻이 맞으면 정답</td></tr>
-                    <tr><th scope="row">사진·답안이 외부로 안 나감</th><td><svg class="ic y"><use href="#i-check"/></svg></td><td><svg class="ic p"><use href="#i-half"/></svg>서비스마다 다름</td><td><svg class="ic n"><use href="#i-x"/></svg>외부 서버 전송</td><td class="me"><svg class="ic y"><use href="#i-check"/></svg>모든 AI가 기기 안에서</td></tr>
-                    <tr><th scope="row">출제·학습·기록 한 곳에서</th><td><svg class="ic n"><use href="#i-x"/></svg></td><td><svg class="ic p"><use href="#i-half"/></svg>암기 위주</td><td><svg class="ic n"><use href="#i-x"/></svg>대화가 흩어짐</td><td class="me"><svg class="ic y"><use href="#i-check"/></svg>점수 추이 · 취약 단어</td></tr>
+                    <tr><th scope="row">단어장·답안이 외부로 안 나감</th><td><svg class="ic y"><use href="#i-check"/></svg></td><td><svg class="ic p"><use href="#i-half"/></svg>서비스마다 다름</td><td><svg class="ic n"><use href="#i-x"/></svg>외부 서버 전송</td><td class="me"><svg class="ic y"><use href="#i-check"/></svg>모든 AI가 기기 안에서</td></tr>
+                    <tr><th scope="row">출제·학습·기록 한 곳에서</th><td><svg class="ic n"><use href="#i-x"/></svg></td><td><svg class="ic p"><use href="#i-half"/></svg>암기 위주</td><td><svg class="ic n"><use href="#i-x"/></svg>대화가 흩어짐</td><td class="me"><svg class="ic y"><use href="#i-check"/></svg>시험지별 성적 · 리포트 공유</td></tr>
                     <tr><th scope="row">인터넷 없이 공부</th><td><svg class="ic y"><use href="#i-check"/></svg></td><td><svg class="ic p"><use href="#i-half"/></svg>일부</td><td><svg class="ic n"><use href="#i-x"/></svg>연결 필수</td><td class="me"><svg class="ic p"><use href="#i-half"/></svg>오프라인 곧 지원</td></tr>
-                    <tr><th scope="row">인쇄용 시험지</th><td><svg class="ic n"><use href="#i-x"/></svg></td><td><svg class="ic p"><use href="#i-half"/></svg>일부</td><td><svg class="ic n"><use href="#i-x"/></svg></td><td class="me"><svg class="ic y"><use href="#i-check"/></svg>PDF · 1단/2단 · 글꼴</td></tr>
+                    <tr><th scope="row">인쇄용 시험지</th><td><svg class="ic n"><use href="#i-x"/></svg></td><td><svg class="ic p"><use href="#i-half"/></svg>일부</td><td><svg class="ic n"><use href="#i-x"/></svg></td><td class="me"><svg class="ic y"><use href="#i-check"/></svg>PDF · 최대 4단 · 서체</td></tr>
                 </tbody>
             </table>
         </div>
@@ -335,27 +340,27 @@
     <div class="wrap">
         <div class="sec-head reveal">
             <p class="kicker">작동 방식</p>
-            <h2 class="sec-title">찍고, 만들고, 풀면 끝.</h2>
+            <h2 class="sec-title">올리고, 만들고, 풀면 끝.</h2>
         </div>
 
         <ol class="steps reveal">
             <li class="step">
                 <span class="s-num">01</span>
                 <div class="s-ico"><svg class="ic"><use href="#i-camera"/></svg></div>
-                <h3>찍는다</h3>
-                <p>단어장 사진이나 PDF를 올리면 <b>기기 안의 AI</b>가 단어·뜻·예문을 읽어 표로 정리해요.</p>
+                <h3>올린다</h3>
+                <p data-i18n-html>단어장 PDF를 올리고 언어만 고르면 <b>기기 안의 AI</b>가 단어·뜻·예문을 읽어 표로 정리해요. 기다리는 동안 다른 학습을 해도 돼요.</p>
             </li>
             <li class="step">
                 <span class="s-num">02</span>
                 <div class="s-ico"><svg class="ic"><use href="#i-spark"/></svg></div>
                 <h3>만든다</h3>
-                <p>범위·형식·문항 수만 고르면 <b>기기 안의 AI</b>가 내 단어로 시험지를 만들어요. PDF 인쇄도 돼요.</p>
+                <p data-i18n-html>단어장·형식·문항 수만 고르면 내 단어로 시험지가 만들어져요. 4지선다·주관식은 바로, TOEFL·SAT는 <b>기기 안의 AI</b>가 문단을 써요. PDF 인쇄도 돼요.</p>
             </li>
             <li class="step">
                 <span class="s-num">03</span>
                 <div class="s-ico dark"><svg class="ic"><use href="#i-cpu"/></svg></div>
                 <h3>푼다</h3>
-                <p>제출하면 <b>기기 안의 AI</b>가 채점하고 해설을 남겨요. 틀린 단어는 취약 단어로.</p>
+                <p data-i18n-html>제출하면 객관식은 바로, 주관식은 <b>기기 안의 AI</b>가 뜻을 보고 채점해요. 결과는 PDF로 받을 수 있어요.</p>
             </li>
         </ol>
     </div>
@@ -368,11 +373,11 @@
             <div class="sec-head reveal">
                 <p class="kicker">시험</p>
                 <h2 class="sec-title">당신의 교재로,<br>진짜 시험을.</h2>
-                <p class="sec-sub">형식만 고르면 AI가 내 단어로 문항과 해설을 만들어요.</p>
+                <p class="sec-sub">형식만 고르면 내 단어로 문항이 만들어져요. TOEFL·SAT는 기기 안의 AI가 문단을 쓰고, 코드가 검사해 믿을 수 있는 문항만 남겨요.</p>
             </div>
             <ul class="fmt-list">
-                <li class="fmt reveal"><b>TOEFL Style</b><span>문맥 속 어휘 추론</span></li>
-                <li class="fmt reveal"><b>SAT Style</b><span>고난도 유의어·정의</span></li>
+                <li class="fmt reveal"><b>TOEFL Style</b><span>2026 개정 Complete the Words · 난이도 3단계</span></li>
+                <li class="fmt reveal"><b>SAT Style</b><span>Words in Context · 빈칸 · 밑줄</span></li>
                 <li class="fmt reveal"><b>단어 → 뜻</b><span>4지선다</span></li>
                 <li class="fmt reveal"><b>뜻 → 단어</b><span>4지선다</span></li>
                 <li class="fmt reveal hl"><b>주관식</b><span><svg class="ic"><use href="#i-cpu"/></svg>뜻 쓰기 · 기기 내 AI 채점</span></li>
@@ -380,16 +385,16 @@
         </div>
 
         <div class="qcard reveal">
-            <div class="qcard-top"><span class="tag">TOEFL Style</span><span class="mono">Q 1 / 20</span></div>
-            <div class="qcard-q">The rare snow leopard managed to <u>____</u> researchers for years, hiding in the steep cliffs of the Himalayas.</div>
+            <div class="qcard-top"><span class="tag">SAT Style</span><span class="mono">Q 1 / 20</span></div>
+            <div class="qcard-q">Geologists once proposed that a single massive flood carved the canyon. The idea was doubted at first, but sediment samples collected decades later helped <u>____</u> it.</div>
             <div class="qopts">
-                <div class="qopt"><i>A</i>confront</div>
-                <div class="qopt right"><i>B</i>elude <em><svg class="ic"><use href="#i-check"/></svg></em></div>
-                <div class="qopt"><i>C</i>capture</div>
-                <div class="qopt"><i>D</i>examine</div>
+                <div class="qopt right"><i>A</i>corroborate <em><svg class="ic"><use href="#i-check"/></svg></em></div>
+                <div class="qopt"><i>B</i>undermine</div>
+                <div class="qopt"><i>C</i>postpone</div>
+                <div class="qopt"><i>D</i>imitate</div>
             </div>
-            <div class="qexp"><b>해설</b> ‘elude’는 ‘피하다, 빠져나가다’라는 뜻으로, 눈표범이 절벽에 숨어 연구자들을 피했다는 문맥에 가장 적합합니다.</div>
-            <p class="caption">실제 AI가 만든 문항이에요.</p>
+            <div class="qexp" data-i18n-html><b>해설</b> 새 증거가 처음의 가설을 뒷받침했으므로 ‘확증하다’의 뜻이다.</div>
+            <p class="caption">Digital SAT ‘Words in Context’ 형식 예시예요.</p>
         </div>
     </div>
 </section>
@@ -410,14 +415,14 @@
                 </div>
             </div>
             <div class="mode-grid">
-                <div class="lcard reveal"><svg class="ic"><use href="#i-cards"/></svg><h3>플래시카드</h3><p>뒤집으며 뜻·예문 확인</p></div>
+                <div class="lcard reveal"><svg class="ic"><use href="#i-cards"/></svg><h3>플래시카드</h3><p>뒤집고 예문 쓰면 AI 첨삭</p></div>
                 <div class="lcard reveal"><svg class="ic"><use href="#i-eye-off"/></svg><h3>가리고 외우기</h3><p>뜻을 가리고 능동 회상</p></div>
                 <div class="lcard reveal"><svg class="ic"><use href="#i-keyboard"/></svg><h3>받아쓰기</h3><p>뜻 보고 단어 타이핑</p></div>
-                <div class="lcard reveal"><svg class="ic"><use href="#i-link"/></svg><h3>짝 맞추기</h3><p>단어 ↔ 뜻 · 영영풀이</p></div>
+                <div class="lcard reveal"><svg class="ic"><use href="#i-link"/></svg><h3>짝 맞추기</h3><p>단어 ↔ 뜻</p></div>
                 <div class="lcard reveal"><svg class="ic"><use href="#i-zap"/></svg><h3>스피드 퀴즈</h3><p>4지선다를 빠르게</p></div>
                 <div class="lcard reveal"><svg class="ic"><use href="#i-type"/></svg><h3>스펠링</h3><p>빈칸 채우며 철자 익히기</p></div>
                 <div class="lcard reveal"><svg class="ic"><use href="#i-pen"/></svg><h3>예문 채우기</h3><p>문장 속 빈칸에 단어</p></div>
-                <div class="lcard reveal"><svg class="ic"><use href="#i-game"/></svg><h3>단어 게임</h3><p>지루하지 않게 반복</p></div>
+                <div class="lcard reveal"><svg class="ic"><use href="#i-game"/></svg><h3>영영풀이 맞추기</h3><p>단어 ↔ 영어 정의</p></div>
             </div>
         </div>
 
@@ -425,13 +430,13 @@
             <div class="tutor-txt">
                 <span class="tag"><svg class="ic"><use href="#i-chat"/></svg>AI 단어 튜터</span>
                 <h3>모르는 건 바로 물어보세요.</h3>
-                <p>단어의 용법·뉘앙스·예문을 그 자리에서 질문하세요. 어휘와 상관없는 질문에는 답하지 않아 공부에 집중할 수 있어요.</p>
+                <p>단어의 용법·뉘앙스·예문을 그 자리에서 질문하세요. 전체 화면이나 오른쪽 아래 작은 창에서 쓸 수 있고, 대화 기록은 이 브라우저에만 저장돼요. 어휘와 상관없는 질문에는 답하지 않아 공부에 집중할 수 있어요.</p>
             </div>
             <div class="chat">
                 <div class="bubble me">“elude”랑 “avoid”는 뭐가 달라?</div>
                 <div class="ai-slot">
                 <div class="bubble typing"><i></i><i></i><i></i></div>
-                <div class="bubble ai">둘 다 ‘피하다’지만 <b>elude</b>는 잡으려는 대상을 교묘하게 <b>빠져나가는</b> 느낌이에요. 예: <i>The thief eluded the police.</i></div>
+                <div class="bubble ai" data-i18n-html>둘 다 ‘피하다’지만 <b>elude</b>는 잡으려는 대상을 교묘하게 <b>빠져나가는</b> 느낌이에요. 예: <i>The thief eluded the police.</i></div>
                 </div>
             </div>
         </div>
@@ -454,14 +459,14 @@
 
         <div class="news-rail" id="news-rail">
             <article class="news-card reveal in">
-                <div class="nc-visual v7">
-                    <div class="nc-mini">🎮 <b>학습</b><span>8가지 모드</span></div>
+                <div class="nc-visual v6">
+                    <div class="nc-mini">🔓 <b>가입</b><span>누구나</span></div>
                 </div>
                 <div class="nc-body">
-                    <span class="nc-tag new">신규</span>
-                    <h3>학습 모드가 8가지로</h3>
-                    <p>가리고 외우기·받아쓰기·스피드 퀴즈·스펠링·예문 채우기까지. 단어를 여러 각도로 손에 익히세요.</p>
-                    <time>2026.07.22</time>
+                    <span class="nc-tag new">업데이트</span>
+                    <h3>이제 누구나 가입할 수 있어요</h3>
+                    <p>비공개 베타를 마치고 가입 키 없이 누구나 가입할 수 있게 됐어요. 이메일로 받은 인증 코드 6자리만 입력하면 바로 시작해요.</p>
+                    <time>2026.11.06</time>
                 </div>
             </article>
 
@@ -470,22 +475,58 @@
                     <div class="nc-mini">✍️ <b>예문</b><span>AI 첨삭</span></div>
                 </div>
                 <div class="nc-body">
+                    <span class="nc-tag new">신규</span>
+                    <h3>AI 예문 첨삭, 이제 기기 안에서</h3>
+                    <p>플래시카드를 뒤집고 예문을 쓰면 기기 안의 AI가 용법이 맞는지 짚어주고 자연스러운 문장으로 고쳐줘요. 시험지 PDF도 최대 4단 표 레이아웃으로 촘촘하게 뽑을 수 있어요.</p>
+                    <time>2026.11.06</time>
+                </div>
+            </article>
+
+            <article class="news-card reveal in">
+                <div class="nc-visual v2">
+                    <div class="nc-mini">🎯 <b>시험</b><span>TOEFL · SAT</span></div>
+                </div>
+                <div class="nc-body">
+                    <span class="nc-tag new">신규</span>
+                    <h3>TOEFL·SAT 실전 형식이 나왔어요</h3>
+                    <p>2026 개정 TOEFL 'Complete the Words'(난이도 3단계)와 Digital SAT 'Words in Context'(빈칸·밑줄) 형식을 내 단어로 만들어요. AI가 쓴 문단을 코드가 검사해 믿을 수 있는 문항만 남겨요.</p>
+                    <time>2026.11.05</time>
+                </div>
+            </article>
+
+            <article class="news-card reveal in">
+                <div class="nc-visual v4">
+                    <div class="nc-mini">✅ <b>채점</b><span>뜻으로 채점</span></div>
+                </div>
+                <div class="nc-body">
                     <span class="nc-tag">업데이트</span>
-                    <h3>AI 예문 첨삭이 도착했습니다</h3>
-                    <p>플래시카드를 뒤집고 예문을 쓰면, AI가 용법이 맞는지 짚어주고 자연스러운 문장으로 고쳐줍니다.</p>
-                    <time>2026.07.15</time>
+                    <h3>주관식을 뜻으로 채점해요</h3>
+                    <p>객관식과 빈 답은 코드가 바로, 주관식은 기기 안의 AI가 뜻을 보고 채점해요. AI를 쓸 수 없을 땐 글자 비교로 먼저 채점하고, 나중에 'AI로 다시 채점'할 수 있어요.</p>
+                    <time>2026.10.29</time>
                 </div>
             </article>
 
             <article class="news-card reveal in">
                 <div class="nc-visual v3">
-                    <div class="nc-mini">🇨🇳 <b>中文</b><span>병음 지원</span></div>
+                    <div class="nc-mini">🧠 <b>v2</b><span>온디바이스</span></div>
                 </div>
                 <div class="nc-body">
-                    <span class="nc-tag">언어</span>
-                    <h3>중국어 단어장을 지원합니다</h3>
-                    <p>한자와 병음(pinyin)까지 추출해 단어 목록과 플래시카드에 함께 보여줍니다. 문제도 언어에 맞춰 출제됩니다.</p>
-                    <time>2026.07.08</time>
+                    <span class="nc-tag">업데이트</span>
+                    <h3>VoQuiz v2 — 모든 AI가 기기 안으로</h3>
+                    <p>단어 추출·문제 생성·채점·튜터를 브라우저 안의 Gemma 4가 맡아요. 단어장은 영어·중국어·일본어·스페인어·프랑스어·독일어 6개 언어, AI 튜터는 새 전체 화면과 생각 모드를 갖췄어요.</p>
+                    <time>2026.10.26</time>
+                </div>
+            </article>
+
+            <article class="news-card reveal in">
+                <div class="nc-visual v7">
+                    <div class="nc-mini">🎮 <b>학습</b><span>8가지 모드</span></div>
+                </div>
+                <div class="nc-body">
+                    <span class="nc-tag">신규</span>
+                    <h3>학습 모드가 8가지로</h3>
+                    <p>가리고 외우기·받아쓰기·스피드 퀴즈·스펠링·예문 채우기까지. 단어를 여러 각도로 손에 익히세요.</p>
+                    <time>2026.07.22</time>
                 </div>
             </article>
 
@@ -496,20 +537,8 @@
                 <div class="nc-body">
                     <span class="nc-tag">업데이트</span>
                     <h3>학부모 리포트 공유 링크</h3>
-                    <p>읽기전용 링크 하나로 진도·점수 추이·취약 단어를 공유하세요. 로그인 없이 열립니다.</p>
+                    <p>읽기전용 링크 하나로 진도·점수 추이를 공유하세요. 로그인 없이 열립니다.</p>
                     <time>2026.07.02</time>
-                </div>
-            </article>
-
-            <article class="news-card reveal in">
-                <div class="nc-visual v5">
-                    <div class="nc-mini">🎴 <b>학습</b><span>카드 · 게임</span></div>
-                </div>
-                <div class="nc-body">
-                    <span class="nc-tag">신규</span>
-                    <h3>플래시카드와 단어 맞추기 게임</h3>
-                    <p>시험 말고도 외울 방법이 필요하니까요. 뒤집고, 짝 맞추고, 잊을 때쯤 다시 만납니다.</p>
-                    <time>2026.06.24</time>
                 </div>
             </article>
         </div>
@@ -526,12 +555,12 @@
         </div>
         <div class="faq reveal">
             <details open><summary>어떤 기기·브라우저에서 쓸 수 있나요?</summary><p>WebGPU를 지원하는 최신 브라우저(Chrome·Edge 등)에서 동작해요. AI가 기기의 GPU로 실행되기 때문이에요.</p></details>
-            <details><summary>어떤 자료를 올릴 수 있나요?</summary><p>단어장 사진(JPG·PNG)과 PDF를 올릴 수 있어요. 추출 결과는 표로 보여주고, 잘못 읽은 단어는 직접 고치거나 제외할 수 있습니다.</p></details>
-            <details><summary>영어 말고 다른 언어도 되나요?</summary><p>지금은 영어와 중국어 단어장을 지원해요. 중국어는 한자와 병음(pinyin)까지 함께 추출합니다. 다른 언어도 추후 추가할 예정이에요.</p></details>
-            <details><summary>AI 모델은 매번 내려받나요?</summary><p>아니요. 처음 한 번 내려받아 브라우저에 저장해 두고, 다음부터는 저장된 모델로 바로 실행해요.</p></details>
+            <details><summary>어떤 자료를 올릴 수 있나요?</summary><p>단어장 PDF를 올릴 수 있어요. 글자가 들어 있는 PDF는 바로 읽고, 스캔·사진으로 만든 PDF는 OCR로 읽어요. 추출 결과는 표로 보여주고, 빼고 싶은 단어는 체크를 해제하면 돼요.</p></details>
+            <details><summary>영어 말고 다른 언어도 되나요?</summary><p>영어·중국어·일본어·스페인어·프랑스어·독일어 단어장을 지원해요. 중국어는 병음(pinyin), 일본어는 후리가나까지 함께 정리하고, 뜻은 한국어·영어·일본어·중국어 중에서 고를 수 있어요.</p></details>
+            <details><summary>AI 모델은 매번 내려받나요?</summary><p>아니요. 처음 한 번(약 3GB) 내려받아 브라우저에 저장해 두고, 다음부터는 저장된 모델로 바로 실행해요. 저장 공간이 필요하면 설정에서 언제든 지울 수 있어요.</p></details>
             <details><summary>인터넷 없이도 쓸 수 있나요?</summary><p>오프라인 모드를 준비 중이에요. 모델과 단어장을 한 번 받아두면 연결 없이도 학습·시험·채점을 하고, 다시 연결될 때 기록을 동기화할 예정이에요.</p></details>
-            <details><summary>주관식은 철자만 맞으면 정답인가요?</summary><p>아니요. AI가 뜻을 기준으로 판단해서, 표현이 조금 달라도 의미가 맞으면 정답으로 처리하고 이유를 해설로 남깁니다.</p></details>
-            <details><summary>지금 바로 가입할 수 있나요?</summary><p>현재는 비공개 베타라 초대받은 분만 회원가입할 수 있어요.</p></details>
+            <details><summary>주관식은 철자만 맞으면 정답인가요?</summary><p>아니요. 기기 안의 AI가 뜻을 기준으로 판단해서, 표현이 조금 달라도 의미가 맞으면 정답으로 처리해요. AI를 쓸 수 없을 땐 글자 비교로 먼저 채점하고, 나중에 ‘AI로 다시 채점’할 수 있어요.</p></details>
+            <details><summary>지금 바로 가입할 수 있나요?</summary><p>네. 이메일로 받은 인증 코드 6자리만 입력하면 누구나 바로 시작할 수 있어요.</p></details>
         </div>
     </div>
 </section>
@@ -542,7 +571,7 @@
         <h2 class="reveal">오늘 올린 단어장이,<br>당신만의 시험이 됩니다.</h2>
         <div class="final-side reveal">
             <a href="/app/" class="btn-primary lg">시작하기 <svg class="ic"><use href="#i-arrow"/></svg></a>
-            <p class="final-note">회원가입은 초대받은 분만 가능한 비공개 베타예요.</p>
+            <p class="final-note">이메일 인증 한 번이면 바로 시작할 수 있어요.</p>
         </div>
     </div>
 </section>
@@ -551,7 +580,7 @@
     <div class="wrap foot-inner">
         <div class="foot-brand">
             <img src="assets/logo.png?v=2" alt="VoQuiz" class="foot-logo">
-            <p>찍고, 만들고, 채점까지 — 단어 공부의 모든 AI를 기기 안에서.</p>
+            <p>올리고, 만들고, 채점까지 — 단어 공부의 모든 AI를 기기 안에서.</p>
         </div>
         <div class="foot-cols">
             <div><h4>제품</h4><a href="#features">기능</a><a href="#exam">시험</a><a href="#learn">학습</a></div>
@@ -564,7 +593,12 @@
     </div>
 </footer>
 
-<script src="script.js?v=8"></script>
-<script src="admin.js?v=20"></script>
+<script src="script.js?v=9"></script>
+<script src="admin.js?v=24"></script>
+<script>
+// 번역은 admin.js 가 저장된 문구 · 소식을 적용한 뒤에, script.js 의 단어 띠 복제(load) 전에
+I18N.translateDom(document.body);
+document.querySelectorAll("[data-lang-menu]").forEach(el => { el.innerHTML = I18N.menuHTML("dark"); });
+</script>
 </body>
 </html>

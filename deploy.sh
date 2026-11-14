@@ -42,9 +42,8 @@ echo "==> 2) 비밀 아닌 기본값만 보장(없을 때만 추가)"
 ensure(){ grep -q "^$1=" "$ENVFILE" || echo "$1=$2" >> "$ENVFILE"; }
 ensure DEV_MODE 0
 ensure SESSION_SECURE 1
-# ⚠️ SIGNUP_KEY, ADMIN_EMAILS, RESEND_API_KEY, SMTP_* 등 '비밀값'은 코드에 넣지 않는다.
+# ⚠️ ADMIN_EMAILS, RESEND_API_KEY, SMTP_* 등 '비밀값'은 코드에 넣지 않는다.
 #    반드시 서버의 $ENVFILE (/root/voquiz.env) 에 직접 설정해 둘 것.
-if ! grep -q '^SIGNUP_KEY=' "$ENVFILE"; then echo "⚠️  주의: $ENVFILE 에 SIGNUP_KEY 가 없어요 → 가입 키 게이트가 꺼진 채로 배포됩니다."; fi
 if ! grep -q '^ADMIN_EMAILS=' "$ENVFILE"; then echo "⚠️  주의: $ENVFILE 에 ADMIN_EMAILS 가 없어요 → 관리자 콘솔에 아무도 접근 못 해요."; fi
 
 echo "==> 3) 이미지 빌드 (기존 컨테이너는 계속 실행 → 빌드 중 무중단)"
@@ -66,5 +65,5 @@ docker ps --filter "name=$NAME"
 echo "---- 로그(최근 25줄) ----"
 docker logs "$NAME" --tail 25 || true
 echo ""
-echo "✅ 완료. https://voquiz.com/signup 에서 새 버전(가입 키 칸) 확인하세요."
+echo "✅ 완료. https://voquiz.com/signup 에서 새 버전을 확인하세요."
 echo "   문제 시 롤백:  docker rm -f $NAME && docker run -d --name $NAME --restart $OLD_RESTART --network $OLD_NET -p ${PORT}:${PORT} -v ${VOLUME}:/data --env-file $ENVFILE ${IMAGE}:backup"

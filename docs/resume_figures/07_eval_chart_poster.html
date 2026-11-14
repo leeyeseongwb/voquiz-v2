@@ -1,0 +1,42 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  html, body { margin: 0; background: transparent; } html { zoom: 3; }
+  body { width: 1000px; font-family: "Paperlogy", "Helvetica Neue", Arial, sans-serif; color: #1a1f2b; }
+  svg { display: block; }
+  .lab { font-size: 24px; font-weight: 500; fill: #1a1f2b; }
+  .sub { font-size: 18px; font-weight: 400; fill: #6b7383; }
+  .val { font-size: 30px; font-weight: 700; }
+  .axis { font-size: 17px; fill: #8a92a1; }
+  .grid { stroke: #e3e7ee; stroke-width: 1.5; }
+</style></head>
+<body>
+<svg id="c" width="1000" height="410" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>
+  var BLUE = '#3554e6', GRAY = '#b9c0cc';
+  var rows = [
+    { name: 'Gemma 2B', sub: 'in-browser · v1', v: 15, c: GRAY, vc: '#7a8394' },
+    { name: 'Gemma 4 E4B', sub: 'v1 conditions', v: 21, c: BLUE, vc: BLUE },
+    { name: 'Gemma 4 E4B', sub: 'v2 app (shipped)', v: 22, c: BLUE, vc: BLUE },
+    { name: 'Gemini', sub: 'cloud · reference', v: 22, c: GRAY, vc: '#7a8394' }
+  ];
+  var svg = document.getElementById('c'), NS = 'http://www.w3.org/2000/svg';
+  function el(n, a, t) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; svg.appendChild(e); return e; }
+  var x0 = 250, x1 = 880, y0 = 20, bh = 56, gap = 30, max = 100;
+  function sx(p) { return x0 + (x1 - x0) * p / max; }
+  var bottom = y0 + rows.length * bh + (rows.length - 1) * gap;
+  for (var t = 0; t <= 100; t += 25) {
+    el('line', { x1: sx(t), x2: sx(t), y1: y0 - 8, y2: bottom + 8, class: 'grid' });
+    el('text', { x: sx(t), y: bottom + 34, 'text-anchor': 'middle', class: 'axis' }, t + '%');
+  }
+  el('text', { x: x1, y: bottom + 64, 'text-anchor': 'end', class: 'axis' }, 'agreement with a human grader · 25 written answers');
+  rows.forEach(function (r, i) {
+    var y = y0 + i * (bh + gap), pct = Math.round(r.v / 25 * 100), w = sx(pct) - x0, rad = 8;
+    el('text', { x: x0 - 18, y: y + 25, 'text-anchor': 'end', class: 'lab' }, r.name);
+    el('text', { x: x0 - 18, y: y + 49, 'text-anchor': 'end', class: 'sub' }, r.sub);
+    el('path', { d: 'M' + x0 + ',' + y + ' H' + (x0 + w - rad) + ' Q' + (x0 + w) + ',' + y + ' ' + (x0 + w) + ',' + (y + rad) +
+      ' V' + (y + bh - rad) + ' Q' + (x0 + w) + ',' + (y + bh) + ' ' + (x0 + w - rad) + ',' + (y + bh) + ' H' + x0 + ' Z', fill: r.c });
+    el('text', { x: sx(pct) + 14, y: y + bh / 2 + 11, class: 'val', fill: r.vc }, pct + '%');
+  });
+</script>
+</body></html>
