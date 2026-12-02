@@ -94,3 +94,4 @@ samples/      시험용 단어장 PDF 2개 + 샘플 단어 20개
 tools/        model/ (모델 받기 · 이름표 · 서버 업로드) · vendor/ (라이브러리 받기) · samples/
 docs/         AI 사용 보고
 ```
+# voquiz-superbase
